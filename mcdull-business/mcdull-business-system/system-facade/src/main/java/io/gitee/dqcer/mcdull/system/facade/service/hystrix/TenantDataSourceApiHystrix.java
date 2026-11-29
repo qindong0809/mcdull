@@ -6,7 +6,6 @@ import io.gitee.dqcer.mcdull.system.facade.service.TenantDataSourceApi;
 import io.gitee.dqcer.mcdull.system.facade.vo.RemoteDataSourceKeyVO;
 import io.gitee.dqcer.mcdull.system.facade.vo.TenantRoutingDecisionVO;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 
 /**
  * 租户数据源 Feign 降级：system 不可用或接口未实现时返回失败，
@@ -17,7 +16,6 @@ import org.springframework.stereotype.Component;
  * @author dqcer
  */
 @Slf4j
-@Component
 public class TenantDataSourceApiHystrix implements TenantDataSourceApi {
 
     @Override

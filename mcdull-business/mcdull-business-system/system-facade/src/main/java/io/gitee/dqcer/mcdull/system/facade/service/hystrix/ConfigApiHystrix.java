@@ -5,13 +5,11 @@ import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
 import io.gitee.dqcer.mcdull.system.facade.service.ConfigApi;
 import io.gitee.dqcer.mcdull.system.facade.vo.RemoteConfigVO;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
 
 @Slf4j
-@Component
 public class ConfigApiHystrix implements ConfigApi {
 
     @Override

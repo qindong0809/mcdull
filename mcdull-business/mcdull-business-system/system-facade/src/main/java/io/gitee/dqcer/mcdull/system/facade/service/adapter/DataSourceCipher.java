@@ -6,6 +6,7 @@ import io.gitee.dqcer.mcdull.system.facade.service.TenantDataSourceApi;
 import io.gitee.dqcer.mcdull.system.facade.util.Base32Codec;
 import io.gitee.dqcer.mcdull.system.facade.vo.RemoteDataSourceKeyVO;
 import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.nio.charset.StandardCharsets;
@@ -36,9 +37,12 @@ public class DataSourceCipher {
 
     private volatile AES aes;
 
-    /** 仅远程取 key 时需要；本地 key 模式下允许缺省（如 system 自身）。 */
+    /**
+     * 仅远程取 key 时需要；本地 key 模式下允许缺省（如 system 自身）。
+     * <p>用 ObjectProvider 延迟解析，避免 system 单体装配时与本地 TenantDataSourceApi 实现形成注入环。</p>
+     */
     @Autowired(required = false)
-    private TenantDataSourceApi tenantDataSourceApi;
+    private ObjectProvider<TenantDataSourceApi> tenantDataSourceApiProvider;
 
     public DataSourceCipher(String configuredKey, String keyVersion) {
         this.configuredKey = configuredKey;
@@ -85,11 +89,13 @@ public class DataSourceCipher {
     }
 
     private AES loadRemoteKey() {
-        if (tenantDataSourceApi == null) {
+        TenantDataSourceApi api = tenantDataSourceApiProvider == null
+                ? null : tenantDataSourceApiProvider.getIfAvailable();
+        if (api == null) {
             throw new IllegalStateException(
                     "datasource aes key is not configured and remote key api is unavailable");
         }
-        InnerResult<RemoteDataSourceKeyVO> result = tenantDataSourceApi.getDataSourceKey();
+        InnerResult<RemoteDataSourceKeyVO> result = api.getDataSourceKey();
         if (result == null || !result.isOk()) {
             throw new IllegalStateException("failed to fetch datasource aes key from system");
         }

@@ -48,6 +48,7 @@ import org.springframework.boot.web.servlet.ServletRegistrationBean;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -70,6 +71,7 @@ import java.util.Set;
  */
 @EnableTransactionManagement
 @Configuration
+@Import(GlobalDataSourceConfiguration.class)
 @EnableConfigurationProperties({DataSourceProperties.class, TenantRoutingProperties.class})
 public class MysqlAutoConfiguration {
 

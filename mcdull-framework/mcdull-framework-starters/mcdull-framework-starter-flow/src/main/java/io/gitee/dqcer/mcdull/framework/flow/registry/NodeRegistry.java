@@ -1,8 +1,6 @@
 package io.gitee.dqcer.mcdull.framework.flow.registry;
 
 import io.gitee.dqcer.mcdull.framework.flow.node.ProcessHandler;
-import org.springframework.stereotype.Component;
-
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -12,7 +10,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * @author dqcer
  * @since 2023/01/08 16:01:74
  */
-@Component
 public class NodeRegistry {
 
     private final Map<String, ProcessHandler> nodeNameToNodeMap = new ConcurrentHashMap<>();

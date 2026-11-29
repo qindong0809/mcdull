@@ -17,7 +17,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 @EnableDynamicDataSource
 @EnableConfigurationProperties
 @ConfigurationPropertiesScan
-@SpringBootApplication(scanBasePackages = "io.gitee")
+@SpringBootApplication
 public class DemoApplication {
 
     public static void main(String[] args) {

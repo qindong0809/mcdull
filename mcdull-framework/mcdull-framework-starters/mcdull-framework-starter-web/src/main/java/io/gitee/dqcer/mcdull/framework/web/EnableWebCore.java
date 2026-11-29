@@ -3,6 +3,7 @@ package io.gitee.dqcer.mcdull.framework.web;
 
 import io.gitee.dqcer.mcdull.framework.web.advice.ExceptionAdvice;
 import io.gitee.dqcer.mcdull.framework.web.config.*;
+import io.gitee.dqcer.mcdull.framework.web.controller.FaviconController;
 import io.gitee.dqcer.mcdull.framework.web.jmx.DatabaseJmxAdapter;
 import io.gitee.dqcer.mcdull.framework.web.jmx.ThreadPoolJmxAdapter;
 import io.gitee.dqcer.mcdull.framework.web.transform.SpringContextHolder;
@@ -25,6 +26,7 @@ import java.lang.annotation.Target;
 @Import({
         BannerConfig.class,
         ExceptionAdvice.class,
+        FaviconController.class,
         AutoConfiguration.class,
         DateTimeConfig.class,
         MultipartFileConfig.class,

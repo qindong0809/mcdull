@@ -4,7 +4,6 @@ import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.InnerResult;
 import io.gitee.dqcer.mcdull.system.facade.service.IpRegionApi;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
@@ -17,7 +16,6 @@ import java.util.Map;
  * @since 2026-11-22
  */
 @Slf4j
-@Component
 public class IpRegionApiFallback implements IpRegionApi {
 
     @Override

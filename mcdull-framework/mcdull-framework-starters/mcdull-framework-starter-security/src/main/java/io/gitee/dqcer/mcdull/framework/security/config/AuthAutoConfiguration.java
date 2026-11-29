@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.framework.security.config;
 
 import cn.dev33.satoken.stp.StpInterface;
+import io.gitee.dqcer.mcdull.framework.security.AnnotationAuthConfig;
 import io.gitee.dqcer.mcdull.framework.security.RemoteUserDetailsService;
 import io.gitee.dqcer.mcdull.framework.security.advice.SaTokenExceptionAdvice;
 import io.gitee.dqcer.mcdull.framework.security.aspect.AuditAspect;
@@ -25,7 +26,7 @@ import org.springframework.context.annotation.Import;
  * @since 2026/11/19
  */
 @AutoConfiguration
-@Import(SaTokenExceptionAdvice.class)
+@Import({SaTokenExceptionAdvice.class, AnnotationAuthConfig.class})
 public class AuthAutoConfiguration {
 
     /**

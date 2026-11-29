@@ -3,8 +3,6 @@ package io.gitee.dqcer.mcdull.framework.flow.factory;
 import cn.hutool.core.util.ObjUtil;
 import io.gitee.dqcer.mcdull.framework.flow.node.ProcessHandler;
 import io.gitee.dqcer.mcdull.framework.flow.properties.ProcessBean;
-import org.springframework.stereotype.Component;
-
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,7 +13,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * @author dqcer
  * @since 2023/01/08 17:01:57
  */
-@Component
 public class DefaultProcessFactory implements ProcessFactory, ProcessDefinitionRegistry {
 
     private final Map<String,List<ProcessHandler>> processes = new ConcurrentHashMap<>();

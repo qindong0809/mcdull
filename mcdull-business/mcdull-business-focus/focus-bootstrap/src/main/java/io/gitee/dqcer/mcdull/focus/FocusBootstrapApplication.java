@@ -12,7 +12,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 @EnableWebCore
 @MapperScan(basePackages = {GlobalConstant.MAPPER_PACKAGE, GlobalConstant.MAPPER_PACKAGE_DAO})
 @EnableDynamicDataSource
-@SpringBootApplication(scanBasePackages = "io.gitee")
+@SpringBootApplication
 @EnableConfigurationProperties
 @ConfigurationPropertiesScan
 public class FocusBootstrapApplication {

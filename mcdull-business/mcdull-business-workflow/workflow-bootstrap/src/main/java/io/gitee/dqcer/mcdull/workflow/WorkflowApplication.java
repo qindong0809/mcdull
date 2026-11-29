@@ -19,7 +19,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 @EnableSystemFeignClients
 @EnableConfigurationProperties
 @ConfigurationPropertiesScan
-@SpringBootApplication(scanBasePackages = "io.gitee")
+@SpringBootApplication
 public class WorkflowApplication {
 
     public static void main(String[] args) {

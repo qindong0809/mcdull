@@ -9,11 +9,9 @@ import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceResolver;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.jmx.export.annotation.ManagedResource;
-import org.springframework.stereotype.Component;
 
 import java.util.function.Supplier;
 
-@Component
 @ManagedResource(
         objectName = "Customization:name=io.gitee.dqcer.mcdull.framework.mysql.datasource.GlobalDataRoutingDataSource",
         description = "GlobalDataRoutingDataSource")

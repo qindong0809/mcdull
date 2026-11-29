@@ -14,7 +14,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 @MapperScan(basePackages = {GlobalConstant.MAPPER_PACKAGE, GlobalConstant.MAPPER_PACKAGE_DAO})
 @EnableDynamicDataSource
 @EnableSystemFeignClients
-@SpringBootApplication(scanBasePackages = "io.gitee")
+@SpringBootApplication
 @EnableConfigurationProperties
 @ConfigurationPropertiesScan
 public class Application {

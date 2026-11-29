@@ -5,10 +5,8 @@ import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
 import io.gitee.dqcer.mcdull.system.facade.service.def.AuthApiDef;
 import io.gitee.dqcer.mcdull.system.facade.vo.RemoteLogonUserVO;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Component;
 
 @Slf4j
-@Component
 public class AuthApiHystrix implements AuthApiDef {
 
     @Override

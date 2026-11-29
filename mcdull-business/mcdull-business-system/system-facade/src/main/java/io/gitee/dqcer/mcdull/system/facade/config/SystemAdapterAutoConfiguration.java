@@ -5,6 +5,10 @@ import io.gitee.dqcer.mcdull.framework.spi.permission.UserPermissionResolver;
 import io.gitee.dqcer.mcdull.system.facade.service.adapter.DataSourceCipher;
 import io.gitee.dqcer.mcdull.system.facade.service.adapter.TenantDataSourceFeignResolver;
 import io.gitee.dqcer.mcdull.system.facade.service.adapter.UserPermissionFeignResolver;
+import io.gitee.dqcer.mcdull.system.facade.service.hystrix.AuthApiHystrix;
+import io.gitee.dqcer.mcdull.system.facade.service.hystrix.ConfigApiHystrix;
+import io.gitee.dqcer.mcdull.system.facade.service.hystrix.IpRegionApiFallback;
+import io.gitee.dqcer.mcdull.system.facade.service.hystrix.TenantDataSourceApiHystrix;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -43,5 +47,33 @@ public class SystemAdapterAutoConfiguration {
     @ConditionalOnMissingBean(UserPermissionResolver.class)
     public UserPermissionResolver userPermissionResolver() {
         return new UserPermissionFeignResolver();
+    }
+
+    /**
+     * Feign 降级实现只供 {@code @RpcClient(fallback = ...)} 内部取用，
+     * 不作为业务注入候选，避免与 Feign 代理同时实现同一契约时产生歧义。
+     */
+    @Bean(autowireCandidate = false)
+    @ConditionalOnMissingBean(AuthApiHystrix.class)
+    public AuthApiHystrix authApiFallback() {
+        return new AuthApiHystrix();
+    }
+
+    @Bean(autowireCandidate = false)
+    @ConditionalOnMissingBean(ConfigApiHystrix.class)
+    public ConfigApiHystrix configApiFallback() {
+        return new ConfigApiHystrix();
+    }
+
+    @Bean(autowireCandidate = false)
+    @ConditionalOnMissingBean(IpRegionApiFallback.class)
+    public IpRegionApiFallback ipRegionApiFallback() {
+        return new IpRegionApiFallback();
+    }
+
+    @Bean(autowireCandidate = false)
+    @ConditionalOnMissingBean(TenantDataSourceApiHystrix.class)
+    public TenantDataSourceApiHystrix tenantDataSourceApiFallback() {
+        return new TenantDataSourceApiHystrix();
     }
 }

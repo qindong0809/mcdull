@@ -4,7 +4,6 @@ import cn.hutool.core.util.ObjUtil;
 import io.gitee.dqcer.mcdull.framework.flow.factory.ProcessFactory;
 import io.gitee.dqcer.mcdull.framework.flow.node.Context;
 import io.gitee.dqcer.mcdull.framework.flow.node.ProcessHandler;
-import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.annotation.Resource;
@@ -16,7 +15,6 @@ import java.util.List;
  * @author dqcer
  * @since 2023/01/07 20:01:01
  */
-@Component
 public class ProcessFlow implements IProcessFlow {
 
 

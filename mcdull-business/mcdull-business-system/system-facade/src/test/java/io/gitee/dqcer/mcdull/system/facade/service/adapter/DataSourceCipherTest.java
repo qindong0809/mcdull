@@ -5,6 +5,7 @@ import io.gitee.dqcer.mcdull.system.facade.service.TenantDataSourceApi;
 import io.gitee.dqcer.mcdull.system.facade.util.Base32Codec;
 import io.gitee.dqcer.mcdull.system.facade.vo.RemoteDataSourceKeyVO;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.nio.charset.StandardCharsets;
@@ -71,7 +72,9 @@ class DataSourceCipherTest {
         vo.setKeyVersion("v2");
         TenantDataSourceApi api = mock(TenantDataSourceApi.class);
         when(api.getDataSourceKey()).thenReturn(InnerResult.success(vo));
-        ReflectionTestUtils.setField(cipher, "tenantDataSourceApi", api);
+        ObjectProvider<TenantDataSourceApi> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(api);
+        ReflectionTestUtils.setField(cipher, "tenantDataSourceApiProvider", provider);
 
         cipher.init();
 
@@ -87,7 +90,9 @@ class DataSourceCipherTest {
         DataSourceCipher cipher = new DataSourceCipher("");
         TenantDataSourceApi api = mock(TenantDataSourceApi.class);
         when(api.getDataSourceKey()).thenReturn(InnerResult.hystrixFallBack());
-        ReflectionTestUtils.setField(cipher, "tenantDataSourceApi", api);
+        ObjectProvider<TenantDataSourceApi> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(api);
+        ReflectionTestUtils.setField(cipher, "tenantDataSourceApiProvider", provider);
 
         assertThrows(IllegalStateException.class, cipher::init);
     }
