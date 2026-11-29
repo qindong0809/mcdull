@@ -1,18 +1,21 @@
 package io.gitee.dqcer.mcdull.framework.mysql.interceptor;
 
 import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
-import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
+import io.gitee.dqcer.mcdull.framework.base.exception.TenantRoutingException;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
 import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
+import io.gitee.dqcer.mcdull.framework.base.wrapper.TenantCode;
 import io.gitee.dqcer.mcdull.framework.mysql.Database;
 import io.gitee.dqcer.mcdull.framework.mysql.config.DataSourceBuilder;
 import io.gitee.dqcer.mcdull.framework.mysql.config.DynamicContextHolder;
 import io.gitee.dqcer.mcdull.framework.mysql.config.RoutingDataSource;
 import io.gitee.dqcer.mcdull.framework.mysql.properties.DataSourceProperties;
+import io.gitee.dqcer.mcdull.framework.mysql.properties.TenantRoutingMode;
+import io.gitee.dqcer.mcdull.framework.mysql.properties.TenantRoutingProperties;
 import io.gitee.dqcer.mcdull.framework.mysql.routing.SwitchableDataSource;
-import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceInfo;
 import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceResolver;
+import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantRoutingDecision;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
@@ -20,18 +23,16 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import java.util.Set;
-
 /**
  * 租户数据源拦截器：仅按 tenantId 切库的唯一切库点。
  * <p>
  * 决策顺序：
  * <ol>
- *     <li>本地配置了 master 数据源（system 服务，含登录接口）→ 用 master，不切租户库；</li>
- *     <li>取请求头 tid；空 → {@code system.tenant.required}；</li>
- *     <li>校验 tid ∈ 服务端会话的授权租户集合，否则 {@code system.tenant.forbidden}；</li>
- *     <li>经 SPI 解析数据源（缓存未命中则 system-feign 查 master 库）；</li>
- *     <li>注册物理池并入栈，按 key 精确出栈。</li>
+ *     <li>OFF / METADATA 模式沿用原行为；</li>
+ *     <li>TENANT 模式禁止 master 兜底，必须先解析出完整租户数据源；</li>
+ *     <li>取请求头 tid；空或非法 -> 403；</li>
+ *     <li>经 SPI 一次完成用户授权判断与数据源解析，任何失败都 fail-closed；</li>
+ *     <li>注册物理池并入栈，按严格 LIFO 出栈。</li>
  * </ol>
  * 身份只取服务端会话，请求头 uid 不可信、tid 仅表示用户当前选择。
  *
@@ -46,92 +47,146 @@ public class DynamicDatasourceInterceptor implements HandlerInterceptor {
 
     private final SwitchableDataSource switchableDataSource;
     private final DataSourceProperties properties;
+    private final TenantRoutingProperties routingProperties;
     private final ObjectProvider<TenantDataSourceResolver> resolverProvider;
 
     public DynamicDatasourceInterceptor(SwitchableDataSource switchableDataSource,
                                         DataSourceProperties properties,
+                                        TenantRoutingProperties routingProperties,
                                         ObjectProvider<TenantDataSourceResolver> resolverProvider) {
         this.switchableDataSource = switchableDataSource;
         this.properties = properties;
+        this.routingProperties = routingProperties;
         this.resolverProvider = resolverProvider;
     }
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        // ① 本地配置了 master（system 服务、登录接口等）：用 master，不切租户库
-        String masterUrl = properties.getUrl();
-        if (masterUrl != null && !masterUrl.isBlank()) {
-            return true;
-        }
-
-        // ② 取用户当前选择的租户
-        String headerTenant = request.getHeader(HttpHeaderConstants.T_ID);
-        if (headerTenant == null || headerTenant.isBlank()) {
-            throw new BusinessException("system.tenant.required");
-        }
-        Integer tenantId;
-        try {
-            tenantId = Integer.valueOf(headerTenant);
-        } catch (NumberFormatException ex) {
-            throw new BusinessException("system.tenant.required");
-        }
-
-        // ③ 授权校验：tid 必须属于服务端会话中的授权租户集合
+        String url = request.getRequestURL().toString();
         TenantDataSourceResolver resolver = resolverProvider.orderedStream().findFirst()
                 .orElse(TenantDataSourceResolver.NOOP);
-        UnifySession session = UserContextHolder.getSession();
-        if (session == null || session.getUserId() == null) {
-            throw new BusinessException("system.tenant.forbidden");
-        }
-        Set<Integer> authorizedTenants = session.getTenantIds();
-        if (authorizedTenants == null || authorizedTenants.isEmpty()) {
-            authorizedTenants = resolver.getAuthorizedTenantIds(session.getUserId());
-        }
-        if (authorizedTenants == null || !authorizedTenants.contains(tenantId)) {
-            LogHelp.warn(log, "租户越权访问. userId={}, tid={}", session.getUserId(), tenantId);
-            throw new BusinessException("system.tenant.forbidden");
-        }
+        TenantRoutingMode mode = resolveMode(resolver);
 
-        // ④ 解析数据源（SPI 内部：缓存命中直接返回，未命中走 system-feign）
-        TenantDataSourceInfo tenantDataSourceInfo = resolver.resolve(tenantId);
-        if (tenantDataSourceInfo == null || tenantDataSourceInfo.getKey() == null || tenantDataSourceInfo.getUrl() == null) {
-            LogHelp.debug(log, "租户 {} 无独立数据源，沿用当前数据源", tenantId);
+        // ① 非租户应用 / 元数据服务：保持原行为
+        if (mode == TenantRoutingMode.OFF || mode == TenantRoutingMode.METADATA) {
             return true;
         }
 
-        if (!switchableDataSource.containsDataSource(tenantDataSourceInfo.getKey())
-                && switchableDataSource.dataSourceCount() >= RoutingDataSource.MAX_DATASOURCE_COUNT) {
-            LogHelp.warn(log, "数据源数量超过上限 {}，拒绝注册 key={}",
-                    RoutingDataSource.MAX_DATASOURCE_COUNT, tenantDataSourceInfo.getKey());
-            throw new BusinessException("system.datasource.limit");
+        // ② TENANT 模式必须有真实 resolver
+        if (!resolver.enabled()) {
+            throw new TenantRoutingException(TenantCode.DS_INVALID);
         }
 
-        // ⑤ 注册物理池并入栈
-        registerIfAbsent(tenantDataSourceInfo);
-        DynamicContextHolder.push(tenantDataSourceInfo.getKey());
-        request.setAttribute(ATTR_TENANT_KEY, tenantDataSourceInfo.getKey());
-        LogHelp.debug(log, "租户 {} 绑定数据源 {}，当前路由 {}",
-                tenantId, tenantDataSourceInfo.getKey(), DynamicContextHolder.peek());
+        // ③ TENANT 模式禁止把 master 当路由兜底
+        if (routingProperties.isMasterGuard() && !isBlank(properties.getUrl())) {
+            LogHelp.error(log, "TENANT 模式禁止配置本地 master 数据源，拒绝请求。 url={}", url);
+            throw new TenantRoutingException(TenantCode.DS_INVALID);
+        }
+
+        // ④ 取用户当前选择的租户
+        Integer tenantId = parseTenantId(request.getHeader(HttpHeaderConstants.T_ID));
+
+        // ⑤ 一次完成授权校验与数据源解析
+        UnifySession session = UserContextHolder.getSession();
+        if (session == null || session.getUserId() == null) {
+            throw new TenantRoutingException(TenantCode.TENANT_FORBIDDEN);
+        }
+        TenantRoutingDecision decision = resolver.resolveRouting(
+                session.getUserId(), tenantId, session.getAdministratorFlag());
+        if (decision == null || !decision.authorized()) {
+            LogHelp.error(log, "租户越权访问. userId={}, tid={}，请求url={}", session.getUserId(), tenantId, url);
+            throw new TenantRoutingException(TenantCode.TENANT_FORBIDDEN);
+        }
+
+        // ⑥ 解析结果校验：失败必须抛异常，禁止 null / 半截对象
+        TenantRoutingDecision.DataSource dataSource = decision.dataSource();
+        validateDataSource(dataSource, tenantId);
+
+        // ⑦ 数据源数量上限
+        if (!switchableDataSource.containsDataSource(dataSource.key())
+                && switchableDataSource.dataSourceCount() >= RoutingDataSource.MAX_DATASOURCE_COUNT) {
+            LogHelp.error(log, "数据源数量超过上限 {}，拒绝注册 key={}, url={}", RoutingDataSource.MAX_DATASOURCE_COUNT, dataSource.key(), url);
+            throw new TenantRoutingException(TenantCode.DS_LIMIT);
+        }
+
+        // ⑧ 注册物理池并入栈
+        registerIfAbsent(dataSource);
+        DynamicContextHolder.push(dataSource.key());
+        request.setAttribute(ATTR_TENANT_KEY, dataSource.key());
+
+        // ⑨ 严格断言：栈顶必须是租户 key，不能是 master
+        if (!dataSource.key().equals(DynamicContextHolder.peek())) {
+            throw new TenantRoutingException(TenantCode.ROUTING_VIOLATION);
+        }
+
+        LogHelp.debug(log, "租户 {} 绑定数据源 {}，当前路由 {}，请求url={}", tenantId, dataSource.key(), DynamicContextHolder.peek(), url);
         return true;
     }
 
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
         Object key = request.getAttribute(ATTR_TENANT_KEY);
-        if (key instanceof String lookupKey) {
-            DynamicContextHolder.remove(lookupKey);
-            request.removeAttribute(ATTR_TENANT_KEY);
+        if (!(key instanceof String expectedKey)) {
+            return;
+        }
+        String current = DynamicContextHolder.peek();
+        if (!expectedKey.equals(current)) {
+            LogHelp.error(log, "租户数据源上下文错乱. expected={}, actual={}", expectedKey, current);
+            DynamicContextHolder.clear();
+        } else {
+            DynamicContextHolder.poll();
+        }
+        request.removeAttribute(ATTR_TENANT_KEY);
+    }
+
+    private TenantRoutingMode resolveMode(TenantDataSourceResolver resolver) {
+        if (routingProperties.getMode() != null) {
+            return routingProperties.getMode();
+        }
+        return resolver.enabled() ? TenantRoutingMode.TENANT : TenantRoutingMode.OFF;
+    }
+
+    private Integer parseTenantId(String headerTenant) {
+        if (isBlank(headerTenant)) {
+            throw new TenantRoutingException(TenantCode.TENANT_FORBIDDEN);
+        }
+        try {
+            int tenantId = Integer.parseInt(headerTenant.trim());
+            if (tenantId <= 0) {
+                throw new TenantRoutingException(TenantCode.TENANT_FORBIDDEN);
+            }
+            return tenantId;
+        } catch (NumberFormatException ex) {
+            throw new TenantRoutingException(TenantCode.TENANT_FORBIDDEN, ex);
         }
     }
 
-    private void registerIfAbsent(TenantDataSourceInfo ds) {
-        if (switchableDataSource.containsDataSource(ds.getKey())) {
+    private void validateDataSource(TenantRoutingDecision.DataSource ds, Integer tenantId) {
+        if (ds == null
+                || isBlank(ds.key())
+                || isBlank(ds.url())
+                || isBlank(ds.username())
+                || isBlank(ds.password())) {
+            throw new TenantRoutingException(TenantCode.DS_INVALID);
+        }
+        String expectedKey = "tenant_" + tenantId;
+        if (!tenantId.equals(ds.tenantId()) || !expectedKey.equals(ds.key())) {
+            throw new TenantRoutingException(TenantCode.DS_INVALID);
+        }
+    }
+
+    private void registerIfAbsent(TenantRoutingDecision.DataSource ds) {
+        if (switchableDataSource.containsDataSource(ds.key())) {
             return;
         }
         Database database = new Database();
-        database.setUrl(ds.getUrl());
-        database.setUsername(ds.getUsername());
-        database.setPassword(ds.getPassword());
-        switchableDataSource.addDataSource(ds.getKey(), DataSourceBuilder.convertDruid(properties, database));
+        database.setUrl(ds.url());
+        database.setUsername(ds.username());
+        database.setPassword(ds.password());
+        switchableDataSource.addDataSource(ds.key(), DataSourceBuilder.convertDruid(properties, database));
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 }

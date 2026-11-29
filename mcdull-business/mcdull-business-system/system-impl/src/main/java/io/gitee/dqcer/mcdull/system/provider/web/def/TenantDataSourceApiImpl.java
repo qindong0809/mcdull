@@ -1,8 +1,12 @@
 package io.gitee.dqcer.mcdull.system.provider.web.def;
 
 import io.gitee.dqcer.mcdull.framework.base.wrapper.InnerResult;
+import io.gitee.dqcer.mcdull.framework.base.wrapper.TenantCode;
 import io.gitee.dqcer.mcdull.system.facade.service.TenantDataSourceApi;
+import io.gitee.dqcer.mcdull.system.facade.util.Base32Codec;
+import io.gitee.dqcer.mcdull.system.facade.vo.RemoteDataSourceKeyVO;
 import io.gitee.dqcer.mcdull.system.facade.vo.RemoteTenantDataSourceInfoVO;
+import io.gitee.dqcer.mcdull.system.facade.vo.TenantRoutingDecisionVO;
 import io.gitee.dqcer.mcdull.system.provider.model.entity.DatasourceEntity;
 import io.gitee.dqcer.mcdull.system.provider.model.entity.TenantEntity;
 import io.gitee.dqcer.mcdull.system.provider.model.enums.TenantInitStatusEnum;
@@ -10,9 +14,12 @@ import io.gitee.dqcer.mcdull.system.provider.web.service.IDatasourceService;
 import io.gitee.dqcer.mcdull.system.provider.web.service.ITenantAuthService;
 import io.gitee.dqcer.mcdull.system.provider.web.service.ITenantService;
 import jakarta.annotation.Resource;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Primary;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
 import java.util.Set;
 
 /**
@@ -24,6 +31,8 @@ import java.util.Set;
 @RestController
 public class TenantDataSourceApiImpl implements TenantDataSourceApi {
 
+    private static final String DEFAULT_KEY_VERSION = "v1";
+
     @Resource
     private ITenantService tenantService;
     @Resource
@@ -31,19 +40,66 @@ public class TenantDataSourceApiImpl implements TenantDataSourceApi {
     @Resource
     private ITenantAuthService tenantAuthService;
 
+    @Value("${MCDULL_DATASOURCE_AES_KEY:}")
+    private String configuredKey;
+
+    @Value("${MCDULL_DATASOURCE_AES_VERSION:v1}")
+    private String keyVersion;
+
     @Override
-    public InnerResult<RemoteTenantDataSourceInfoVO> getByTenantId(Integer tenantId) {
-        if (tenantId == null || tenantId <= 0) {
-            return InnerResult.error("system.tenant.required");
+    public InnerResult<RemoteDataSourceKeyVO> getDataSourceKey() {
+        if (configuredKey == null || configuredKey.getBytes(StandardCharsets.UTF_8).length != 32) {
+            return InnerResult.error("MCDULL_DATASOURCE_AES_KEY is missing or invalid; expected 32 bytes");
         }
+        RemoteDataSourceKeyVO vo = new RemoteDataSourceKeyVO();
+        vo.setKey(Base32Codec.encode(configuredKey.getBytes(StandardCharsets.UTF_8)));
+        vo.setKeyVersion(keyVersion == null || keyVersion.isBlank() ? DEFAULT_KEY_VERSION : keyVersion);
+        return InnerResult.success(vo);
+    }
+
+    @Override
+    public InnerResult<TenantRoutingDecisionVO> getDataSourceRouting(String userId,
+                                                               Integer tenantId,
+                                                               Boolean administratorFlag) {
+        if (tenantId == null || tenantId <= 0) {
+            return InnerResult.error(TenantCode.TENANT_FORBIDDEN);
+        }
+
+        if (!Boolean.TRUE.equals(administratorFlag)) {
+            if (userId == null || userId.isBlank()) {
+                return InnerResult.error(TenantCode.TENANT_FORBIDDEN);
+            }
+            try {
+                Set<Integer> authorized = tenantAuthService.authorizedTenantIds(Integer.valueOf(userId));
+                if (authorized == null || !authorized.contains(tenantId)) {
+                    return InnerResult.error(TenantCode.TENANT_FORBIDDEN);
+                }
+            } catch (NumberFormatException ex) {
+                return InnerResult.error(TenantCode.TENANT_FORBIDDEN);
+            }
+        }
+
+        InnerResult<RemoteTenantDataSourceInfoVO> dsResult = buildTenantDataSource(tenantId);
+        if (!dsResult.isOk()) {
+            return InnerResult.error(dsResult.getCode(), dsResult.getMessage());
+        }
+
+        TenantRoutingDecisionVO decision = new TenantRoutingDecisionVO();
+        decision.setAuthorized(true);
+        decision.setDataSource(dsResult.unwrap());
+        return InnerResult.success(decision);
+    }
+
+    private InnerResult<RemoteTenantDataSourceInfoVO> buildTenantDataSource(Integer tenantId) {
         TenantEntity tenant = tenantService.getEntity(tenantId);
         if (tenant == null || Boolean.TRUE.equals(tenant.getDelFlag()) || Boolean.TRUE.equals(tenant.getInactive())
-                || !TenantInitStatusEnum.SUCCESS.getCode().equals(tenant.getInitStatus())) {
-            return InnerResult.error("system.tenant.forbidden");
+                || !TenantInitStatusEnum.SUCCESS.getCode().equals(tenant.getInitStatus())
+                || (tenant.getExpireTime() != null && tenant.getExpireTime().before(new Date()))) {
+            return InnerResult.error(TenantCode.TENANT_FORBIDDEN);
         }
         DatasourceEntity datasource = datasourceService.getEntity(tenant.getDatasourceId());
         if (datasource == null || Boolean.TRUE.equals(datasource.getDelFlag()) || Boolean.TRUE.equals(datasource.getInactive())) {
-            return InnerResult.error("system.datasource.forbidden");
+            return InnerResult.error(TenantCode.DATASOURCE_FORBIDDEN);
         }
 
         String databaseName = tenant.getDatabaseName() == null || tenant.getDatabaseName().isBlank()
@@ -57,18 +113,6 @@ public class TenantDataSourceApiImpl implements TenantDataSourceApi {
         // 只返回密文：缓存 VO 不得含明文，由 resolver 使用时解密
         vo.setPassword(datasource.getPasswordCipher());
         return InnerResult.success(vo);
-    }
-
-    @Override
-    public InnerResult<Set<Integer>> getAuthorizedTenantIds(String userId) {
-        if (userId == null || userId.isBlank()) {
-            return InnerResult.success(Set.of());
-        }
-        try {
-            return InnerResult.success(tenantAuthService.authorizedTenantIds(Integer.valueOf(userId)));
-        } catch (NumberFormatException ex) {
-            return InnerResult.error("system.tenant.required");
-        }
     }
 
     private String tenantUrl(String jdbcUrl, String databaseName) {

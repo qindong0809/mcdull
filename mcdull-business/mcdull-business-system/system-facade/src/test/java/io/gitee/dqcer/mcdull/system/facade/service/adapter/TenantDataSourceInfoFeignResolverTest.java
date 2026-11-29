@@ -1,22 +1,28 @@
 package io.gitee.dqcer.mcdull.system.facade.service.adapter;
 
+import io.gitee.dqcer.mcdull.framework.base.wrapper.InnerResult;
+import io.gitee.dqcer.mcdull.framework.base.wrapper.TenantCode;
 import io.gitee.dqcer.mcdull.framework.redis.cache.ICache;
-import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceInfo;
-import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceCipherResolver;
+import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantRoutingDecision;
+import io.gitee.dqcer.mcdull.system.facade.service.TenantDataSourceApi;
 import io.gitee.dqcer.mcdull.system.facade.vo.RemoteTenantDataSourceInfoVO;
+import io.gitee.dqcer.mcdull.system.facade.vo.TenantRoutingDecisionVO;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.function.Supplier;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -26,35 +32,64 @@ class TenantDataSourceInfoFeignResolverTest {
     private ICache cache;
 
     @Mock
-    private TenantDataSourceCipherResolver cipherResolver;
+    private DataSourceCipher dataSourceCipher;
+
+    @Mock
+    private TenantDataSourceApi tenantDataSourceApi;
 
     @InjectMocks
     private TenantDataSourceFeignResolver resolver;
 
     @Test
-    void cachedValueStaysCipheredAndReturnedValueIsDecrypted() {
-        RemoteTenantDataSourceInfoVO cached = cachedVo();
-        stubCache(cached);
-        when(cipherResolver.decrypt("CIPHER")).thenReturn("PLAIN");
+    void resolveRoutingFromCacheReturnsDecryptedDataSource() {
+        TenantRoutingDecisionVO cachedDecision = authorizedDecision();
+        when(cache.getPrefixed("tenant:route:1:12:false", TenantRoutingDecisionVO.class))
+                .thenReturn(cachedDecision);
+        when(dataSourceCipher.decrypt("CIPHER")).thenReturn("PLAIN");
 
-        TenantDataSourceInfo result = resolver.resolve(12);
+        TenantRoutingDecision decision = resolver.resolveRouting("1", 12, false);
 
-        assertEquals("PLAIN", result.getPassword());
-        assertEquals("CIPHER", cached.getPassword());
-        assertEquals("tenant_12", result.getKey());
+        assertTrue(decision.authorized());
+        assertEquals("PLAIN", decision.dataSource().password());
+        assertEquals("tenant_12", decision.dataSource().key());
+        assertEquals("CIPHER", cachedDecision.getDataSource().getPassword());
     }
 
     @Test
-    void decryptFailureDegradesToNoRouting() {
-        stubCache(cachedVo());
-        when(cipherResolver.decrypt("CIPHER")).thenThrow(new IllegalStateException("bad key"));
+    void resolveRoutingCallsAggregateApiOnceOnCacheMiss() {
+        when(cache.getPrefixed("tenant:route:1:12:false", TenantRoutingDecisionVO.class)).thenReturn(null);
+        when(tenantDataSourceApi.getDataSourceRouting("1", 12, false))
+                .thenReturn(InnerResult.success(authorizedDecision()));
+        when(dataSourceCipher.decrypt("CIPHER")).thenReturn("PLAIN");
 
-        assertNull(resolver.resolve(12));
+        TenantRoutingDecision decision = resolver.resolveRouting("1", 12, false);
+
+        assertTrue(decision.authorized());
+        verify(tenantDataSourceApi, times(1)).getDataSourceRouting("1", 12, false);
+        verify(cache, times(1)).putPrefixed(
+                eq("tenant:route:1:12:false"),
+                any(TenantRoutingDecisionVO.class),
+                anyLong());
     }
 
-    private void stubCache(RemoteTenantDataSourceInfoVO cached) {
-        when(cache.getOrSetPrefixed(eq("tenant:ds:12"), eq(RemoteTenantDataSourceInfoVO.class),
-                any(Supplier.class), anyLong())).thenReturn(cached);
+    @Test
+    void resolveRoutingDeniedDoesNotDecryptDataSource() {
+        when(cache.getPrefixed("tenant:route:2:12:false", TenantRoutingDecisionVO.class)).thenReturn(null);
+        when(tenantDataSourceApi.getDataSourceRouting("2", 12, false))
+                .thenReturn(InnerResult.error(TenantCode.TENANT_FORBIDDEN));
+
+        TenantRoutingDecision decision = resolver.resolveRouting("2", 12, false);
+
+        assertFalse(decision.authorized());
+        verify(dataSourceCipher, never()).decrypt(anyString());
+        verify(cache, never()).putPrefixed(anyString(), any(), anyLong());
+    }
+
+    private TenantRoutingDecisionVO authorizedDecision() {
+        TenantRoutingDecisionVO decision = new TenantRoutingDecisionVO();
+        decision.setAuthorized(true);
+        decision.setDataSource(cachedVo());
+        return decision;
     }
 
     private RemoteTenantDataSourceInfoVO cachedVo() {

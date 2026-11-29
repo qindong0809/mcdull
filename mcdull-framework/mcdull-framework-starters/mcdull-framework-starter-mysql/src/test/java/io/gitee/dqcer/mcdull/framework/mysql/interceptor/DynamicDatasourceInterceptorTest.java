@@ -1,14 +1,16 @@
 package io.gitee.dqcer.mcdull.framework.mysql.interceptor;
 
 import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
-import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
+import io.gitee.dqcer.mcdull.framework.base.exception.TenantRoutingException;
 import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.mysql.config.DynamicContextHolder;
 import io.gitee.dqcer.mcdull.framework.mysql.properties.DataSourceProperties;
+import io.gitee.dqcer.mcdull.framework.mysql.properties.TenantRoutingMode;
+import io.gitee.dqcer.mcdull.framework.mysql.properties.TenantRoutingProperties;
 import io.gitee.dqcer.mcdull.framework.mysql.routing.SwitchableDataSource;
-import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceInfo;
 import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceResolver;
+import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantRoutingDecision;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +24,6 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -30,6 +31,7 @@ class DynamicDatasourceInterceptorTest {
 
     private SwitchableDataSource switchableDataSource;
     private DataSourceProperties properties;
+    private TenantRoutingProperties routingProperties;
     private ObjectProvider<TenantDataSourceResolver> resolverProvider;
     private TenantDataSourceResolver resolver;
     private DynamicDatasourceInterceptor interceptor;
@@ -41,11 +43,15 @@ class DynamicDatasourceInterceptorTest {
     void setUp() {
         switchableDataSource = mock(SwitchableDataSource.class);
         properties = new DataSourceProperties();
-        resolver = TenantDataSourceResolver.NOOP;
+        routingProperties = new TenantRoutingProperties();
+        routingProperties.setMode(TenantRoutingMode.TENANT);
+
+        resolver = enabledResolver(validDataSource());
         resolverProvider = mock(ObjectProvider.class);
         when(resolverProvider.orderedStream()).thenAnswer(inv -> Stream.of(resolver));
 
-        interceptor = new DynamicDatasourceInterceptor(switchableDataSource, properties, resolverProvider);
+        interceptor = new DynamicDatasourceInterceptor(
+                switchableDataSource, properties, routingProperties, resolverProvider);
         request = new MockHttpServletRequest();
         response = new MockHttpServletResponse();
         DynamicContextHolder.clear();
@@ -66,7 +72,8 @@ class DynamicDatasourceInterceptorTest {
     }
 
     @Test
-    void shouldUseMasterWhenLocalMasterConfigured() {
+    void shouldUseMasterWhenMetadataModeConfigured() {
+        routingProperties.setMode(TenantRoutingMode.METADATA);
         properties.setUrl("jdbc:mysql://localhost:3306/master");
         request.addHeader(HttpHeaderConstants.T_ID, "42");
 
@@ -74,49 +81,87 @@ class DynamicDatasourceInterceptorTest {
     }
 
     @Test
+    void shouldRejectWhenTenantModeHasMasterUrl() {
+        properties.setUrl("jdbc:mysql://localhost:3306/master");
+        session("1", Set.of(42));
+        request.addHeader(HttpHeaderConstants.T_ID, "42");
+
+        assertThrows(TenantRoutingException.class,
+                () -> interceptor.preHandle(request, response, new Object()));
+    }
+
+    @Test
     void shouldThrowRequiredWhenTenantHeaderMissing() {
         session("1", Set.of(42));
 
-        assertThrows(BusinessException.class,
+        assertThrows(TenantRoutingException.class,
                 () -> interceptor.preHandle(request, response, new Object()));
     }
 
     @Test
     void shouldThrowForbiddenWhenTenantNotAuthorized() {
+        resolver = new TenantDataSourceResolver() {
+            @Override
+            public TenantRoutingDecision resolveRouting(String userId,
+                                                        Integer tenantId,
+                                                        Boolean administratorFlag) {
+                return new TenantRoutingDecision(false, null);
+            }
+        };
         session("1", Set.of(43));
         request.addHeader(HttpHeaderConstants.T_ID, "42");
 
-        BusinessException ex = assertThrows(BusinessException.class,
+        TenantRoutingException ex = assertThrows(TenantRoutingException.class,
                 () -> interceptor.preHandle(request, response, new Object()));
         assertEquals("system.tenant.forbidden", ex.getMessageCode());
     }
 
     @Test
-    void shouldKeepCurrentWhenResolverReturnsNull() {
+    void shouldRejectWhenResolverReturnsNull() {
+        resolver = new TenantDataSourceResolver() {
+            @Override
+            public TenantRoutingDecision resolveRouting(String userId,
+                                                        Integer tenantId,
+                                                        Boolean administratorFlag) {
+                return new TenantRoutingDecision(true, null);
+            }
+        };
         session("1", Set.of(42));
         request.addHeader(HttpHeaderConstants.T_ID, "42");
         DynamicContextHolder.push("master");
 
-        assertTrue(interceptor.preHandle(request, response, new Object()));
+        assertThrows(TenantRoutingException.class,
+                () -> interceptor.preHandle(request, response, new Object()));
         assertEquals("master", DynamicContextHolder.peek());
     }
 
     @Test
-    void shouldUseSessionAuthorizedTenantsWhenResolverReturns() {
+    void shouldPushTenantKeyWhenResolverReturns() {
+        when(switchableDataSource.containsDataSource("tenant_42")).thenReturn(true);
         session("1", Set.of(42));
         request.addHeader(HttpHeaderConstants.T_ID, "42");
-        resolver = new TenantDataSourceResolver() {
-            @Override
-            public Set<Integer> getAuthorizedTenantIds(String userId) {
-                throw new AssertionError("should not be called when session has tenantIds");
-            }
-
-            @Override
-            public TenantDataSourceInfo resolve(Integer tenantId) {
-                return null;
-            }
-        };
 
         assertTrue(interceptor.preHandle(request, response, new Object()));
+        assertEquals("tenant_42", DynamicContextHolder.peek());
+    }
+
+    private TenantDataSourceResolver enabledResolver(TenantRoutingDecision.DataSource ds) {
+        return new TenantDataSourceResolver() {
+            @Override
+            public TenantRoutingDecision resolveRouting(String userId,
+                                                        Integer tenantId,
+                                                        Boolean administratorFlag) {
+                return new TenantRoutingDecision(true, ds);
+            }
+        };
+    }
+
+    private TenantRoutingDecision.DataSource validDataSource() {
+        return new TenantRoutingDecision.DataSource(
+                "tenant_42",
+                42,
+                "jdbc:mysql://localhost:3306/tenant_42",
+                "root",
+                "pwd");
     }
 }

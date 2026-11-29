@@ -24,6 +24,8 @@ import io.gitee.dqcer.mcdull.framework.mysql.aspect.DataSourceAspect;
 import io.gitee.dqcer.mcdull.framework.mysql.context.DataSourceContextPropagator;
 import io.gitee.dqcer.mcdull.framework.mysql.interceptor.DynamicDatasourceInterceptor;
 import io.gitee.dqcer.mcdull.framework.mysql.properties.DataSourceProperties;
+import io.gitee.dqcer.mcdull.framework.mysql.properties.TenantRoutingMode;
+import io.gitee.dqcer.mcdull.framework.mysql.properties.TenantRoutingProperties;
 import io.gitee.dqcer.mcdull.framework.mysql.routing.SwitchableDataSource;
 import io.gitee.dqcer.mcdull.framework.spi.AsyncContextPropagator;
 import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceResolver;
@@ -36,6 +38,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
@@ -67,7 +70,7 @@ import java.util.Set;
  */
 @EnableTransactionManagement
 @Configuration
-@EnableConfigurationProperties(DataSourceProperties.class)
+@EnableConfigurationProperties({DataSourceProperties.class, TenantRoutingProperties.class})
 public class MysqlAutoConfiguration {
 
     private static final Set<String> TENANT_TABLES = Set.of(
@@ -178,22 +181,24 @@ public class MysqlAutoConfiguration {
     }
 
     /**
-     * 租户数据源 MVC 拦截器：默认关闭，需 spring.datasource.tenant-routing-enabled=true。
+     * 租户数据源 MVC 拦截器。
      * <p>
-     * 唯一切库点：本地配了 master（system 服务）则沿用 master；否则请求头 tid 经授权校验后，
-     * 由 SPI 解析租户数据源（缓存 + system-feign）并切换。
+     * OFF / METADATA 模式沿用原行为；TENANT 模式由请求头 tid 经授权校验后，
+     * 由 SPI 解析租户数据源（缓存 + system-feign）并切换，任何失败都 fail-closed。
      */
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-    @ConditionalOnProperty(name = "spring.datasource.tenant-routing-enabled", havingValue = "true")
+    @ConditionalOnProperty(name = "spring.datasource.tenant-routing-enabled", havingValue = "true", matchIfMissing = true)
     static class TenantRoutingInterceptorConfiguration {
 
         @Bean
         public DynamicDatasourceInterceptor dynamicDatasourceInterceptor(
                 SwitchableDataSource switchableDataSource,
                 DataSourceProperties dataSourceProperties,
+                TenantRoutingProperties tenantRoutingProperties,
                 ObjectProvider<TenantDataSourceResolver> resolverProvider) {
-            return new DynamicDatasourceInterceptor(switchableDataSource, dataSourceProperties, resolverProvider);
+            return new DynamicDatasourceInterceptor(
+                    switchableDataSource, dataSourceProperties, tenantRoutingProperties, resolverProvider);
         }
 
         @Bean
@@ -205,6 +210,42 @@ public class MysqlAutoConfiguration {
                 }
             };
         }
+    }
+
+    /**
+     * TENANT 模式启动期守护：禁止 master 兜底、禁止关闭租户拦截器。
+     */
+    @Bean
+    public ApplicationRunner tenantRoutingStartupCheck(
+            TenantRoutingProperties routingProperties,
+            DataSourceProperties dataSourceProperties,
+            ObjectProvider<TenantDataSourceResolver> resolverProvider,
+            @Value("${spring.datasource.tenant-routing-enabled:true}") boolean tenantRoutingEnabled) {
+        return args -> {
+            boolean enabled = resolverProvider.orderedStream().findFirst()
+                    .map(TenantDataSourceResolver::enabled)
+                    .orElse(false);
+            TenantRoutingMode mode = routingProperties.getMode();
+            if (mode == null) {
+                mode = enabled ? TenantRoutingMode.TENANT : TenantRoutingMode.OFF;
+            }
+            if (mode != TenantRoutingMode.TENANT) {
+                return;
+            }
+            if (!enabled) {
+                throw new IllegalStateException("TENANT mode requires TenantDataSourceResolver");
+            }
+            if (!tenantRoutingEnabled) {
+                throw new IllegalStateException(
+                    "TENANT mode requires spring.datasource.tenant-routing-enabled=true");
+            }
+            if (routingProperties.isMasterGuard()
+                    && dataSourceProperties.getUrl() != null
+                    && !dataSourceProperties.getUrl().isBlank()) {
+                throw new IllegalStateException(
+                    "TENANT mode must not configure spring.datasource.url as routing fallback");
+            }
+        };
     }
 
     /**

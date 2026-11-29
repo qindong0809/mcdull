@@ -1,6 +1,5 @@
 package io.gitee.dqcer.mcdull.system.facade.vo;
 
-import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceInfo;
 import lombok.Data;
 
 /**
@@ -9,7 +8,7 @@ import lombok.Data;
  * @author dqcer
  */
 @Data
-public class RemoteTenantDataSourceInfoVO implements TenantDataSourceInfo {
+public class RemoteTenantDataSourceInfoVO {
 
     private String key;
 

@@ -1,40 +1,35 @@
 package io.gitee.dqcer.mcdull.system.facade.service.adapter;
 
+import io.gitee.dqcer.mcdull.framework.base.exception.FeignBizException;
+import io.gitee.dqcer.mcdull.framework.base.exception.FeignServiceErrorException;
+import io.gitee.dqcer.mcdull.framework.base.exception.TenantRoutingException;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.InnerResult;
+import io.gitee.dqcer.mcdull.framework.base.wrapper.TenantCode;
 import io.gitee.dqcer.mcdull.framework.redis.cache.ICache;
-import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceInfo;
-import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceCipherResolver;
 import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceResolver;
+import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantRoutingDecision;
 import io.gitee.dqcer.mcdull.system.facade.service.TenantDataSourceApi;
 import io.gitee.dqcer.mcdull.system.facade.vo.RemoteTenantDataSourceInfoVO;
+import io.gitee.dqcer.mcdull.system.facade.vo.TenantRoutingDecisionVO;
 import jakarta.annotation.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
- * 租户数据源 SPI 适配器：缓存 + system-feign 回源。
+ * 租户路由 SPI 适配器：缓存 + system-feign 回源。
  * <p>
- * system 服务不可用或接口未实现时，捕获异常后返回空/ null，框架据此降级为不切租户库。
+ * 任何解析失败都抛 {@link TenantRoutingException}，禁止返回 null，
+ * 禁止把「无独立数据源」当作静默降级为 master 的理由。
  *
  * @author dqcer
  */
-@Component
 public class TenantDataSourceFeignResolver implements TenantDataSourceResolver {
 
     private static final Logger log = LoggerFactory.getLogger(TenantDataSourceFeignResolver.class);
 
-    /** 租户数据源缓存 key 前缀 */
-    private static final String CACHE_TENANT_DS = "tenant:ds:";
-
-    /** 用户授权租户集合缓存 key 前缀 */
-    private static final String CACHE_USER_TENANTS = "tenant:user:";
+    /** 单次路由决策缓存 key 前缀 */
+    private static final String CACHE_TENANT_ROUTE = "tenant:route:";
 
     /** 缓存过期时间（秒） */
     private static final long CACHE_EXPIRE = 300L;
@@ -46,64 +41,121 @@ public class TenantDataSourceFeignResolver implements TenantDataSourceResolver {
     private ICache cache;
 
     @Resource
-    private TenantDataSourceCipherResolver cipherResolver;
+    private DataSourceCipher dataSourceCipher;
 
     @Override
-    public Set<Integer> getAuthorizedTenantIds(String userId) {
-        if (userId == null || userId.isBlank()) {
-            return Set.of();
+    public TenantRoutingDecision resolveRouting(String userId, Integer tenantId, Boolean administratorFlag) {
+        if (tenantId == null || tenantId <= 0) {
+            return new TenantRoutingDecision(false, null);
         }
-        List<Integer> ids = cache.getListOrSetPrefixed(CACHE_USER_TENANTS + userId, Integer.class,
-                () -> {
-                    try {
-                        InnerResult<Set<Integer>> result = tenantDataSourceApi.getAuthorizedTenantIds(userId);
-                        Set<Integer> set = result.unwrapOrNull();
-                        return set == null ? Collections.emptyList() : List.copyOf(set);
-                    } catch (Exception ex) {
-                        LogHelp.warn(log, "解析授权租户集合失败，降级为空. userId={}, cause={}", userId, ex.getMessage());
-                        return Collections.emptyList();
-                    }
-                }, CACHE_EXPIRE, false);
-        return ids == null ? Set.of() : ids.stream().collect(Collectors.toSet());
+
+        String safeUserId = userId == null ? "" : userId;
+        boolean admin = Boolean.TRUE.equals(administratorFlag);
+        String cacheKey = CACHE_TENANT_ROUTE + safeUserId + ":" + tenantId + ":" + admin;
+
+        TenantRoutingDecisionVO cached;
+        try {
+            cached = cache.getPrefixed(cacheKey, TenantRoutingDecisionVO.class);
+        } catch (RuntimeException ex) {
+            LogHelp.error(log, "读取租户路由缓存失败，拒绝请求. userId={}, tid={}", safeUserId, tenantId, ex);
+            throw new TenantRoutingException(TenantCode.DS_UNAVAILABLE, ex);
+        }
+
+        if (cached == null) {
+            cached = loadRoutingFromRemote(safeUserId, tenantId, admin);
+            if (cached != null && Boolean.TRUE.equals(cached.getAuthorized()) && cached.getDataSource() != null) {
+                try {
+                    // 只缓存成功决策；缓存中的数据源密码仍是密文
+                    cache.putPrefixed(cacheKey, cached, CACHE_EXPIRE);
+                } catch (RuntimeException ex) {
+                    LogHelp.warn(log, "写入租户路由缓存失败，继续本次请求. userId={}, tid={}, cause={}",
+                            safeUserId, tenantId, ex.getMessage());
+                }
+            }
+        }
+
+        if (cached == null || !Boolean.TRUE.equals(cached.getAuthorized())) {
+            return new TenantRoutingDecision(false, null);
+        }
+
+        TenantRoutingDecision.DataSource ds = decryptAndValidate(cached.getDataSource(), tenantId);
+        return new TenantRoutingDecision(true, ds);
     }
 
-    @Override
-    public TenantDataSourceInfo resolve(Integer tenantId) {
-        if (tenantId == null || tenantId <= 0) {
-            return null;
+    private TenantRoutingDecisionVO loadRoutingFromRemote(String userId, Integer tenantId, boolean admin) {
+        try {
+            InnerResult<TenantRoutingDecisionVO> result = tenantDataSourceApi.getDataSourceRouting(userId, tenantId, admin);
+            if (result == null) {
+                throw new TenantRoutingException(TenantCode.DS_UNAVAILABLE);
+            }
+            TenantRoutingDecisionVO vo = result.unwrap();
+            if (vo == null) {
+                throw new TenantRoutingException(TenantCode.DS_INVALID);
+            }
+            return vo;
+        } catch (FeignBizException e) {
+            if (isForbidden(e)) {
+                return deniedDecision();
+            }
+            LogHelp.error(log, "租户路由解析被上游拒绝，按依赖失败处理. userId={}, tid={}", userId, tenantId, e);
+            throw new TenantRoutingException(TenantCode.DS_UNAVAILABLE, e);
+        } catch (FeignServiceErrorException e) {
+            LogHelp.error(log, "租户路由返回数据异常，拒绝请求. userId={}, tid={}", userId, tenantId, e);
+            throw new TenantRoutingException(TenantCode.DS_INVALID, e);
+        } catch (TenantRoutingException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            LogHelp.error(log, "解析租户路由失败，拒绝请求. userId={}, tid={}", userId, tenantId, e);
+            throw new TenantRoutingException(TenantCode.DS_UNAVAILABLE, e);
         }
-        RemoteTenantDataSourceInfoVO cached = cache.getOrSetPrefixed(CACHE_TENANT_DS + tenantId,
-                RemoteTenantDataSourceInfoVO.class,
-                () -> {
-                    try {
-                        InnerResult<RemoteTenantDataSourceInfoVO> result = tenantDataSourceApi.getByTenantId(tenantId);
-                        return result.unwrapOrNull();
-                    } catch (Exception ex) {
-                        LogHelp.warn(log, "解析租户数据源失败，降级为不切库. tenantId={}, cause={}", tenantId, ex.getMessage());
-                        return null;
-                    }
-                }, CACHE_EXPIRE);
-        return decrypt(cached, tenantId);
+    }
+
+    private boolean isForbidden(FeignBizException e) {
+        InnerResult<?> result = e.getResult();
+        return result != null && Integer.valueOf(403).equals(result.getCode());
+    }
+
+    private TenantRoutingDecisionVO deniedDecision() {
+        TenantRoutingDecisionVO vo = new TenantRoutingDecisionVO();
+        vo.setAuthorized(false);
+        return vo;
     }
 
     /**
-     * 复制缓存对象后解密，避免改写到缓存中的密文对象。
+     * 复制缓存对象后解密并校验，避免改写缓存中的密文对象。
      */
-    private TenantDataSourceInfo decrypt(RemoteTenantDataSourceInfoVO cached, Integer tenantId) {
-        if (cached == null) {
-            return null;
+    private TenantRoutingDecision.DataSource decryptAndValidate(RemoteTenantDataSourceInfoVO cached, Integer tenantId) {
+        String expectedKey = "tenant_" + tenantId;
+
+        if (cached == null
+                || !tenantId.equals(cached.getTenantId())
+                || !expectedKey.equals(cached.getKey())
+                || isBlank(cached.getUrl())
+                || isBlank(cached.getUsername())
+                || isBlank(cached.getPassword())) {
+            throw new TenantRoutingException(TenantCode.DS_INVALID);
         }
-        RemoteTenantDataSourceInfoVO vo = new RemoteTenantDataSourceInfoVO();
-        vo.setKey(cached.getKey());
-        vo.setTenantId(cached.getTenantId());
-        vo.setUrl(cached.getUrl());
-        vo.setUsername(cached.getUsername());
+
+        String plainPassword;
         try {
-            vo.setPassword(cipherResolver.decrypt(cached.getPassword()));
+            plainPassword = dataSourceCipher.decrypt(cached.getPassword());
         } catch (Exception ex) {
-            LogHelp.warn(log, "租户数据源密码解密失败，降级为不切库. tenantId={}, cause={}", tenantId, ex.getMessage());
-            return null;
+            LogHelp.error(log, "租户数据源密码解密失败，拒绝请求. tenantId={}", tenantId, ex);
+            throw new TenantRoutingException(TenantCode.DS_DECRYPT_FAILED, ex);
         }
-        return vo;
+        if (isBlank(plainPassword)) {
+            throw new TenantRoutingException(TenantCode.DS_DECRYPT_FAILED);
+        }
+
+        return new TenantRoutingDecision.DataSource(
+                expectedKey,
+                tenantId,
+                cached.getUrl(),
+                cached.getUsername(),
+                plainPassword);
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 }

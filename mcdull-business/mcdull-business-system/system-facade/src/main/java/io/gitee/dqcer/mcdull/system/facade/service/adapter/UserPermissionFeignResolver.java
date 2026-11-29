@@ -7,9 +7,7 @@ import io.gitee.dqcer.mcdull.framework.spi.permission.UserPermissionResolver;
 import io.gitee.dqcer.mcdull.system.facade.service.def.AuthApiDef;
 import io.gitee.dqcer.mcdull.system.facade.vo.RemoteLogonUserVO;
 import jakarta.annotation.Resource;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 
@@ -22,10 +20,8 @@ import java.util.List;
  *
  * @author dqcer
  */
-@Component
+@Slf4j
 public class UserPermissionFeignResolver implements UserPermissionResolver {
-
-    private static final Logger log = LoggerFactory.getLogger(UserPermissionFeignResolver.class);
 
     private static final String CACHE_KEY = "current:user:{}:permission:snapshot";
     private static final long CACHE_EXPIRE = 60L;
@@ -70,7 +66,7 @@ public class UserPermissionFeignResolver implements UserPermissionResolver {
             return null;
         }
         try {
-            Integer userId = Integer.valueOf(String.valueOf(loginId));
+            int userId = Integer.parseInt(String.valueOf(loginId));
             return userId > 0 ? userId : null;
         } catch (NumberFormatException ex) {
             return null;
