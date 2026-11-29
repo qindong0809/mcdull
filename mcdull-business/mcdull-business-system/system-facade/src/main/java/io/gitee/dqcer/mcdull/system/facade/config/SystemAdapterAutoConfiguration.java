@@ -2,16 +2,22 @@ package io.gitee.dqcer.mcdull.system.facade.config;
 
 import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceResolver;
 import io.gitee.dqcer.mcdull.framework.spi.permission.UserPermissionResolver;
+import io.gitee.dqcer.mcdull.system.facade.service.TenantDataSourceApi;
 import io.gitee.dqcer.mcdull.system.facade.service.adapter.DataSourceCipher;
+import io.gitee.dqcer.mcdull.system.facade.service.adapter.DataSourceKeyProvider;
+import io.gitee.dqcer.mcdull.system.facade.service.adapter.LocalDataSourceKeyProvider;
+import io.gitee.dqcer.mcdull.system.facade.service.adapter.RemoteDataSourceKeyProvider;
 import io.gitee.dqcer.mcdull.system.facade.service.adapter.TenantDataSourceFeignResolver;
 import io.gitee.dqcer.mcdull.system.facade.service.adapter.UserPermissionFeignResolver;
 import io.gitee.dqcer.mcdull.system.facade.service.hystrix.AuthApiHystrix;
 import io.gitee.dqcer.mcdull.system.facade.service.hystrix.ConfigApiHystrix;
 import io.gitee.dqcer.mcdull.system.facade.service.hystrix.IpRegionApiFallback;
 import io.gitee.dqcer.mcdull.system.facade.service.hystrix.TenantDataSourceApiHystrix;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 
 /**
@@ -24,17 +30,35 @@ import org.springframework.context.annotation.Bean;
  * （含 system-impl）时本地实现带 {@code @Primary}，这里用 {@code @ConditionalOnMissingBean}
  * 让本地实现优先。适配器内部仍通过 {@code @Resource} 注入 Feign 客户端与缓存。</p>
  *
+ * <p>数据源密钥来源由 {@code mcdull.datasource.key-source} 显式指定：
+ * system 使用 {@code local}，业务服务使用 {@code remote}，默认 {@code local}。</p>
+ *
  * @author dqcer
  */
 @AutoConfiguration
 public class SystemAdapterAutoConfiguration {
 
     @Bean
-    @ConditionalOnMissingBean(DataSourceCipher.class)
-    public DataSourceCipher dataSourceCipher(
+    @ConditionalOnMissingBean(DataSourceKeyProvider.class)
+    @ConditionalOnProperty(name = "mcdull.datasource.key-source", havingValue = "local", matchIfMissing = true)
+    public DataSourceKeyProvider localDataSourceKeyProvider(
             @Value("${MCDULL_DATASOURCE_AES_KEY:}") String configuredKey,
             @Value("${MCDULL_DATASOURCE_AES_VERSION:v1}") String keyVersion) {
-        return new DataSourceCipher(configuredKey, keyVersion);
+        return new LocalDataSourceKeyProvider(configuredKey, keyVersion);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(DataSourceKeyProvider.class)
+    @ConditionalOnProperty(name = "mcdull.datasource.key-source", havingValue = "remote")
+    public DataSourceKeyProvider remoteDataSourceKeyProvider(
+            ObjectProvider<TenantDataSourceApi> tenantDataSourceApiProvider) {
+        return new RemoteDataSourceKeyProvider(tenantDataSourceApiProvider);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean(DataSourceCipher.class)
+    public DataSourceCipher dataSourceCipher(DataSourceKeyProvider dataSourceKeyProvider) {
+        return new DataSourceCipher(dataSourceKeyProvider);
     }
 
     @Bean

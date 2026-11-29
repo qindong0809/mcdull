@@ -102,6 +102,9 @@ mcdull:
       aes-key: ${MCDULL_PASSWORD_AES_KEY:1024abcd1024abcd1024abcd1024abcd}
       # 迁移完成后改为 false，拒绝存量 SHA1 口令
       legacy-enabled: ${MCDULL_PASSWORD_LEGACY_ENABLED:true}
+  datasource:
+    # system 是密钥提供方，必须从平台注入 32 字节 MCDULL_DATASOURCE_AES_KEY
+    key-source: local
   tenant:
     # 元数据服务：合法使用 master，不执行租户切库
     mode: metadata

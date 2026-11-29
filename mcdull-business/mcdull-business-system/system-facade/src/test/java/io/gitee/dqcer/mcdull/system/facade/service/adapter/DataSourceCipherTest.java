@@ -6,7 +6,6 @@ import io.gitee.dqcer.mcdull.system.facade.util.Base32Codec;
 import io.gitee.dqcer.mcdull.system.facade.vo.RemoteDataSourceKeyVO;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.nio.charset.StandardCharsets;
 
@@ -25,7 +24,7 @@ class DataSourceCipherTest {
 
     @Test
     void encryptThenDecrypt() {
-        DataSourceCipher cipher = new DataSourceCipher(KEY);
+        DataSourceCipher cipher = new DataSourceCipher(new LocalDataSourceKeyProvider(KEY, "v1"));
         cipher.init();
 
         String encrypted = cipher.encrypt("p@ssw0rd");
@@ -37,7 +36,7 @@ class DataSourceCipherTest {
 
     @Test
     void configuredVersionIsUsed() {
-        DataSourceCipher cipher = new DataSourceCipher(KEY, "v2");
+        DataSourceCipher cipher = new DataSourceCipher(new LocalDataSourceKeyProvider(KEY, "v2"));
         cipher.init();
 
         String encrypted = cipher.encrypt("p@ssw0rd");
@@ -48,7 +47,7 @@ class DataSourceCipherTest {
 
     @Test
     void legacyCipherWithoutVersionCanBeDecrypted() {
-        DataSourceCipher cipher = new DataSourceCipher(KEY);
+        DataSourceCipher cipher = new DataSourceCipher(new LocalDataSourceKeyProvider(KEY, "v1"));
         cipher.init();
 
         String versioned = cipher.encrypt("p@ssw0rd");
@@ -59,14 +58,21 @@ class DataSourceCipherTest {
 
     @Test
     void invalidKeyIsRejectedOnStartup() {
-        DataSourceCipher cipher = new DataSourceCipher("short");
+        DataSourceCipher cipher = new DataSourceCipher(new LocalDataSourceKeyProvider("short", "v1"));
 
         assertThrows(IllegalStateException.class, cipher::init);
     }
 
     @Test
+    void missingLocalKeyIsRejectedOnStartup() {
+        DataSourceCipher cipher = new DataSourceCipher(new LocalDataSourceKeyProvider(null, "v1"));
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, cipher::init);
+        assertTrue(ex.getMessage().contains("MCDULL_DATASOURCE_AES_KEY is missing"));
+    }
+
+    @Test
     void remoteKeyIsFetchedOnceAtStartup() {
-        DataSourceCipher cipher = new DataSourceCipher("");
         RemoteDataSourceKeyVO vo = new RemoteDataSourceKeyVO();
         vo.setKey(Base32Codec.encode(KEY.getBytes(StandardCharsets.UTF_8)));
         vo.setKeyVersion("v2");
@@ -74,7 +80,7 @@ class DataSourceCipherTest {
         when(api.getDataSourceKey()).thenReturn(InnerResult.success(vo));
         ObjectProvider<TenantDataSourceApi> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(api);
-        ReflectionTestUtils.setField(cipher, "tenantDataSourceApiProvider", provider);
+        DataSourceCipher cipher = new DataSourceCipher(new RemoteDataSourceKeyProvider(provider));
 
         cipher.init();
 
@@ -87,12 +93,11 @@ class DataSourceCipherTest {
 
     @Test
     void remoteFetchFailureFailsFastOnStartup() {
-        DataSourceCipher cipher = new DataSourceCipher("");
         TenantDataSourceApi api = mock(TenantDataSourceApi.class);
         when(api.getDataSourceKey()).thenReturn(InnerResult.hystrixFallBack());
         ObjectProvider<TenantDataSourceApi> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(api);
-        ReflectionTestUtils.setField(cipher, "tenantDataSourceApiProvider", provider);
+        DataSourceCipher cipher = new DataSourceCipher(new RemoteDataSourceKeyProvider(provider));
 
         assertThrows(IllegalStateException.class, cipher::init);
     }

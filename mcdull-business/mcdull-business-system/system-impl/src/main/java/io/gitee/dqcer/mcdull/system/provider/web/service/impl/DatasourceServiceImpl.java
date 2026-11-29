@@ -20,6 +20,7 @@ import io.gitee.dqcer.mcdull.system.provider.web.manager.DatasourceCryptoManager
 import io.gitee.dqcer.mcdull.system.provider.web.manager.TenantCacheEvictManager;
 import io.gitee.dqcer.mcdull.system.provider.web.mapper.DatasourceMapper;
 import io.gitee.dqcer.mcdull.system.provider.web.mapper.TenantMapper;
+import io.gitee.dqcer.mcdull.system.provider.web.service.DatasourceMetadataReader;
 import io.gitee.dqcer.mcdull.system.provider.web.service.IDatasourceService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,8 @@ public class DatasourceServiceImpl extends BasicCurdServiceImpl<DatasourceMapper
     private DatasourceConnectionTester connectionTester;
     @Resource
     private TenantCacheEvictManager cacheEvictManager;
+    @Resource
+    private DatasourceMetadataReader datasourceMetadataReader;
 
     @Override
     public PagedVO<DatasourceVO> queryPage(DatasourceQueryDTO dto) {
@@ -136,7 +139,7 @@ public class DatasourceServiceImpl extends BasicCurdServiceImpl<DatasourceMapper
 
     @Override
     public DatasourceEntity getEntity(Integer id) {
-        return baseMapper.selectById(id);
+        return datasourceMetadataReader.getById(id);
     }
 
     private DatasourceVO toVO(DatasourceEntity entity) {

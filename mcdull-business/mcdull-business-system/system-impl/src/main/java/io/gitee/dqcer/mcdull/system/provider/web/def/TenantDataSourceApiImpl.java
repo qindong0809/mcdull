@@ -10,7 +10,7 @@ import io.gitee.dqcer.mcdull.system.facade.vo.TenantRoutingDecisionVO;
 import io.gitee.dqcer.mcdull.system.provider.model.entity.DatasourceEntity;
 import io.gitee.dqcer.mcdull.system.provider.model.entity.TenantEntity;
 import io.gitee.dqcer.mcdull.system.provider.model.enums.TenantInitStatusEnum;
-import io.gitee.dqcer.mcdull.system.provider.web.service.IDatasourceService;
+import io.gitee.dqcer.mcdull.system.provider.web.service.DatasourceMetadataReader;
 import io.gitee.dqcer.mcdull.system.provider.web.service.ITenantAuthService;
 import io.gitee.dqcer.mcdull.system.provider.web.service.ITenantService;
 import jakarta.annotation.Resource;
@@ -36,7 +36,7 @@ public class TenantDataSourceApiImpl implements TenantDataSourceApi {
     @Resource
     private ITenantService tenantService;
     @Resource
-    private IDatasourceService datasourceService;
+    private DatasourceMetadataReader datasourceMetadataReader;
     @Resource
     private ITenantAuthService tenantAuthService;
 
@@ -97,7 +97,7 @@ public class TenantDataSourceApiImpl implements TenantDataSourceApi {
                 || (tenant.getExpireTime() != null && tenant.getExpireTime().before(new Date()))) {
             return InnerResult.error(TenantCode.TENANT_FORBIDDEN);
         }
-        DatasourceEntity datasource = datasourceService.getEntity(tenant.getDatasourceId());
+        DatasourceEntity datasource = datasourceMetadataReader.getById(tenant.getDatasourceId());
         if (datasource == null || Boolean.TRUE.equals(datasource.getDelFlag()) || Boolean.TRUE.equals(datasource.getInactive())) {
             return InnerResult.error(TenantCode.DATASOURCE_FORBIDDEN);
         }
