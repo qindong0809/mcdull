@@ -31,9 +31,6 @@ spring:
     poolPreparedStatements: true
     maxOpenPreparedStatements: 20
     logSlowSql: true
-    adminUser: ${WORKFLOW_DRUID_ADMIN_USER:root}
-    adminPassword: ${WORKFLOW_DRUID_ADMIN_PASSWORD:}
-
 mybatis-plus:
   mapper-locations: classpath*:mapper/**/*.xml
   configuration:

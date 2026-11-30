@@ -11,6 +11,7 @@ import io.gitee.dqcer.mcdull.system.provider.web.manager.IPasswordManager;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -34,16 +35,39 @@ public class PasswordManagerImpl implements IPasswordManager {
     @Resource
     private PasswordProperties properties;
 
+    @Resource
+    private Environment environment;
+
     @PostConstruct
     public void init() {
         String key = properties.getAesKey();
         if (StrUtil.isBlank(key) || key.getBytes(StandardCharsets.UTF_8).length != 32) {
-            throw new IllegalStateException("mcdull.security.password.aes-key must be 32 bytes");
+            throw new IllegalStateException(
+                    "mcdull.security.password.aes-key must be 32 bytes; set MCDULL_PASSWORD_AES_KEY");
         }
-        if (DEFAULT_AES_KEY.equals(key)) {
-            LogHelp.warn(log, "mcdull.security.password.aes-key is using the built-in default value; "
-                    + "set MCDULL_PASSWORD_AES_KEY in production after coordinating with the front end");
+        if (!DEFAULT_AES_KEY.equals(key)) {
+            return;
         }
+        // 内置默认值等于公开密钥，只允许出现在本地开发；其余环境一律拒绝启动（fail-closed）
+        if (isDevProfile()) {
+            LogHelp.warn(log, "mcdull.security.password.aes-key 使用内置默认值，仅允许本地开发使用；"
+                    + "请通过 MCDULL_PASSWORD_AES_KEY 注入与前端一致的生产密钥");
+            return;
+        }
+        throw new IllegalStateException(
+                "拒绝以内置默认口令密钥启动：请通过 MCDULL_PASSWORD_AES_KEY 注入与前端一致的生产密钥");
+    }
+
+    private boolean isDevProfile() {
+        if (environment == null) {
+            return false;
+        }
+        for (String profile : environment.getActiveProfiles()) {
+            if ("local".equalsIgnoreCase(profile) || "dev".equalsIgnoreCase(profile)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override

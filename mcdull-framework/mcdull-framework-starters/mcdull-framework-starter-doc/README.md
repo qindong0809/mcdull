@@ -32,8 +32,9 @@ mcdull-framework-starter-doc/
 ├── src/
 │   └── main/
 │       ├── java/io/gitee/dqcer/mcdull/framework/doc/
+│       │   ├── Knife4jCompatAutoConfiguration.java   # Knife4j 兼容自动配置
 │       │   ├── Knife4jOperationCustomizer.java      # Knife4j 操作自定义器
-│       │   ├── OpenApiConfig.java                    # OpenAPI 配置
+│       │   ├── OpenApiAutoConfiguration.java         # OpenAPI 自动配置
 │       │   ├── PermissionOperationCustomizer.java    # 权限操作自定义器
 │       │   └── SchemaEnumPropertyCustomizer.java     # 模式枚举属性自定义器
 │       └── resources/META-INF/spring/
@@ -95,7 +96,7 @@ knife4j:
 
 ### 4. 全局配置
 
-通过 `OpenApiConfig` 类，可以配置全局的 OpenAPI 信息，包括文档标题、描述、版本等。
+通过 `OpenApiAutoConfiguration` 类，可以配置全局的 OpenAPI 信息，包括文档标题、描述、版本等。
 
 ## 注解使用
 

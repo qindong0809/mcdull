@@ -5,8 +5,10 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 
 /**
  * 注册 starter-security 自有的配置属性。
+ *
+ * @author dqcer
  */
 @AutoConfiguration
-@EnableConfigurationProperties(GatewayProperties.class)
+@EnableConfigurationProperties({GatewayProperties.class, SecurityProperties.class})
 public class SecurityPropertiesAutoConfiguration {
 }

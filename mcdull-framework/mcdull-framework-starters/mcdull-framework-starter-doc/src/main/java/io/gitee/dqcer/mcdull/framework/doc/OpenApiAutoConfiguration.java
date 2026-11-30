@@ -22,7 +22,7 @@ import org.springframework.http.HttpHeaders;
  */
 @AutoConfiguration
 @Import({SchemaEnumPropertyCustomizer.class, Knife4jOperationCustomizer.class})
-public class OpenApiConfig {
+public class OpenApiAutoConfiguration {
 
     public static final String SAME_TOKEN = "Authorization";
     @Bean

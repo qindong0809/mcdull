@@ -21,6 +21,21 @@ spring:
     password: ${SYSTEM_DB_PASSWORD}
 
 mcdull:
+  security:
+    password:
+      # 仅本地：与前端硬编码密钥一致；其余环境必须由 MCDULL_PASSWORD_AES_KEY 注入
+      aes-key: ${MCDULL_PASSWORD_AES_KEY:1024abcd1024abcd1024abcd1024abcd}
+      # 本地存量库可能仍有 SHA1 账号，保留兼容以便开发登录；test/prod 默认关闭
+      legacy-enabled: ${MCDULL_PASSWORD_LEGACY_ENABLED:true}
+    # 仅本地：放行监控面板，避免被登录态与 Same-Token 拦截（生产不配置）
+    permit-paths:
+      - /druid/**
+  datasource:
+    druid-console:
+      # 仅本地开启；生产默认关闭，且开启需显式 allow-in-prod
+      enabled: true
+      login-user: druid
+      login-password: ${SYSTEM_DRUID_CONSOLE_PASSWORD:'druid@local'}
   gateway:
     no-auth:
       - /administrator/auth/login

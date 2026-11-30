@@ -1,15 +1,19 @@
 package io.gitee.dqcer.mcdull.framework.security.config;
 
+import cn.dev33.satoken.same.SaSameUtil;
 import cn.dev33.satoken.stp.StpInterface;
 import io.gitee.dqcer.mcdull.framework.security.AnnotationAuthConfig;
 import io.gitee.dqcer.mcdull.framework.security.RemoteUserDetailsService;
 import io.gitee.dqcer.mcdull.framework.security.advice.SaTokenExceptionAdvice;
 import io.gitee.dqcer.mcdull.framework.security.aspect.AuditAspect;
+import io.gitee.dqcer.mcdull.framework.security.credential.SaTokenInternalCredentialProvider;
 import io.gitee.dqcer.mcdull.framework.security.filter.AuthSessionFilter;
 import io.gitee.dqcer.mcdull.framework.spi.permission.UserPermissionResolver;
+import io.gitee.dqcer.mcdull.framework.spi.security.InternalCredentialProvider;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -58,14 +62,36 @@ public class AuthAutoConfiguration {
 
         @Bean
         public FilterRegistrationBean<AuthSessionFilter> authSessionFilterRegistrationBean(
-                GatewayProperties gatewayProperties, SaTokenExceptionAdvice saTokenExceptionAdvice) {
+                GatewayProperties gatewayProperties,
+                SecurityProperties securityProperties,
+                SaTokenExceptionAdvice saTokenExceptionAdvice) {
             FilterRegistrationBean<AuthSessionFilter> registrationBean = new FilterRegistrationBean<>();
-            registrationBean.setFilter(new AuthSessionFilter(gatewayProperties, saTokenExceptionAdvice));
+            registrationBean.setFilter(new AuthSessionFilter(
+                    gatewayProperties, securityProperties, saTokenExceptionAdvice));
             // 晚于 starter-web 的 HttpTraceLogFilter(order=2)：需要它先建好 UnifySession 再回填登录态
             registrationBean.setOrder(3);
             registrationBean.setEnabled(true);
             registrationBean.addUrlPatterns("/*");
             return registrationBean;
+        }
+    }
+
+    /**
+     * 内部调用凭证：把 Same-Token 以 {@link InternalCredentialProvider} 暴露给传输层。
+     * <p>本模块不认识 Feign / RestTemplate；消费方（如 starter-feign）按自己的协议取用。
+     * 与接收方 {@link AuthSessionFilter} 的校验开关共用 {@code mcdull.gateway.same-token-enabled}：
+     * 本地直连调试关闭校验时，也不会再对外注入凭证。
+     */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnProperty(prefix = "mcdull.gateway", name = "same-token-enabled",
+            havingValue = "true", matchIfMissing = true)
+    static class InternalCredentialConfiguration {
+
+        @Bean
+        @ConditionalOnMissingBean(InternalCredentialProvider.class)
+        public InternalCredentialProvider internalCredentialProvider(GatewayProperties gatewayProperties) {
+            return new SaTokenInternalCredentialProvider(
+                    gatewayProperties.isSameTokenEnabled(), SaSameUtil::getToken);
         }
     }
 }

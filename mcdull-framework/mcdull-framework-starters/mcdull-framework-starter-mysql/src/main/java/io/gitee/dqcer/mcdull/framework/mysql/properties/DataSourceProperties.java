@@ -47,9 +47,6 @@ public class DataSourceProperties extends Database {
 
     /***/
     private String logSlowSql;
-    private String allow;
-    private String adminUser;
-    private String adminPassword;
     private String urlSuffix;
     private Boolean allowMultiQueries = true;
 
@@ -179,30 +176,6 @@ public class DataSourceProperties extends Database {
 
     public void setLogSlowSql(String logSlowSql) {
         this.logSlowSql = logSlowSql;
-    }
-
-    public String getAllow() {
-        return allow;
-    }
-
-    public void setAllow(String allow) {
-        this.allow = allow;
-    }
-
-    public String getAdminUser() {
-        return adminUser;
-    }
-
-    public void setAdminUser(String adminUser) {
-        this.adminUser = adminUser;
-    }
-
-    public String getAdminPassword() {
-        return adminPassword;
-    }
-
-    public void setAdminPassword(String adminPassword) {
-        this.adminPassword = adminPassword;
     }
 
     public String getUrlSuffix() {

@@ -21,7 +21,7 @@
   - 当上游服务抛出 `BusinessException` 时，下游调用 `.unwrap()` 会自动通过反射还原并原样抛出，支持精准 `try-catch` 业务补偿。
 5. **双向全局异常拦截与全场景上下文透传**：
   - `FeignExceptionAdvice` 自动识别 `/inner/**` 内部调用与对外聚合调用，实现多级 RPC 异常无损透传与错误码转换。
-  - `FeignConfiguration` 优先从 `UserContextHolder` 提取会话（兼容 `@Async` 异步线程与定时任务），兜底透传 Web 请求头中的 `U_ID`、`T_ID` 与 `TraceId`。
+  - `FeignContextPropagationInterceptor` 优先从 `UserContextHolder` 提取会话（兼容 `@Async` 异步线程与定时任务），兜底透传 Web 请求头中的 `U_ID`、`T_ID` 与 `TraceId`；由 `FeignAutoConfiguration` 完成自动装配。
 
 ---
 

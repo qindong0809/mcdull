@@ -1,2 +1,2 @@
-io.gitee.dqcer.mcdull.framework.doc.OpenApiConfig
-io.gitee.dqcer.mcdull.framework.doc.Knife4jCompatConfiguration
+io.gitee.dqcer.mcdull.framework.doc.OpenApiAutoConfiguration
+io.gitee.dqcer.mcdull.framework.doc.Knife4jCompatAutoConfiguration

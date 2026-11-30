@@ -21,14 +21,14 @@ import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
 import org.springframework.web.filter.CommonsRequestLoggingFilter;
 
 /**
- * 自动配置
+ * Web 核心配置
  *
  * @author dqcer
  * @since  22:21 2021/4/28
  */
 //@ConditionalOnWebApplication
 @Configuration
-public class AutoConfiguration {
+public class WebCoreConfiguration {
 
 
     /**

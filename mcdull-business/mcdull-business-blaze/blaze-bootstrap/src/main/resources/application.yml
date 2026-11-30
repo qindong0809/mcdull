@@ -30,8 +30,6 @@ spring:
     poolPreparedStatements: true
     maxOpenPreparedStatements: 20
     logSlowSql: true
-    adminUser: ${BLAZE_DRUID_ADMIN_USER:root}
-    adminPassword: ${BLAZE_DRUID_ADMIN_PASSWORD:}
   servlet:
     multipart:
       enabled: true

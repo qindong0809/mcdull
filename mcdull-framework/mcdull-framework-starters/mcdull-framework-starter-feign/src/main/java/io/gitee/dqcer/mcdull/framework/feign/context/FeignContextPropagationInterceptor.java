@@ -1,37 +1,29 @@
-package io.gitee.dqcer.mcdull.framework.feign;
+package io.gitee.dqcer.mcdull.framework.feign.context;
 
 import cn.hutool.core.util.StrUtil;
-import feign.Logger;
 import feign.RequestInterceptor;
 import feign.RequestTemplate;
-import feign.codec.ErrorDecoder;
 import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
 import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.AutoConfiguration;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
- * Feign 自动装配与全局配置
+ * Feign 调用上下文透传拦截器。
+ *
+ * <p>优先从 {@link UserContextHolder} 获取会话（兼容异步线程池、定时任务等无 Web Request 场景），
+ * 兜底从当前 Web 请求头透传，适用于未经过登录拦截器的内部透传场景。
  *
  * @author dqcer
- * @since 2022/06/12
+ * @since 2026/11/30
  */
-@AutoConfiguration
-@Import(FeignExceptionAdvice.class)
-public class FeignConfiguration implements RequestInterceptor {
+public class FeignContextPropagationInterceptor implements RequestInterceptor {
 
-    private static final org.slf4j.Logger log = LoggerFactory.getLogger(FeignConfiguration.class);
-
-    @Value("${spring.profiles.active:prod}")
-    private String activeProfile;
+    private static final Logger log = LoggerFactory.getLogger(FeignContextPropagationInterceptor.class);
 
     @Override
     public void apply(RequestTemplate requestTemplate) {
@@ -69,23 +61,5 @@ public class FeignConfiguration implements RequestInterceptor {
         if (StrUtil.isNotBlank(value)) {
             template.header(name, value);
         }
-    }
-
-    @Bean
-    @ConditionalOnMissingBean
-    public ErrorDecoder feignErrorDecoder() {
-        return new FeignErrorDecoder();
-    }
-
-    /**
-     * 按环境动态控制日志级别：非生产环境打印 BASIC（请求方法、URL、耗时），生产环境仅记录 NONE
-     */
-    @Bean
-    @ConditionalOnMissingBean
-    public Logger.Level loggerLevel() {
-        if ("prod".equalsIgnoreCase(activeProfile)) {
-            return Logger.Level.NONE;
-        }
-        return Logger.Level.BASIC;
     }
 }

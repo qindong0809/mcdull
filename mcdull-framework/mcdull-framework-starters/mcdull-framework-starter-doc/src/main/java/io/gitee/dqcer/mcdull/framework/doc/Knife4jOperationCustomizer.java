@@ -18,7 +18,7 @@ public class Knife4jOperationCustomizer implements GlobalOperationCustomizer {
     public Operation customize(Operation operation, HandlerMethod handlerMethod) {
         List<SecurityRequirement> security = operation.getSecurity();
         if (security == null) {
-            security = List.of(new SecurityRequirement().addList(OpenApiConfig.SAME_TOKEN));
+            security = List.of(new SecurityRequirement().addList(OpenApiAutoConfiguration.SAME_TOKEN));
             operation.setSecurity(security);
         }
         return operation;

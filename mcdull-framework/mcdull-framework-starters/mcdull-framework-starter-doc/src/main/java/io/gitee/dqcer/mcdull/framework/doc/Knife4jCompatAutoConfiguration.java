@@ -27,7 +27,7 @@ import java.util.Map;
 @AutoConfiguration
 @AutoConfigureBefore(Knife4jAutoConfiguration.class)
 @ConditionalOnProperty(name = "knife4j.enable", havingValue = "true")
-public class Knife4jCompatConfiguration {
+public class Knife4jCompatAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(Knife4jOpenApiCustomizer.class)

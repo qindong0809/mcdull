@@ -27,7 +27,6 @@ public abstract class AbstractWebMvcConfigurer implements WebMvcConfigurer {
             GlobalConstant.IGNORE_URL + GlobalConstant.ALL_PATTERNS,
             GlobalConstant.FAVICON_ICO,
             GlobalConstant.ACTUATOR_ALL,
-            "/druid/**",
             "/upload" + GlobalConstant.ALL_PATTERNS,
             "/doc.html/**",
             "/doc-ui.html/**",
@@ -37,7 +36,6 @@ public abstract class AbstractWebMvcConfigurer implements WebMvcConfigurer {
             "/home/upload" + GlobalConstant.ALL_PATTERNS,
             "/v3/def-docs/**",
             "/v3/api-docs/**",
-            "/error",
     };
 
 

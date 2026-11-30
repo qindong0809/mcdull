@@ -27,7 +27,7 @@ import java.lang.annotation.Target;
         BannerConfig.class,
         ExceptionAdvice.class,
         FaviconController.class,
-        AutoConfiguration.class,
+        WebCoreConfiguration.class,
         DateTimeConfig.class,
         MultipartFileConfig.class,
         ThreadPoolConfig.class,

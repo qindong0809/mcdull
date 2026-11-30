@@ -24,6 +24,8 @@ import io.gitee.dqcer.mcdull.framework.mysql.aspect.DataSourceAspect;
 import io.gitee.dqcer.mcdull.framework.mysql.context.DataSourceContextPropagator;
 import io.gitee.dqcer.mcdull.framework.mysql.interceptor.DynamicDatasourceInterceptor;
 import io.gitee.dqcer.mcdull.framework.mysql.properties.DataSourceProperties;
+import io.gitee.dqcer.mcdull.framework.mysql.properties.DruidConsoleGuard;
+import io.gitee.dqcer.mcdull.framework.mysql.properties.DruidConsoleProperties;
 import io.gitee.dqcer.mcdull.framework.mysql.properties.TenantRoutingMode;
 import io.gitee.dqcer.mcdull.framework.mysql.properties.TenantRoutingProperties;
 import io.gitee.dqcer.mcdull.framework.mysql.routing.SwitchableDataSource;
@@ -50,6 +52,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.core.env.Environment;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -72,7 +75,8 @@ import java.util.Set;
 @EnableTransactionManagement
 @Configuration
 @Import(GlobalDataSourceConfiguration.class)
-@EnableConfigurationProperties({DataSourceProperties.class, TenantRoutingProperties.class})
+@EnableConfigurationProperties({DataSourceProperties.class, TenantRoutingProperties.class,
+        DruidConsoleProperties.class})
 public class MysqlAutoConfiguration {
 
     private static final Set<String> TENANT_TABLES = Set.of(
@@ -307,49 +311,59 @@ public class MysqlAutoConfiguration {
         return new DataSourceTransactionManager(dataSource);
     }
 
-    @ConditionalOnProperty(name = "spring.datasource.poolType", havingValue = DataSourceProperties.DRUID)
+    /**
+     * Druid 监控控制台。
+     * <p>默认不注册；开启时必须满足 {@link DruidConsoleGuard} 的全部约束：
+     * 非空密码、明确来源白名单、生产环境需显式放行。
+     *
+     * @param druidConsole 控制台配置
+     * @param environment  运行环境（用于判定是否生产）
+     * @return {@link ServletRegistrationBean}
+     */
+    @ConditionalOnProperty(prefix = "mcdull.datasource.druid-console", name = "enabled", havingValue = "true")
     @Bean
-    public ServletRegistrationBean<StatViewServlet> statViewServlet(DataSourceProperties dataSourceProperties) {
-        LogHelp.info(log, "Druid ServletRegistrationBean Init...");
+    public ServletRegistrationBean<StatViewServlet> statViewServlet(DruidConsoleProperties druidConsole,
+                                                                    Environment environment) {
+        DruidConsoleGuard.validate(druidConsole, environment.getActiveProfiles());
+        LogHelp.info(log, "Druid 控制台已开启，allow={}, user={}", druidConsole.getAllow(), druidConsole.getLoginUser());
         ServletRegistrationBean<StatViewServlet> bean = new ServletRegistrationBean<>(new StatViewServlet(), "/druid/*");
 
-        // 这些参数可以在 com.alibaba.druid.support.http.StatViewServlet
-        // 的父类 com.alibaba.druid.support.http.ResourceServlet 中找到
-        Map<String, String> initParams = new HashMap<>(100);
-        String adminUser = dataSourceProperties.getAdminUser();
-        String adminPassword = dataSourceProperties.getAdminPassword();
-        if (adminUser != null && !adminUser.isEmpty()) {
-            initParams.put("loginUsername", adminUser);
-        }
-        if (adminPassword != null && !adminPassword.isEmpty()) {
-            initParams.put("loginPassword", adminPassword);
-        }
-
-        //后台允许谁可以访问
-        //initParams.put("allow", "localhost")：表示只有本机可以访问
-        //initParams.put("allow", "")：为空或者为null时，表示允许所有访问
-        initParams.put("allow", "");
-
-        //设置初始化参数
+        Map<String, String> initParams = new HashMap<>(16);
+        initParams.put("loginUsername", druidConsole.getLoginUser());
+        initParams.put("loginPassword", druidConsole.getLoginPassword());
+        // 不再使用空字符串（= 不限来源），只接受明确的来源列表
+        initParams.put("allow", druidConsole.getAllow());
         bean.setInitParameters(initParams);
 
         return bean;
     }
 
-    @ConditionalOnProperty(name = "spring.datasource.poolType", havingValue = DataSourceProperties.DRUID)
+    /**
+     * 控制台开启时才注册 URI 统计过滤器，避免默认给全部请求挂一层统计。
+     *
+     * @return {@link FilterRegistrationBean}
+     */
+    @ConditionalOnProperty(prefix = "mcdull.datasource.druid-console", name = "enabled", havingValue = "true")
     @Bean
     public FilterRegistrationBean<WebStatFilter> webStaticFilter() {
         FilterRegistrationBean<WebStatFilter> bean = new FilterRegistrationBean<>();
         bean.setFilter(new WebStatFilter());
         // 设置过滤器过滤路径
         bean.addUrlPatterns("/*");
-        Map<String, String> initParams = new HashMap<>(100);
+        Map<String, String> initParams = new HashMap<>(16);
         // 这些东西不进行统计
         initParams.put("exclusions", "*.js,*.gif,*.jpg,*.png,*.css,*.ico,/druid/*");
         bean.setInitParameters(initParams);
         return bean;
     }
 
+    /**
+     * 控制台开启时才需要去掉 Druid 页面里的广告脚本。
+     *
+     * @param properties Druid 监控属性
+     * @return {@link FilterRegistrationBean}
+     */
+    @ConditionalOnProperty(prefix = "mcdull.datasource.druid-console", name = "enabled", havingValue = "true")
     @Bean
     public FilterRegistrationBean removeDruidAdFilterRegistrationBean(DruidStatProperties properties) {
         /**

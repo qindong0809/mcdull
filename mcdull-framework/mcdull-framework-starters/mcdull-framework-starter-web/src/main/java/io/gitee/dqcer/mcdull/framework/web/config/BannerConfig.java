@@ -27,18 +27,20 @@ public class BannerConfig implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) throws Exception {
-        ThreadUtil.execute( () -> {
-            ThreadUtil.sleep(1, TimeUnit.SECONDS); // 延迟 1 秒
+        ThreadUtil.execute(() -> {
+            ThreadUtil.sleep(1, TimeUnit.SECONDS); // 延迟 1 秒，等端口就绪
             String port = environment.getProperty("server.port", "8080");
-            LogHelp.info(log,  "\n----------------------------------------------------------\n\t" +
-                            "Druid monitor url: \t{} \n\t" +
-                            "API Doc url: \t{} \n\t" +
-                            "Monitoring url: \t{} \n\t" +
-                            "----------------------------------------------------------",
-                    "http://localhost:" + port + "/druid",
-                "http://localhost:" + port + "/doc.html",
-                "http://localhost:" + port + "/monitoring"
-            );
+            // 控制台默认关闭（mcdull.datasource.druid-console.enabled=false），关闭时不再打印入口，避免误导
+            boolean druidConsole = Boolean.parseBoolean(
+                    environment.getProperty("mcdull.datasource.druid-console.enabled", "false"));
+            StringBuilder banner = new StringBuilder("\n----------------------------------------------------------\n");
+            if (druidConsole) {
+                banner.append("\tDruid monitor url: \t").append("http://localhost:").append(port).append("/druid\n\t");
+            }
+            banner.append("API Doc url: \t").append("http://localhost:").append(port).append("/doc.html\n\t")
+                    .append("Monitoring url: \t").append("http://localhost:").append(port).append("/monitoring\n")
+                    .append("----------------------------------------------------------");
+            LogHelp.info(log, banner.toString());
         });
     }
 }
