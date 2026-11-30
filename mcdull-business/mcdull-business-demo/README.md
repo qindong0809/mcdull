@@ -10,19 +10,20 @@ McDull 业务层的可运行示例工程。它不是一个空壳：这里完整�
 
 1. 新业务模块的脚手架参考：复制 `demo-facade` / `demo-impl` / `demo-bootstrap` 的结构即可起步。
 2. 架构规范的活样例：`facade` 与 `provider` 分包，Controller / Service / Manager / Mapper 分层清晰。
-3. 可独立运行的服务：初始化 SQL 后启动 `demo-bootstrap`，通过 Knife4j 或直接调用 REST 接口验证。
+3. 可运行的多租户业务服务：初始化租户库并在 system 登记后启动 `demo-bootstrap`，请求携带 `t-id`，通过 Knife4j 或直接调用 REST 接口验证。
 
 ## 2. 架构总览
 
 ```mermaid
 flowchart LR
-    Client[前端 / 调用方] -->|HTTP JSON| Bootstrap[demo-bootstrap]
+    Client[前端 / 调用方] -->|HTTP JSON + t-id| Bootstrap[demo-bootstrap]
     Bootstrap --> Impl[demo-impl]
     Impl --> Facade[demo-facade]
     Bootstrap --> Framework[mcdull-framework starters]
     Impl --> Framework
     Facade -. 契约依赖 .-> Impl
-    DB[(MySQL demo)] --> Bootstrap
+    Bootstrap -->|按 tid 解析数据源| System[system 服务]
+    TenantDB[(租户库 demo)] --> Bootstrap
     Redis[(Redis)] --> Bootstrap
 ```
 
@@ -55,6 +56,8 @@ demo-bootstrap  ──依赖──▶  demo-impl  ──依赖──▶  demo-fa
 | `mcdull-framework-starter-web` | 否 | 是 | bootstrap 用 `@EnableWebCore`；starter 依赖 api-web |
 | `mcdull-framework-core-mysql` | 是 | 否 | impl 用 `LogicCheckUtil` / `BaseMapper` / `Page` 等数据库基类与工具 |
 | `mcdull-framework-starter-mysql` | 否 | 是 | bootstrap 用 `@EnableDynamicDataSource` / `@MapperScan`；starter 依赖 core-mysql |
+| `system-facade` | 否 | 是 | bootstrap 用 `@EnableSystemFeignClients`，提供租户数据源解析 SPI |
+| `mcdull-framework-starter-feign` | 否 | 是 | Feign 运行时，由 bootstrap 组装 |
 | `mcdull-framework-api-redis` | 是 | 否 | impl 用 `@CacheExpire` / `@RedisLock` / `ICache`，零依赖 API 模块 |
 | `mcdull-framework-starter-redis` | 否 | 是 | bootstrap 仅引入依赖，自动装配；starter 依赖 api-redis |
 | `mcdull-framework-starter-doc` | 是 | 否 | impl 用 `@Operation` / `@SchemaEnum`；bootstrap 不直接引用，由传递依赖提供 |
@@ -133,17 +136,17 @@ Controller 不直接访问 Mapper，Manager 不向上访问 Controller，跨层�
 mysql -uroot -p < mcdull-business/mcdull-business-demo/sql/demo.sql
 ```
 
-脚本会创建 `demo` 数据库、`demo_task` 表，并插入两条示例数据。
+脚本会创建 `demo` 数据库、`demo_task` 表，并插入两条示例数据。该库需作为租户库在 system 中登记（含加密后的连接信息）；demo 自身不配置 `spring.datasource.url`，运行时按请求 `t-id` 从 system 解析连接。
 
 ### 4.3 三环境配置
 
 `application.yml` 只放通用配置，环境差异拆成三个 profile：
 
-| Profile | 配置文件 | 数据库/Redis 来源 | tag 默认 |
+| Profile | 配置文件 | 数据源/Redis 来源 | tag 默认 |
 |---|---|---|---|
-| `local` | `application-local.yml` | 本机 localhost，开箱即跑 | 关闭 |
-| `test` | `application-test.yml` | 环境变量注入，便于容器部署 | 开启，非严格 |
-| `prod` | `application-prod.yml` | 部署平台/Secret 注入环境变量 | 关闭，灰度时显式开启 |
+| `local` | `application-local.yml` | 租户库由 system 下发，Redis 默认本机 localhost | 关闭 |
+| `test` | `application-test.yml` | 租户库由 system 下发，Redis 由环境变量注入 | 开启，非严格 |
+| `prod` | `application-prod.yml` | 租户库由 system 下发，Redis 由部署平台/Secret 注入 | 关闭，灰度时显式开启 |
 
 `application.yml` 中把 profile 设为**必填项**，不再提供默认值：
 
@@ -163,7 +166,7 @@ spring:
 
 **为什么要去掉默认值？**
 
-原先的 `${SPRING_PROFILES_ACTIVE:local}` 虽然方便本地开发，但生产如果漏配环境变量，会静默回退到 local，可能连到本地默认数据库/Redis。去掉默认值后，缺配置会在启动阶段直接失败，属于 fail-fast，比“跑起来但跑错环境”安全得多。
+原先的 `${SPRING_PROFILES_ACTIVE:local}` 虽然方便本地开发，但生产如果漏配环境变量，会静默回退到 local，可能连到本地默认 Redis 或非预期环境。去掉默认值后，缺配置会在启动阶段直接失败，属于 fail-fast，比“跑起来但跑错环境”安全得多。
 
 其他可选防御措施：
 
@@ -195,9 +198,6 @@ SPRING_PROFILES_ACTIVE=prod java -jar demo-bootstrap-1.0.0.jar
 | 变量 | 说明 | 示例 |
 |---|---|---|
 | `DEMO_SERVER_PORT` | 服务端口 | `6070` |
-| `DEMO_DB_HOST` | 数据库主机名（端口 3306、库名 demo 已写死在 yml） | `db` |
-| `DEMO_DB_USER` | 数据库账号 | `demo` |
-| `DEMO_DB_PASSWORD` | 数据库密码 | `******` |
 | `DEMO_REDIS_HOST` | Redis 地址 | `redis` |
 | `DEMO_REDIS_PORT` | Redis 端口 | `6379` |
 | `DEMO_REDIS_PASSWORD` | Redis 密码 | 空 |
@@ -208,16 +208,18 @@ SPRING_PROFILES_ACTIVE=prod java -jar demo-bootstrap-1.0.0.jar
 | `NACOS_USER` / `NACOS_PWD` | Nacos 账号密码 | `nacos` / `******` |
 | `NACOS_NAMESPACE` | 命名空间，默认 `public` | `prod` |
 
+> demo 是多租户业务服务，不提供 `DEMO_DB_HOST` / `DEMO_DB_USER` / `DEMO_DB_PASSWORD`，也禁止配置 `spring.datasource.url`。租户库连接信息在 system 中登记，运行时按请求头 `t-id` 解析；未带 `tid` 或解析失败会直接拒绝。
+
 #### 变量的注入方式
 
-`${DEMO_DB_HOST}` 这类占位符会从 Spring `Environment` 的各类 PropertySource 中解析，常见方式如下：
+`${DEMO_REDIS_HOST}` 这类占位符会从 Spring `Environment` 的各类 PropertySource 中解析，常见方式如下：
 
 | 方式 | 示例 | 适用场景 | 说明 |
 |---|---|---|---|
-| 操作系统环境变量 | `DEMO_DB_HOST=db java -jar ...` | **test / prod 推荐** | 镜像不带值，平台可审计、可重新注入 |
-| JVM 系统属性 | `java -DDEMO_DB_HOST=db -jar ...` | 临时排障 | 密码会出现在进程参数中，生产不推荐 |
-| 命令行参数 | `java -jar ... --DEMO_DB_HOST=db` | 临时覆盖 | 优先级最高，同样不要传密码 |
-| `SPRING_APPLICATION_JSON` | `SPRING_APPLICATION_JSON='{"DEMO_DB_HOST":"db"}'` | 容器平台批量注入 | 一个变量传多值，注意转义 |
+| 操作系统环境变量 | `DEMO_REDIS_HOST=redis java -jar ...` | **test / prod 推荐** | 镜像不带值，平台可审计、可重新注入 |
+| JVM 系统属性 | `java -DDEMO_REDIS_HOST=redis -jar ...` | 临时排障 | 密码会出现在进程参数中，生产不推荐 |
+| 命令行参数 | `java -jar ... --DEMO_REDIS_HOST=redis` | 临时覆盖 | 优先级最高，同样不要传密码 |
+| `SPRING_APPLICATION_JSON` | `SPRING_APPLICATION_JSON='{"DEMO_REDIS_HOST":"redis"}'` | 容器平台批量注入 | 一个变量传多值，注意转义 |
 | 外部配置文件 | `--spring.config.additional-location=file:/etc/demo/` | 证书、复杂配置 | 配置挂载到容器，仍不进镜像 |
 | profile yml 直写 | `application-local.yml` | 仅本地 | 生产禁止把凭据写进 yml |
 | 服务注册中心 | Nacos | 全环境默认启用 | 仅用于服务注册与发现，业务配置通过环境变量或本地 yml 注入 |
@@ -232,17 +234,15 @@ SPRING_PROFILES_ACTIVE=prod java -jar demo-bootstrap-1.0.0.jar
 4. 在 `Environment variables` 中按表格逐行添加，或在旧版单行输入框中粘贴以下内容（Windows 用 `;` 分隔，macOS/Linux 用 `:` 分隔）：
 
 ```text
-SPRING_PROFILES_ACTIVE=local;DEMO_DB_HOST=mcdull.io;DEMO_DB_USER=root;DEMO_DB_PASSWORD=123456;DEMO_REDIS_HOST=mcdull.io
+SPRING_PROFILES_ACTIVE=local;DEMO_REDIS_HOST=mcdull.io
 ```
 
-`DEMO_DB_HOST` / `DEMO_DB_USER` / `DEMO_DB_PASSWORD` 无默认值，必须显式提供；即使连本机 MySQL，也要写 `DEMO_DB_HOST=localhost`，否则启动失败。
+demo 无需本地数据库变量；租户库连接由 system 按 `t-id` 下发，调用接口时必须在请求头中携带 `t-id`。
 
 本地命令行临时覆盖示例（PowerShell）：
 
 ```powershell
-$env:DEMO_DB_HOST = "localhost"
-$env:DEMO_DB_USER = "root"
-$env:DEMO_DB_PASSWORD = "123456"
+$env:DEMO_REDIS_HOST = "localhost"
 $env:SPRING_PROFILES_ACTIVE = "local"
 java -jar demo-bootstrap-1.0.0.jar
 ```
@@ -251,13 +251,13 @@ Kubernetes 生产注入示例：
 
 ```yaml
 env:
-  - name: DEMO_DB_HOST
-    value: "mysql.prod"
-  - name: DEMO_DB_PASSWORD
+  - name: DEMO_REDIS_HOST
+    value: "redis.prod"
+  - name: DEMO_REDIS_PASSWORD
     valueFrom:
       secretKeyRef:
         name: demo-secret
-        key: db-password
+        key: redis-password
 ```
 
 推荐做法：
@@ -294,8 +294,8 @@ DEMO_LOG_PATH=/data/logs/demo-bootstrap java -jar demo-bootstrap-1.0.0.jar
 
 **本地是否需要 tag？**
 
-- 单机 demo 直连本机 MySQL/Redis，没有 Nacos 注册、网关和 Feign 下游调用，tag 不产生任何路由价值，因此 `local` 默认 `mcdull.tag.enabled: false`。
-- 如果多人共用一套开发服务联调，本地就需要 tag：引入 Nacos 后把 `local` 改为 `enabled: true`，并配置实例元数据，例如：
+- 单机 demo 的租户库由 system 按 `t-id` 下发、Redis 可直连本机，没有 Nacos 注册、网关和 Feign 下游调用，tag 不产生任何路由价值，因此 `local` 默认 `mcdull.tag.enabled: false`。
+- 如果多人共用一套开发服务联调（包括共用 system 上的租户数据源），本地就需要 tag：引入 Nacos 后把 `local` 改为 `enabled: true`，并配置实例元数据，例如：
 
 ```yaml
 spring:

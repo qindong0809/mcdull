@@ -45,6 +45,18 @@
             <artifactId>demo-impl</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- 多租户业务服务：system-facade 提供租户数据源解析 SPI，由 @EnableSystemFeignClients 激活契约代理 -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>system-facade</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>mcdull-framework-starter-feign</artifactId>
+            <version>${project.version}</version>
+            <scope>runtime</scope>
+        </dependency>
         <!-- 启动类直接使用 @EnableWebCore / @EnableDynamicDataSource -->
         <dependency>
             <groupId>${project.groupId}</groupId>

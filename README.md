@@ -723,7 +723,8 @@ mvn -B -pl mcdull-business/mcdull-business-demo/demo-impl test -Dtest=DemoTaskEn
 - IDE：IntelliJ IDEA（推荐）
 - 激活 profile：`SPRING_PROFILES_ACTIVE=local`
 - 配置文件：各 `*-bootstrap/src/main/resources/application-local.yml`（仅本地默认值）
-- 数据库 / Redis：默认本机实例，可用 `SYSTEM_DB_HOST` / `BLAZE_DB_HOST` 等环境变量覆盖（`*_DB_HOST` 只写主机名，端口与库名在 yml 中写死）
+- 数据库：仅 system 使用 `SYSTEM_DB_HOST` / `SYSTEM_DB_USER` / `SYSTEM_DB_PASSWORD` 指向本地管理库（`*_DB_HOST` 只写主机名，端口与库名在 yml 中写死）；blaze / focus / workflow / demo 是多租户业务服务，禁止配置本地 `spring.datasource.url`，租户数据源由 system 按请求 `tid` 下发
+- Redis：默认本机实例，可用 `*_REDIS_HOST` 等环境变量覆盖
 - Nacos：全环境默认启用，需保证 `NACOS_ADDR` 可达
 
 ### 测试 / 生产环境
