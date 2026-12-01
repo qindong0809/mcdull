@@ -36,3 +36,5 @@ rebel.xml
 LOG_PATH_IS_UNDEFINED/
 # flatten 插件万一落到模块根目录时的兜底
 **/.flattened-pom.xml
+
+.codebuddy/

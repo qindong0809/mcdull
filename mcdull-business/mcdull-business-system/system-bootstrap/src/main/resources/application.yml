@@ -19,6 +19,8 @@ spring:
     admin:
       client:
         url: ${SPRING_BOOT_ADMIN_URL:http://localhost:9000}
+        username: ${SPRING_BOOT_ADMIN_USERNAME:${MONITOR_SECURITY_USER:admin}}
+        password: ${SPRING_BOOT_ADMIN_PASSWORD:${MONITOR_SECURITY_PASSWORD}}
   jmx:
     enabled: true
   servlet:

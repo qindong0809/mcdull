@@ -10,6 +10,7 @@ import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 /**
  * 监控平台安全配置。
@@ -52,9 +53,12 @@ public class MonitorSecurityConfig {
                 .anyRequest().authenticated())
             .formLogin(form -> form.defaultSuccessUrl("/", true))
             .logout(Customizer.withDefaults())
-            // SBA 实例详情通过 SSE 推送，禁用 CSRF 仅对 Actuator 风格的实例操作生效；
-            // Spring Security 6 默认不对 SSE GET 请求做 CSRF 校验，此处无需额外放行
-            .csrf(Customizer.withDefaults());
+            // 浏览器 UI 使用表单登录；SBA Client 注册使用 HTTP Basic
+            .httpBasic(Customizer.withDefaults())
+            // 仅放行 Client 注册端点；UI 其他写操作仍受 CSRF 保护，SSE GET 默认不校验
+            .csrf(csrf -> csrf
+                .ignoringRequestMatchers("/instances")
+                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()));
         return http.build();
     }
 }
