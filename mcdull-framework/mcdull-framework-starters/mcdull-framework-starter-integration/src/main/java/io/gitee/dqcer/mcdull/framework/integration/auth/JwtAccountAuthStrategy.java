@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import io.gitee.dqcer.mcdull.framework.integration.exception.IntegrationApiException;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -136,12 +137,14 @@ public class JwtAccountAuthStrategy implements AuthStrategy {
 
             try (Response response = authHttpClient.newCall(request).execute()) {
                 if (!response.isSuccessful()) {
-                    throw new RuntimeException("Token endpoint returned HTTP " + response.code());
+                    throw new IntegrationApiException(accountName, response.code(),
+                            "Token endpoint returned HTTP " + response.code());
                 }
                 JsonNode body = objectMapper.readTree(response.body().string());
                 String token = tokenExtractor.extract(body);
                 if (token == null || token.isEmpty()) {
-                    throw new RuntimeException("Token extractor returned empty token. Response: " + body);
+                    throw new IntegrationApiException(accountName,
+                            "Token extractor returned empty token. Response: " + body);
                 }
 
                 cachedToken = token;
@@ -151,9 +154,12 @@ public class JwtAccountAuthStrategy implements AuthStrategy {
                         accountName, TOKEN_CACHE_TTL_MS - REFRESH_MARGIN_MS);
                 return cachedToken;
             }
+        } catch (IntegrationApiException e) {
+            throw e;
         } catch (Exception e) {
             log.error("[integrationAuth] Failed to fetch token for account={}", accountName, e);
-            throw new RuntimeException("Failed to fetch integration auth token for account=" + accountName, e);
+            throw new IntegrationApiException(accountName,
+                    "Failed to fetch integration auth token for account=" + accountName, e);
         }
     }
 

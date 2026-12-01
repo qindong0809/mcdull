@@ -1,7 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.model.vo;
 
 import io.gitee.dqcer.mcdull.framework.base.annotation.SchemaEnum;
-import io.gitee.dqcer.mcdull.system.core.model.enums.NoticeVisitbleRangeDataTypeEnum;
+import io.gitee.dqcer.mcdull.system.core.model.enums.NoticeVisibleRangeDataTypeEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Data;
 
@@ -13,7 +13,7 @@ import lombok.Data;
 public class NoticeVisibleRangeVO {
 
     @Schema(description = "可见范围类型 0:部门 1:员工")
-    @SchemaEnum(NoticeVisitbleRangeDataTypeEnum.class)
+    @SchemaEnum(NoticeVisibleRangeDataTypeEnum.class)
     private Integer dataType;
 
     @Schema(description = "员工/部门id")

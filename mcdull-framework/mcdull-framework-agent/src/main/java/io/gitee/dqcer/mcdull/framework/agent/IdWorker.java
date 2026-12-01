@@ -97,9 +97,7 @@ public class IdWorker {
         long timestamp = timeGen();
         if (timestamp < lastTimestamp) {
 
-            System.err.printf(
-                    "clock is moving backwards. Rejecting requests until %d.", lastTimestamp);
-            throw new RuntimeException(
+            throw new IllegalStateException(
                     String.format("Clock moved backwards. Refusing to generate id for %d milliseconds",
                             lastTimestamp - timestamp));
         }
@@ -151,24 +149,6 @@ public class IdWorker {
      */
     private long timeGen(){
         return System.currentTimeMillis();
-    }
-
-    /**
-     *  main 测试类
-     * @param args
-     */
-    public static void main(String[] args) {
-        System.out.println(1&4596);
-        System.out.println(2&4596);
-        System.out.println(6&4596);
-        System.out.println(6&4596);
-        System.out.println(6&4596);
-        System.out.println(6&4596);
-		IdWorker worker = new IdWorker(1,1,1);
-		int number = 9;
-		for (int i = 0; i < number; i++) {
-			System.out.println(worker.nextId());
-		}
     }
 
 }

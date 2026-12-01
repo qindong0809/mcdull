@@ -10,9 +10,9 @@ import java.util.function.Supplier;
 
 //@Component
 @ManagedResource(
-        objectName = "Customization:name=io.gitee.dqcer.mcdull.framework.mysql.datasource.TenantDataRoutingDatSource",
-        description = "TenantDataRoutingDatSource")
-public class TenantDataRoutingDatSource extends RoutingDataSource {
+        objectName = "Customization:name=io.gitee.dqcer.mcdull.framework.mysql.datasource.TenantDataRoutingDataSource",
+        description = "TenantDataRoutingDataSource")
+public class TenantDataRoutingDataSource extends RoutingDataSource {
 
 
     public void switchDataSource(String tenantId) {

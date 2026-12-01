@@ -72,7 +72,7 @@ McDull 是一个基于 **Spring Boot 3 + Spring Cloud** 的企业级微服务开
 
 内置约束规则（以 system-core 实测校准）：
 - 分层调用：`Controller` 不得被任何层访问；`Service` 可被 Controller/Entry/Manager 调用；`Manager` 可被 Service/Entry 调用；仅 Service/Manager 可调用 `Mapper`
-- `Entry` 层覆盖 Feign 服务端、本地 SPI 实现、流程编排、监听器与定时任务等入口适配
+- `Entry` 是规则中的角色概念（Feign 服务端、本地 SPI 实现、流程编排、监听器与定时任务等入口适配），代码中由 `web/def/`、`config/`、`flow/` 等包承担，不存在 `..entry..` 包
 - 命名规范按包判定：`..dto..` ⇒ `DTO` 结尾、`..vo..` ⇒ `VO` 结尾、`..entity..` ⇒ `Entity` 结尾、`..bo..` ⇒ `BO` 结尾、`..web.mapper..` ⇒ `Mapper` 结尾、枚举 ⇒ `Enum` 结尾
 - 角色归属按标记接口判定：实现 `DTO`/`VO`/`Entity` 的类必须位于对应角色包，防止 `MenuVO extends MenuEntity` 这类跨角色继承
 - `api` 契约包（`io.gitee.dqcer.mcdull.*.api..`）不得依赖 `core` 实现包和 `starter` 远程接入包，防止契约反向引用实现
@@ -108,8 +108,7 @@ class SystemArchitectureTest {
 ```
 
 > `@ArchTest` 字段类型必须是 `ArchRule`，ArchUnit 不支持直接标注 `List<ArchRule>`。
-> 架构守护采用**零容忍**策略：规则直接声明，任何违规都会导致构建失败，不生成基线文件。
-> 若某模块确有无法立即整改的存量违规，可临时改用 `ArchitectureEnforcer.frozen(...)` 冻结基线；此时需在测试 classpath 提供 `archunit.properties` 开启 `freeze.store.default.allowStoreCreation=true`，并将生成的 `archunit_store/` 基线文件随代码提交（否则 CI 每次都相当于首次运行）。基线只是过渡手段，目标仍是清零后回到零容忍。
+> 架构守护采用**零容忍**策略：规则直接声明，任何违规都会导致构建失败；不使用冻结基线或全局豁免文件。
 > `apiClassesLoadedRule()` 用 `allowEmptyShould(false)` 把“0 命中”变成失败；仅适用于有 api 模块的业务（system / workflow / demo）。blaze、focus 没有 api 模块，不声明该规则，也不声明本就空跑的两条 api 规则。
 
 运行架构测试（与单元测试同一套生命周期，默认就会执行）：
@@ -245,7 +244,7 @@ public class ValidateCaptcha implements ProcessHandler<LoginContext> {
 | 层次 | 实现类 | 用途 |
 |---|---|---|
 | 平台层 | `GlobalDataRoutingDataSource` | 全局默认数据源，请求进入时切换 |
-| 租户层 | `TenantDataRoutingDatSource` | 按 tenantId 动态路由到对应租户库 |
+| 租户层 | `TenantDataRoutingDataSource` | 按 tenantId 动态路由到对应租户库 |
 | 方法层 | `@DynamicDataSource` + `DataSourceAspect` | 注解声明，SpEL 表达式动态计算 key |
 
 `SwitchableDataSource` 接口统一抽象切换行为，业务代码通过 `get(supplier)` 模式在指定数据源上执行，自动 finally 清理上下文。
@@ -324,11 +323,11 @@ schedulerManager.resumeTask("db-backup");    // 恢复
 - **状态持久化**：有状态任务由底层调度器维护 data，下次执行可通过 `TaskContext.data()` 读取
 - **运行时管理**：`SchedulerManager` 提供手动触发/暂停/恢复，`TaskQueryService` 提供任务列表和执行历史查询
 
-### 📦 Facade 发布通知 Maven 插件
+### 📦 api 契约发布通知 Maven 插件
 
-`mcdull-devtools-notify` 在 Facade 模块执行 `mvn deploy` 后，自动向 IM 群机器人推送 **“发布了什么 · 改了什么 · 影响谁”**，解决上游接口发布后下游无感知、靠人工通知的问题。
+`mcdull-devtools-notify` 在 `*-api` / `*-starter` 模块执行 `mvn deploy` 后，自动向 IM 群机器人推送 **“发布了什么 · 改了什么 · 影响谁”**，解决上游接口发布后下游无感知、靠人工通知的问题。
 
-业务 Facade 只需引入插件，版本与默认配置由根 POM 的 `pluginManagement` 统一管理：
+业务 api / starter 模块只需引入插件，版本与默认配置由根 POM 的 `pluginManagement` 统一管理：
 
 ```xml
 <plugin>
@@ -339,7 +338,7 @@ schedulerManager.resumeTask("db-backup");    // 恢复
 
 核心特性：
 - **变更摘要**：通过 JGit 自动获取当前分支、版本及最近提交，并生成可点击的 commit 链接
-- **下游影响**：分析 Maven Reactor 模块依赖，自动列出直接依赖当前 Facade 的下游模块
+- **下游影响**：分析 Maven Reactor 模块依赖，自动列出直接依赖当前 api / starter 的下游模块
 - **默认安全**：默认跳过 SNAPSHOT 版本，未配置 Webhook 时静默跳过，不在仓库中保存机器人地址
 - **永不阻断构建**：Git 信息解析、下游分析或通知发送失败时仅记录警告，不影响 `deploy` 结果
 - **灵活配置**：支持通过命令行、环境变量、`settings.xml` 或 POM 设置 `mcdull.notify.*` 参数
@@ -564,7 +563,7 @@ mcdull/
 │       └── mcdull-framework-starter-web        # Web 基础
 ├── mcdull-devtools/           # 研发工具 — 开发辅助与发布协作
 │   ├── mcdull-devtools-portal  # 开发工具门户（日志查看、数据库导入）
-│   └── mcdull-devtools-notify  # Facade 发布通知 Maven 插件
+│   └── mcdull-devtools-notify  # api 契约发布通知 Maven 插件
 ├── mcdull-business/           # 业务层 — 具体业务实现
 │   ├── mcdull-business-common     # 业务通用组件
 │   ├── mcdull-business-system     # 系统管理（用户、角色、权限、代码生成）
@@ -583,13 +582,14 @@ mcdull/
     └── v2.0.0/                # v2.0.0 全量/增量发布包
 ```
 
-每个业务模块采用标准三层拆分：
+业务模块沿用 framework 的命名，按需采用四段式拆分（与 `mcdull-business/README.md` 一致）：
 
 ```
 business-module/
-├── module-facade/      # 接口定义（API 契约、DTO、枚举）
-├── module-impl/        # 业务实现（Controller / Service / Manager / DAO）
-└── module-bootstrap/   # 启动入口
+├── module-api/         # 契约：*Api / *ApiDef、DTO、VO、枚举、常量（只放类型，无副作用）
+├── module-starter/     # 远程接入：Feign 启用注解、fallback 注册、SPI 适配器（无远程消费方则不建）
+├── module-core/        # 实现：Controller / Service / Manager / Mapper
+└── module-bootstrap/   # 组装根：启动类与环境配置
 ```
 
 ---
@@ -669,8 +669,9 @@ mvn clean install
 |---|---|
 | [部署说明](#部署说明) | 打包与部署说明（见本文） |
 | [本地启动说明.md](doc/本地启动说明.md) | 每个服务一键复制的环境变量与本地启动说明 |
+| [1130-架构评估报告.md](doc/1130-架构评估报告.md) | 历史快照：基线 2026-11-30、HEAD `9c5e7c01`；其中测试数量与部分风险项对应重构前状态，现状以本文"当前基线"为准 |
 | [mcdull-business-demo/README.md](mcdull-business/mcdull-business-demo/README.md) | 业务模块脚手架示例与最佳实践 |
-| [mcdull-devtools-notify/README.md](mcdull-devtools/mcdull-devtools-notify/README.md) | Facade 发布通知插件使用说明 |
+| [mcdull-devtools-notify/README.md](mcdull-devtools/mcdull-devtools-notify/README.md) | api 契约发布通知插件使用说明 |
 | [mcdull-framework-agent/README.md](mcdull-framework/mcdull-framework-agent/README.md) | Java Agent 性能探针使用说明 |
 | [mcdull-framework-enforcer/README.md](mcdull-framework/mcdull-framework-enforcer/README.md) | ArchUnit 架构约束使用说明 |
 | [mcdull-framework-starter-scheduler/README.md](mcdull-framework/mcdull-framework-starters/mcdull-framework-starter-scheduler/README.md) | 定时任务调度使用说明 |
@@ -684,8 +685,8 @@ mvn clean install
 
 - 遵循 Java 编码规范，使用 Lombok 简化代码
 - 统一异常处理与日志管理
-- 严格遵守 Controller → Service → Manager → DAO 四层架构
-- 模块间通信通过 facade 接口，禁止跨模块直接依赖 impl 层
+- 分层调用以 ArchUnit 规则为准：常规链路为 Controller → Service → Manager → Mapper；`ServiceImpl<M,T>` 使 Service 直连 Mapper 成为必然，禁止 Controller 直接访问 Mapper
+- 模块间通信通过 `api` 契约；远程调用由 bootstrap 引入对方 `starter`，禁止跨模块直接依赖 `core` 实现层
 - 使用 ArchUnit 验证架构约束：提交前 `mvn test` 必须全绿，各模块 `*ArchitectureTest` 不得跳过
 
 ### 测试
@@ -712,7 +713,7 @@ mvn -B -pl mcdull-business/mcdull-business-demo/demo-core test -Dtest=DemoTaskEn
 | 跳过测试只允许命令行 `-DskipTests` | 仅限本地紧急排查或热修，提交前必须用 `mvn clean install` 复验 |
 | 集成测试用 `@Disabled` 并写清原因 | 跳过必须是可见、可审计的；不要注释掉 `@Test` 冒充"这个模块没有测试" |
 
-**当前基线**：14 个测试类、92 个用例（含 2 个带原因的显式跳过）、0 失败；其中 66 个用例是 ArchUnit 架构规则（含 3 个 facade 契约类装载校验），另有 1 个无断言的架构诊断用例（`ArchitectureDiagnosticTest`），仅用于输出报告，不作为门禁。
+**当前基线**（2026-12-01 工作区静态统计）：41 个测试类、143 处 `@Test`、3 个 `@Disabled`；5 个 `*ArchitectureTest` 共声明 79 条 `@ArchTest`（其中 system / workflow / demo 三个模块声明契约类装载校验 `apiClassesLoadedRule`）。另有 1 个无断言的架构诊断用例（`ArchitectureDiagnosticTest`），仅用于输出报告，不作为门禁。用例是否通过以 `mvn test` 实际结果为准。
 
 ### 开发流程
 

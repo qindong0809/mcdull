@@ -117,29 +117,13 @@ ArchUnit 分析的是 `target/classes` 里的字节码，不是源码。项目�
 
 因此跑架构检查前必须 `clean`；CI 门禁同理，否则违规数会随本地残留产物漂移。
 
-## 存量合规怎么办
+## 存量违规怎么办
 
-不要在框架 jar 里放 `archunit_ignore_patterns.txt`。这类全局豁免文件在 classpath 上同名且只生效一份，
-理由不可追溯，历史上还出现过豁免目标类早已被删除、规则却仍在被静默削弱的情况。
+不要在框架 jar 里放 `archunit_ignore_patterns.txt`，也不要用 `FreezingArchRule` 冻结基线。
+全局豁免文件在 classpath 上同名且只生效一份，理由不可追溯；冻结基线则把"暂时容忍"变成长期账本，
+两者都曾导致规则被静默削弱。
 
-正确做法是在测试类上用 `FreezingArchRule` 冻结基线，只拦截新增违规：
-
-```java
-@ArchTest
-static final ArchRule LAYER_CALL_RULES =
-        FreezingArchRule.freeze(ArchitectureEnforcer.layerChecks());
-```
-
-基线落在 `src/test/resources/archunit.properties` 配置的目录下，首次使用需要显式允许创建，
-否则规则会以「store 不存在」直接失败：
-
-```properties
-# src/test/resources/archunit.properties
-freeze.store.default.path=archunit_store
-freeze.store.default.allowStoreCreation=true
-```
-
-生成的 `archunit_store/` 目录需要纳入版本库——它就是这份架构债务的账本，评审时看它的增减即可。
+新暴露的存量违规必须清零后再提交：规则直接声明，任何违规都会阻断构建。
 
 ## 参考实现
 

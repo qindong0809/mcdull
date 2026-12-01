@@ -35,7 +35,7 @@ mcdull:
       # 仅本地开启；生产默认关闭，且开启需显式 allow-in-prod
       enabled: true
       login-user: druid
-      login-password: ${SYSTEM_DRUID_CONSOLE_PASSWORD:'druid@local'}
+      login-password: ${SYSTEM_DRUID_CONSOLE_PASSWORD}
   gateway:
     no-auth:
       - /administrator/auth/login

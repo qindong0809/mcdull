@@ -6,5 +6,5 @@ import io.gitee.dqcer.mcdull.system.api.service.def.AuthApiDef;
 import io.gitee.dqcer.mcdull.system.api.service.fallback.AuthApiFallback;
 
 @RpcClient(value = SystemConstant.SERVICE_NAME, contextId = "AuthApi", fallback = AuthApiFallback.class)
-public interface AuthAPi extends AuthApiDef {
+public interface AuthApi extends AuthApiDef {
 }

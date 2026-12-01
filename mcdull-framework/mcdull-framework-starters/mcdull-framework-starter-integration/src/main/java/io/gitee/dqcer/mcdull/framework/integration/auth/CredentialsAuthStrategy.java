@@ -7,6 +7,7 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
+import io.gitee.dqcer.mcdull.framework.integration.exception.IntegrationApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -147,12 +148,14 @@ public class CredentialsAuthStrategy implements AuthStrategy {
 
             try (Response response = authHttpClient.newCall(request).execute()) {
                 if (!response.isSuccessful()) {
-                    throw new RuntimeException("Login endpoint returned HTTP " + response.code());
+                    throw new IntegrationApiException(username, response.code(),
+                            "Login endpoint returned HTTP " + response.code());
                 }
                 JsonNode body = objectMapper.readTree(response.body().string());
                 String token = tokenExtractor.extract(body);
                 if (token == null || token.isEmpty()) {
-                    throw new RuntimeException("Token extractor returned empty token. Response: " + body);
+                    throw new IntegrationApiException(username,
+                            "Token extractor returned empty token. Response: " + body);
                 }
 
                 cachedToken = token;
@@ -160,9 +163,12 @@ public class CredentialsAuthStrategy implements AuthStrategy {
                 log.debug("[integrationAuth] Token refreshed for username={}, ttl={}ms", username, tokenTtlMs);
                 return cachedToken;
             }
+        } catch (IntegrationApiException e) {
+            throw e;
         } catch (Exception e) {
             log.error("[integrationAuth] Failed to fetch token for username={}", username, e);
-            throw new RuntimeException("Failed to fetch integration auth token for username=" + username, e);
+            throw new IntegrationApiException(username,
+                    "Failed to fetch integration auth token for username=" + username, e);
         }
     }
 }

@@ -107,11 +107,4 @@ public class TimeZoneUtil {
 
     public static final String DATE_TIME_FORMAT_WITHOUT_SECOND = "yyyy-MM-dd HH:mm";
 
-    public static void main(String[] args) {
-        System.out.println(serializeDate(new Date(),  DATE_TIME_FORMAT, Locale.ENGLISH, "Asia/Shanghai",true, true));
-        System.out.println(serializeDate(new Date(),  DATE_FORMAT_WITHOUT_YEAR, Locale.ENGLISH, "-05:00",false, true));
-        System.out.println(serializeDate(new Date(),  DATE_TIME_FORMAT, Locale.ENGLISH, "-01:00",true, true));
-        System.out.println(serializeDate(new Date(),  DATE_TIME_FORMAT, Locale.ENGLISH, "Asia/Ho_Chi_Minh",true, true));
-        System.out.println(serializeDate(new Date(),  DATE_TIME_FORMAT_WITHOUT_SECOND, Locale.ENGLISH, "Asia/Ho_Chi_Minh",false, true));
-    }
 }

@@ -15,6 +15,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -91,7 +92,7 @@ public class ServletUtil {
                 response.getOutputStream().write(byteArray);
             } catch (IOException e) {
                 LogHelp.error(log, e.getMessage(), e);
-                throw new RuntimeException(e);
+                throw new UncheckedIOException(e);
             }
         }
     }

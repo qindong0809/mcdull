@@ -34,7 +34,7 @@ import io.gitee.dqcer.mcdull.system.core.model.entity.NoticeEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.NoticeViewRecordEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.NoticeVisibleRangeEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.UserEntity;
-import io.gitee.dqcer.mcdull.system.core.model.enums.NoticeVisitbleRangeDataTypeEnum;
+import io.gitee.dqcer.mcdull.system.core.model.enums.NoticeVisibleRangeDataTypeEnum;
 import io.gitee.dqcer.mcdull.system.core.model.vo.*;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.NoticeMapper;
 import io.gitee.dqcer.mcdull.system.core.web.manager.ICommonManager;
@@ -133,7 +133,7 @@ public class NoticeServiceImpl
                     noticeVisibleRangeService.getListByNoticeId(noticeId);
 
             Set<Integer> userIdSet = dbList.stream()
-                    .filter(i -> i.getDataType().equals(NoticeVisitbleRangeDataTypeEnum.EMPLOYEE.getCode()))
+                    .filter(i -> i.getDataType().equals(NoticeVisibleRangeDataTypeEnum.EMPLOYEE.getCode()))
                     .map(NoticeVisibleRangeEntity::getDataId)
                     .collect(Collectors.toSet());
             Map<Integer, String> userMap = MapUtil.newHashMap();
@@ -142,7 +142,7 @@ public class NoticeServiceImpl
             }
 
             Set<Integer> deptIdSet = dbList.stream()
-                    .filter(i -> i.getDataType().equals(NoticeVisitbleRangeDataTypeEnum.DEPARTMENT.getCode()))
+                    .filter(i -> i.getDataType().equals(NoticeVisibleRangeDataTypeEnum.DEPARTMENT.getCode()))
                     .map(NoticeVisibleRangeEntity::getDataId)
                     .collect(Collectors.toSet());
             Map<Integer, String> deptMap = MapUtil.newHashMap();
@@ -155,9 +155,9 @@ public class NoticeServiceImpl
                 NoticeVisibleRangeVO rangeVO = new NoticeVisibleRangeVO();
                 Integer dataId = item.getDataId();
                 Integer dataType = item.getDataType();
-                if (NoticeVisitbleRangeDataTypeEnum.EMPLOYEE.getCode().equals(dataType)) {
+                if (NoticeVisibleRangeDataTypeEnum.EMPLOYEE.getCode().equals(dataType)) {
                     rangeVO.setDataName(userMap.get(dataId));
-                } else if (NoticeVisitbleRangeDataTypeEnum.DEPARTMENT.getCode().equals(dataType)) {
+                } else if (NoticeVisibleRangeDataTypeEnum.DEPARTMENT.getCode().equals(dataType)) {
                     rangeVO.setDataName(deptMap.get(dataId));
                 }
                 rangeVO.setDataType(dataType);
@@ -182,8 +182,8 @@ public class NoticeServiceImpl
         if (BooleanUtil.isTrue(dto.getNotViewFlag())) {
             Page<NoticeUserVO> voPage = this.queryEmployeeNotViewNotice(dto, userId, deptIdList,
                     userEntity.getAdministratorFlag(),
-                    NoticeVisitbleRangeDataTypeEnum.DEPARTMENT.getCode(),
-                    NoticeVisitbleRangeDataTypeEnum.EMPLOYEE.getCode());
+                    NoticeVisibleRangeDataTypeEnum.DEPARTMENT.getCode(),
+                    NoticeVisibleRangeDataTypeEnum.EMPLOYEE.getCode());
             List<NoticeUserVO> records = voPage.getRecords();
             if (CollUtil.isNotEmpty(records)) {
                 records.forEach(notice -> notice.setPublishDate(notice.getPublishTime().toLocalDate()));

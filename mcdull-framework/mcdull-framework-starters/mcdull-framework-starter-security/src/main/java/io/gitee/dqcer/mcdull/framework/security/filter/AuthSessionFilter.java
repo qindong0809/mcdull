@@ -188,8 +188,8 @@ public class AuthSessionFilter extends OncePerRequestFilter {
             OBJECT_MAPPER.writeValue(out, result);
             out.flush();
         } catch (IOException e) {
-            LogHelp.error(log, "logRequest error.", e);
-            throw new RuntimeException(e);
+            // 401 响应写入失败时客户端多半已断开，再抛异常只会污染过滤器链
+            LogHelp.error(log, "Write error response failed.", e);
         }
     }
 }

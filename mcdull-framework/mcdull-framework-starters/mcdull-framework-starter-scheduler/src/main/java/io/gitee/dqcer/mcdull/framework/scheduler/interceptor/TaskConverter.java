@@ -13,6 +13,7 @@ import io.gitee.dqcer.mcdull.framework.scheduler.annotation.McdullScheduledHolde
 import io.gitee.dqcer.mcdull.framework.scheduler.node.McdullScheduledTask;
 import io.gitee.dqcer.mcdull.framework.scheduler.node.McdullScheduleDefinition;
 import io.gitee.dqcer.mcdull.framework.scheduler.node.TaskContext;
+import io.gitee.dqcer.mcdull.framework.scheduler.exception.SchedulerException;
 
 import java.lang.reflect.Method;
 import java.time.Instant;
@@ -154,7 +155,7 @@ public final class TaskConverter {
                         if (error instanceof RuntimeException re) {
                             throw re;
                         }
-                        throw new RuntimeException(error);
+                        throw new SchedulerException("任务执行失败: " + taskName, error);
                     } finally {
                         long duration = System.currentTimeMillis() - start;
                         interceptor.afterExecution(recordId, taskName, instanceId, duration, success, error);

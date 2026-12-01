@@ -192,7 +192,7 @@ spring:
 
 **降级行为**：SPI 未配置实现、system 不可用或租户无独立数据源时，沿用当前数据源。
 
-> 遗留类 `TenantDataRoutingDatSource` 尚未实现（未注册为 Bean），请勿注入使用。
+> 遗留类 `TenantDataRoutingDataSource` 尚未实现（未注册为 Bean），请勿注入使用。
 
 ## 注意事项
 

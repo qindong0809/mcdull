@@ -3,6 +3,7 @@ package io.gitee.dqcer.mcdull.framework.mysql.properties;
 import org.springframework.util.StringUtils;
 
 import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * Druid 控制台的启动期守卫。
@@ -33,9 +34,11 @@ public final class DruidConsoleGuard {
             throw new IllegalStateException(
                     "mcdull.datasource.druid-console.login-password 必填：开启控制台不允许空密码");
         }
-        if (!StringUtils.hasText(properties.getAllow())) {
+        String allow = properties.getAllow();
+        if (!StringUtils.hasText(allow) || isUnrestricted(allow)) {
             throw new IllegalStateException(
-                    "mcdull.datasource.druid-console.allow 必填：开启控制台不允许不限来源（历史默认值 \"\" 已废弃）");
+                    "mcdull.datasource.druid-console.allow 必须是明确的来源白名单，"
+                            + "不允许空值或 0.0.0.0/0、* 等不限来源（当前值=" + allow + "）");
         }
         if (isProd(profiles) && !properties.isAllowInProd()) {
             throw new IllegalStateException(
@@ -45,19 +48,24 @@ public final class DruidConsoleGuard {
     }
 
     /**
-     * 是否生产环境。
-     *
-     * @param profiles 激活的 profile
-     * @return true 表示生产
+     * allow 中是否含实质不限来源的条目；Druid 会把这些值解析为允许任意 IP。
+     */
+    private static boolean isUnrestricted(String allow) {
+        return Arrays.stream(allow.split(","))
+                .map(String::trim)
+                .anyMatch(value -> "*".equals(value) || "0.0.0.0/0".equals(value) || "::/0".equals(value));
+    }
+
+    /**
+     * 是否生产环境。前缀匹配以覆盖 prod-cn 等自定义变体。
      */
     public static boolean isProd(String... profiles) {
         if (profiles == null) {
             return false;
         }
         return Arrays.stream(profiles)
-                .filter(StringUtils::hasText)
-                .map(String::trim)
-                .anyMatch(profile -> Arrays.stream(PROD_PROFILES)
-                        .anyMatch(prod -> prod.equalsIgnoreCase(profile)));
+                .filter(value -> value != null && !value.isBlank())
+                .map(value -> value.trim().toLowerCase(Locale.ROOT))
+                .anyMatch(value -> Arrays.stream(PROD_PROFILES).anyMatch(value::startsWith));
     }
 }

@@ -3,6 +3,7 @@ package io.gitee.dqcer.mcdull.framework.scheduler.operation;
 import com.github.kagkarlsson.scheduler.Scheduler;
 import com.github.kagkarlsson.scheduler.SchedulerClient;
 import com.github.kagkarlsson.scheduler.task.TaskInstanceId;
+import io.gitee.dqcer.mcdull.framework.scheduler.exception.SchedulerException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 
@@ -41,7 +42,7 @@ public class SchedulerManager {
             schedulerClient().reschedule(TaskInstanceId.of(taskName, DEFAULT_INSTANCE_ID), Instant.now());
         } catch (Exception e) {
             log.error("[mcdull-scheduler] 手动触发任务失败: {}", taskName, e);
-            throw new RuntimeException("手动触发任务失败: " + taskName, e);
+            throw new SchedulerException("手动触发任务失败: " + taskName, e);
         }
     }
 
@@ -56,7 +57,7 @@ public class SchedulerManager {
             schedulerClient().cancel(TaskInstanceId.of(taskName, DEFAULT_INSTANCE_ID));
         } catch (Exception e) {
             log.error("[mcdull-scheduler] 取消任务失败: {}", taskName, e);
-            throw new RuntimeException("取消任务失败: " + taskName, e);
+            throw new SchedulerException("取消任务失败: " + taskName, e);
         }
     }
 

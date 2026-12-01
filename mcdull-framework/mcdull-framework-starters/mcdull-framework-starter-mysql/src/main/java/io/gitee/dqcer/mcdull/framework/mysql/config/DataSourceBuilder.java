@@ -99,7 +99,7 @@ public class DataSourceBuilder {
             ds.setFilters(properties.getFilters());
         } catch (SQLException e) {
             log.error("druid configuration initialization filter: {}", properties.getFilters(), e);
-            throw new RuntimeException(e);
+            throw new IllegalStateException("druid 配置初始化失败: " + properties.getFilters(), e);
         }
 
         ds.setUrl(database.getUrl() +

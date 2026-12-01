@@ -150,7 +150,7 @@ public class TalentCertificateServiceImpl
                 }
                 Integer threePersonnel = vo.getThreePersonnel();
                 if (ObjUtil.isNotNull(threePersonnel)) {
-                    vo.setThreePersonnelName(IEnum.getTextByCode(CertificateThreePersonnerEnum.class, threePersonnel));
+                    vo.setThreePersonnelName(IEnum.getTextByCode(CertificateThreePersonnelEnum.class, threePersonnel));
                 }
                 Integer socialSecurityRequirement = vo.getSocialSecurityRequirement();
                 if (ObjUtil.isNotNull(socialSecurityRequirement)) {
@@ -270,7 +270,7 @@ public class TalentCertificateServiceImpl
         fieldList.add(new DynamicFieldBO("actualPositionPrice", "实际岗位价格", true, FormItemControlTypeEnum.NUMBER));
         fieldList.add(new DynamicFieldBO("duration", "期限", true, FormItemControlTypeEnum.NUMBER));
         fieldList.add(new DynamicFieldBO("biddingExit", "招标出场", true, FormItemControlTypeEnum.SELECT, DropdownUtil.options(CertificateBiddingExitEnum.class)));
-        fieldList.add(new DynamicFieldBO("threePersonnel", "三类人员", true, FormItemControlTypeEnum.SELECT, DropdownUtil.options(CertificateThreePersonnerEnum.class)));
+        fieldList.add(new DynamicFieldBO("threePersonnel", "三类人员", true, FormItemControlTypeEnum.SELECT, DropdownUtil.options(CertificateThreePersonnelEnum.class)));
         fieldList.add(new DynamicFieldBO("socialSecurityRequirement", "社保要求", true, FormItemControlTypeEnum.SELECT, DropdownUtil.options(CertificateSocialSecurityRequirementEnum.class)));
         fieldList.add(new DynamicFieldBO("positionSource", "岗位来源", true, FormItemControlTypeEnum.SELECT, DropdownUtil.options(CertificatePositionSourceEnum.class)));
         fieldList.add(new DynamicFieldBO("remarks", "备注", true, FormItemControlTypeEnum.TEXTAREA));

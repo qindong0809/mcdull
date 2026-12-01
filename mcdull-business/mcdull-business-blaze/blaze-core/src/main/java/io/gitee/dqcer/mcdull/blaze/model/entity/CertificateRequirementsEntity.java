@@ -81,7 +81,7 @@ public class CertificateRequirementsEntity extends RelEntity<Integer> implements
     private Integer biddingExit;
     /**
      * 三类人员（1、无 2、有A证 3、有B证 4、有C证 5、可考A证 6、可考B证 7、可考C证 8、不考A证 9、不考B证 10、不考C证 11、其它） -
-     * {@link CertificateThreePersonnerEnum}
+     * {@link CertificateThreePersonnelEnum}
      */
     private Integer threePersonnel;
     /**

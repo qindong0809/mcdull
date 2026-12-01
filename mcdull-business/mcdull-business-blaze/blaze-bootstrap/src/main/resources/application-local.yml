@@ -22,7 +22,7 @@ mcdull:
       # 仅本地开启；生产默认关闭，且开启需显式 allow-in-prod
       enabled: true
       login-user: druid
-      login-password: ${BLAZE_DRUID_CONSOLE_PASSWORD:'druid@local'}
+      login-password: ${BLAZE_DRUID_CONSOLE_PASSWORD}
   security:
     # 仅本地：放行监控面板，避免被登录态与 Same-Token 拦截（生产不配置）
     permit-paths:

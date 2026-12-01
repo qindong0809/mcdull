@@ -4,12 +4,12 @@ package io.gitee.dqcer.mcdull.system.core.model.enums;
 import io.gitee.dqcer.mcdull.framework.web.enums.IEnum;
 
 /**
- * 登录设备类型
+ * 公告可见范围数据类型
  *
  * @author dqcer
  * @since 2024/04/24
  */
-public enum NoticeVisitbleRangeDataTypeEnum implements IEnum<Integer> {
+public enum NoticeVisibleRangeDataTypeEnum implements IEnum<Integer> {
 
     /**
      * 员工
@@ -23,7 +23,7 @@ public enum NoticeVisitbleRangeDataTypeEnum implements IEnum<Integer> {
     ;
 
 
-    NoticeVisitbleRangeDataTypeEnum(Integer code, String text) {
+    NoticeVisibleRangeDataTypeEnum(Integer code, String text) {
         init(code, text);
     }
 

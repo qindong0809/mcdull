@@ -7,14 +7,10 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
-import com.tngtech.archunit.library.freeze.FreezingArchRule;
 import com.tngtech.archunit.library.GeneralCodingRules;
 import io.gitee.dqcer.mcdull.framework.base.support.DTO;
 import io.gitee.dqcer.mcdull.framework.base.support.Entity;
 import io.gitee.dqcer.mcdull.framework.base.support.VO;
-
-import java.util.LinkedList;
-import java.util.List;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
@@ -22,6 +18,11 @@ import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
 /**
  * 架构守护神规则库,提供了静态检查机制(配合单元测试使用)，杜绝线上出现不合规范的使用
+ *
+ * <p><b>allowEmptyShould 策略</b>：守护型规则（分层调用、Entity 泄漏、标准输出、泛型异常）
+ * 用 {@code false}——0 命中意味着分析范围错误或守护失效，必须失败；角色型规则（命名、位置、
+ * api/starter 边界）用 {@code true}——部分业务模块合法地没有该角色包（如 workflow 无 Manager、
+ * blaze 无 api），0 命中是预期状态。<b>新增规则必须明确选择并说明原因</b>，不要照抄邻近规则。
  *
  * @author dqcer
  * @since 2022/10/04
@@ -47,66 +48,13 @@ public final class ArchitectureEnforcer {
      */
     public static final String STARTER_PACKAGE = "io.gitee.dqcer.mcdull.*.starter..";
 
-    public static final List<ArchRule> REQUIRED_RULES = new LinkedList<>();
-
-    public ArchitectureEnforcer() {
-    }
-
-    static {
-
-        // 层级调用关系检查
-        REQUIRED_RULES.add(layerChecks());
-
-        // 模型边界：Entity 不得出现在 Controller 公共方法签名
-        REQUIRED_RULES.add(entityMustNotLeakToControllerRule());
-
-        // 命名按包判定，角色归属按标记接口判定，两者不可混用
-        REQUIRED_RULES.add(mapperNamingRules());
-        REQUIRED_RULES.add(dtoNamingRules());
-        REQUIRED_RULES.add(entityNamingRules());
-        REQUIRED_RULES.add(voNamingRules());
-        REQUIRED_RULES.add(boNamingRules());
-        REQUIRED_RULES.add(enumNamingRules());
-
-        REQUIRED_RULES.add(dtoPlacementRules());
-        REQUIRED_RULES.add(voPlacementRules());
-        REQUIRED_RULES.add(entityPlacementRules());
-        // 不给 BO 设位置规则：implement() 取传递闭包，LogonVO extends UserSessionBO 这种
-        // 「视图对象复用会话快照字段」是合法写法，BO 位置规则会把它误报成位置错误
-
-        // api 契约包不得依赖 core / starter（防止 api/core 拆分包复发）
-        REQUIRED_RULES.add(apiDependencyRules());
-
-        // api 契约包只放类型，不得注册 Bean
-        REQUIRED_RULES.add(apiMustBePassiveRule());
-
-        // starter 只能由 bootstrap 引用
-        REQUIRED_RULES.add(starterOnlyUsedByBootstrapRule());
-
-        // 禁止使用e.printStackTrace, System.err/System.out
-        REQUIRED_RULES.add(noStandardStreamsRule());
-
-        // 不能直接抛出 Throwable、Exception、RuntimeException异常
-        REQUIRED_RULES.add(noGenericExceptionsRule());
-    }
-
     /**
-     * 冻结规则基线：首次运行记录当前违规，后续仅拦截新增违规。
+     * 规则库只提供规则工厂；实际执行由各业务模块的 {@code *ArchitectureTest} 显式声明。
      * <p>
-     * 默认架构守护采用零容忍策略，业务测试类直接声明规则，不使用本方法。
-     * 仅当某模块存在无法立即整改的存量违规、需要渐进治理时，才用它包装规则。
-     * <p>
-     * 使用时需在测试 classpath 提供 {@code archunit.properties} 并开启
-     * {@code freeze.store.default.allowStoreCreation=true}，且将生成的 {@code archunit_store/}
-     * 基线文件随代码提交，否则 CI 每次都相当于首次运行，新增违规会被自动冻结。
-     * 基线只是过渡手段，目标仍是清零后回到零容忍。
-     *
-     * @param rule 原始规则
-     * @return 冻结后的规则
+     * 曾维护过一个 {@code REQUIRED_RULES} 列表，但 ArchUnit 的 {@code @ArchTest} 字段类型必须是
+     * {@code ArchRule}，不支持直接标注 {@code List<ArchRule>}，导致该列表无人消费、形同虚设。
+     * 新增规则必须同步在 5 个架构测试类中声明，否则不会执行。
      */
-    public static ArchRule frozen(ArchRule rule) {
-        return FreezingArchRule.freeze(rule);
-    }
 
     /**
      * api 契约类必须已进入测试 classpath。
@@ -155,7 +103,8 @@ public final class ArchitectureEnforcer {
                 .because("Entry 是对外/对框架的入口与基础设施适配（Feign 服务端、本地 SPI 实现、流程编排、监听器、"
                         + "定时任务、序列化器与常量），其中序列化器和常量会被 model 反向引用，因此 Entry 本身不作为被访问方约束；"
                         + "MyBatis-Plus 的 ServiceImpl<M,T> 使 Service 必然直接依赖 Mapper，"
-                        + "Repository 包装层只存在于代码生成模板，手写链路不经过它");
+                        + "Repository 包装层只存在于代码生成模板，手写链路不经过它")
+                .allowEmptyShould(false);
     }
 
     /**
@@ -191,7 +140,7 @@ public final class ArchitectureEnforcer {
                         }
                     }
                 })
-                .allowEmptyShould(true)
+                .allowEmptyShould(false)
                 .as("Controller 公共方法不得返回 Entity（含实现 Entity 标记接口的类型）")
                 .because("Entity 携带表结构与敏感字段，必须转换为 VO/DTO 后才能出 Controller 边界");
     }
@@ -383,7 +332,8 @@ public final class ArchitectureEnforcer {
      */
     public static ArchRule noStandardStreamsRule() {
         return GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS
-                .as("禁止使用 e.printStackTrace, System.err/System.out");
+                .as("禁止使用 e.printStackTrace, System.err/System.out")
+                .allowEmptyShould(false);
     }
 
     /**
@@ -393,7 +343,8 @@ public final class ArchitectureEnforcer {
      */
     public static ArchRule noGenericExceptionsRule() {
         return GeneralCodingRules.NO_CLASSES_SHOULD_THROW_GENERIC_EXCEPTIONS
-                .as("不能直接抛出 Throwable、Exception、RuntimeException异常");
+                .as("不能直接抛出 Throwable、Exception、RuntimeException异常")
+                .allowEmptyShould(false);
     }
 
 

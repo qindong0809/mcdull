@@ -8,7 +8,7 @@ import io.gitee.dqcer.mcdull.framework.web.enums.IEnum;
  * @author dqcer
  * @since 2025/01/08
  */
-public enum CertificateThreePersonnerEnum implements IEnum<Integer> {
+public enum CertificateThreePersonnelEnum implements IEnum<Integer> {
 
     NONE(1, "无"),
     A_CERTIFICATE(2, "有A证"),
@@ -23,7 +23,7 @@ public enum CertificateThreePersonnerEnum implements IEnum<Integer> {
     OTHER(11, "其它")
 
     ;
-    CertificateThreePersonnerEnum(Integer code, String message) {
+    CertificateThreePersonnelEnum(Integer code, String message) {
         init(code, message);
     }
 }

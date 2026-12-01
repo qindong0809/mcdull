@@ -114,7 +114,9 @@ public class ServiceLogInterceptor {
         try {
             savedb(serviceLog, gcInfos);
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            // 探针写库是旁路：抛异常会覆盖 finally 中被拦截方法的返回值或原始异常
+            log.error("Save service log failed, class: {}, method: {}",
+                    serviceLog.getClassName(), serviceLog.getMethodName(), e);
         }
     }
 

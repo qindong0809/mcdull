@@ -34,6 +34,23 @@ class DruidConsoleGuardTest {
     }
 
     @Test
+    void enabledConsoleRejectsUnrestrictedAllow() {
+        DruidConsoleProperties properties = enabled();
+        for (String allow : new String[]{"*", "0.0.0.0/0", "::/0", "127.0.0.1, 0.0.0.0/0"}) {
+            properties.setAllow(allow);
+            assertThrows(IllegalStateException.class,
+                    () -> DruidConsoleGuard.validate(properties, "local"), "allow=" + allow + " 必须被拒绝");
+        }
+    }
+
+    @Test
+    void enabledConsoleAcceptsExplicitAllowList() {
+        DruidConsoleProperties properties = enabled();
+        properties.setAllow("127.0.0.1, 10.0.0.8");
+        assertDoesNotThrow(() -> DruidConsoleGuard.validate(properties, "local"));
+    }
+
+    @Test
     void enabledConsoleIsRejectedInProdByDefault() {
         DruidConsoleProperties properties = enabled();
         assertThrows(IllegalStateException.class, () -> DruidConsoleGuard.validate(properties, "prod"));
@@ -62,7 +79,10 @@ class DruidConsoleGuardTest {
     void isProdMatchesKnownProfiles() {
         assertTrue(DruidConsoleGuard.isProd("prod"));
         assertTrue(DruidConsoleGuard.isProd("local", "PRODUCTION"));
+        assertTrue(DruidConsoleGuard.isProd("prod-cn"), "自定义生产 profile 必须被识别");
+        assertTrue(DruidConsoleGuard.isProd("prod-shanghai"));
         assertFalse(DruidConsoleGuard.isProd("local"));
+        assertFalse(DruidConsoleGuard.isProd("local", "testing"));
         assertFalse(DruidConsoleGuard.isProd((String[]) null));
     }
 

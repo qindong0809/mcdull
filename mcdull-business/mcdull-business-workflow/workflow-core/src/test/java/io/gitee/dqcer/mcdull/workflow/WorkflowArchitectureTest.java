@@ -25,6 +25,10 @@ class WorkflowArchitectureTest {
     static final ArchRule LAYER_CALL_RULES = ArchitectureEnforcer.layerChecks();
 
     @ArchTest
+    static final ArchRule ENTITY_MUST_NOT_LEAK_TO_CONTROLLER =
+            ArchitectureEnforcer.entityMustNotLeakToControllerRule();
+
+    @ArchTest
     static final ArchRule MAPPER_NAMING_RULES = ArchitectureEnforcer.mapperNamingRules();
 
     @ArchTest

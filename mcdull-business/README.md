@@ -16,7 +16,7 @@
   - 第三方集成工具
 
 ### Business Applications（业务应用模块）
-实现具体的业务功能模块，每个模块采用标准的三层架构。
+实现具体的业务功能模块，每个模块按需采用 api / core / starter / bootstrap 四段式（见下方"模块架构"）。
 
 - **mcdull-business-system**: 系统管理模块
   - 用户管理、角色权限
@@ -70,7 +70,7 @@ business-module/
 ## 设计原则
 
 1. **模块解耦**: 业务模块之间通过 api 契约通信，禁止依赖其他业务的 core
-2. **分层清晰**: 严格按照Controller → Service → Manager → DAO的分层架构
+2. **分层清晰**: 分层以ArchUnit规则为准：常规链路Controller → Service → Manager → Mapper；ServiceImpl<M,T>使Service可直连Mapper，禁止Controller直接访问Mapper
 3. **职责单一**: 每个模块专注于特定的业务领域
 4. **可独立部署**: 每个模块都可以独立打包和部署
 
@@ -86,6 +86,6 @@ business-module/
 
 1. **避免循环依赖**: 设计模块依赖关系时要避免循环引用
 2. **接口优先**: 模块间通信优先使用 api 契约
-3. **配置管理**: 使用Nacos进行集中配置管理；环境配置（含 `application*.yml` 与 `logback*.xml`）统一放在各 `*-bootstrap/src/main/resources`，`*-core` 只保留 mapper、i18n、模板等静态业务资源
+3. **配置管理**: Nacos仅作服务注册中心，不承载业务配置；环境配置（含 `application*.yml` 与 `logback*.xml`）统一放在各 `*-bootstrap/src/main/resources`，`*-core` 只保留 mapper、i18n、模板等静态业务资源
 4. **环境命名**: 全链路统一 `local` / `test` / `prod`，`SPRING_PROFILES_ACTIVE` 必填（fail-fast）
 5. **事务处理**: 跨模块操作时注意分布式事务处理

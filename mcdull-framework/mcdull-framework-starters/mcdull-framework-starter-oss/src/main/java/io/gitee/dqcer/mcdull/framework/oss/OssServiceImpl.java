@@ -77,7 +77,7 @@ public class OssServiceImpl implements OssService{
             FileStorageProperties.LocalPlusConfig localPlusConfig = localPlusList.get(0);
             return localPlusConfig.getDomain();
         }
-        throw new RuntimeException("Local storage is not configured");
+        throw new IllegalStateException("Local storage is not configured");
     }
 
 
