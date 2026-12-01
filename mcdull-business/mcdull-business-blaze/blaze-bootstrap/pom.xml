@@ -14,20 +14,26 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
-        <!-- 原先由 system-impl 传递；Demo 工具类直接使用 hutool-crypto，改微服务后需显式声明 -->
+        <!-- 原先由 system-core 传递；Demo 工具类直接使用 hutool-crypto，改微服务后需显式声明 -->
         <dependency>
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-crypto</artifactId>
         </dependency>
         <dependency>
           <groupId>${project.groupId}</groupId>
-            <artifactId>blaze-impl</artifactId>
+            <artifactId>blaze-core</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- 工作流能力通过契约远程调用：只引入 facade，避免 workflow-impl 被宽泛包扫描意外装配进 blaze 上下文 -->
+        <!-- 远程接入 system：租户路由 / 权限 SPI 适配器与 Feign fallback；代理由 @EnableSystemFeignClients 激活 -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>system-starter</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- 工作流能力通过契约远程调用：只引入 workflow-api，避免 workflow-core 被宽泛包扫描意外装配进 blaze 上下文 -->
         <dependency>
           <groupId>${project.groupId}</groupId>
-            <artifactId>workflow-facade</artifactId>
+            <artifactId>workflow-api</artifactId>
             <version>${project.version}</version>
         </dependency>
 
@@ -47,8 +53,8 @@
             <artifactId>mcdull-framework-starter-monitor</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- system-facade 对 feign starter 是 provided 依赖，不会传递到运行时；
-             AuthApiHystrix 反射需要 InnerResult，必须在此显式引入 -->
+        <!-- system-api / system-starter 对 feign 是 provided 依赖，不会传递到运行时；
+             AuthApiFallback 反射需要 InnerResult，必须在此显式引入 -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>mcdull-framework-starter-feign</artifactId>

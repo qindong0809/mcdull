@@ -1,5 +1,5 @@
 
-> Facade 模块 `mvn deploy` 到私服后，自动向 IM 群（钉钉 / 企业微信 / 飞书）推送一条
+> 被依赖模块（`xxx-api` / `xxx-starter`）`mvn deploy` 到私服后，自动向 IM 群（钉钉 / 企业微信 / 飞书）推送一条
 > **"发布了什么 · 改了什么 · 影响谁"** 的卡片。纯 Java、业务无感、永不阻断构建。
 
 ---
@@ -8,8 +8,8 @@
 
 微服务团队协作里有一个每天都在发生、却一直没有被自动化的小痛点：
 
-> 上游把 `xxx-facade` 改了、`mvn deploy` 发到私服，**下游根本不知道**，
-> 要么靠人在群里吼一句"我 facade 更新了你们重拉一下"，要么等下游 CI 编译失败才发现。
+> 上游把 `xxx-api` 改了、`mvn deploy` 发到私服，**下游根本不知道**，
+> 要么靠人在群里吼一句"我 api 更新了你们重拉一下"，要么等下游 CI 编译失败才发现。
 
 本插件把这件事变成 **deploy 的自动副作用**：
 
@@ -30,7 +30,7 @@
 ## 二、工作原理
 
 ```
-mvn deploy (某个 *-facade 模块)
+mvn deploy (某个 *-api / *-starter 模块)
         │
         ▼  绑定 deploy 阶段自动触发 goal: notify
    NotifyMojo.execute()
@@ -38,7 +38,7 @@ mvn deploy (某个 *-facade 模块)
         ▼
    GitContextResolver ── JGit 发现 .git → 失败则读 git.properties → 再失败则降级
         │
-   ReactorDownstreamAnalyzer ── 遍历 session 所有模块，找出直接依赖本 facade 的下游
+   ReactorDownstreamAnalyzer ── 遍历 session 所有模块，找出直接依赖本模块的下游
         │
    MarkdownMessageRenderer ── 组装卡片 + 钉钉 markdown JSON
         │
@@ -49,10 +49,10 @@ mvn deploy (某个 *-facade 模块)
 
 ## 三、快速开始（3 步）
 
-### 第 1 步：给需要通知的 facade 模块加 3 行
+### 第 1 步：给需要通知的模块加 3 行
 
 ```xml
-<!-- xxx-facade/pom.xml，根 pom 的 pluginManagement 已收敛版本与配置 -->
+<!-- xxx-api/pom.xml，根 pom 的 pluginManagement 已收敛版本与配置 -->
 <build>
     <plugins>
         <plugin>
@@ -63,7 +63,7 @@ mvn deploy (某个 *-facade 模块)
 </build>
 ```
 
-> 本仓库已默认给 `system / blaze / focus / workflow / demo` 五个 facade 加好。
+> 本仓库已默认给 `system-api`、`system-starter`、`workflow-api`、`demo-api` 加好。
 
 ### 第 2 步：配置一个群机器人 webhook（见第四节）
 
@@ -126,7 +126,7 @@ mvn deploy "-Dmcdull.notify.webhook=https://oapi.dingtalk.com/robot/send?access_
 ## 五、消息长什么样
 
 ```
-📦 McDull 发布 · blaze-facade 3.6.0-rc1
+📦 McDull 发布 · system-api 3.6.0-rc1
 
 版本 3.6.0-rc1 · 分支 architecture-facade-isolation · 时间 15:23
 
@@ -136,8 +136,8 @@ mvn deploy "-Dmcdull.notify.webhook=https://oapi.dingtalk.com/robot/send?access_
 - fix(cache): CacheExpire floatRange 修  [i7j8k9l]  · duck
 
 下游影响
-- focus-impl
-- workflow-impl
+- focus-core
+- workflow-core
 ```
 
 commit 短链会按 host 自动生成可点击地址：
@@ -167,7 +167,7 @@ mvn -B clean install
 
 | 约定 | 位置 | 若破坏会怎样 |
 |---|---|---|
-| 根 pom `<modules>` 顺序：`mcdull-devtools` 在 `mcdull-business` **之前** | 根 `pom.xml` | facade 找不到 notify 插件，报 `Cannot resolve plugin io.gitee.dqcer:mcdull-devtools-notify` |
+| 根 pom `<modules>` 顺序：`mcdull-devtools` 在 `mcdull-business` **之前** | 根 `pom.xml` | api / starter 找不到 notify 插件，报 `Cannot resolve plugin io.gitee.dqcer:mcdull-devtools-notify` |
 | `prod` profile 的 `<modules>` **也包含 devtools** | 根 `pom.xml` profiles | `mvn -Pprod` 打包时同样报插件缺失 |
 | `maven-plugin-plugin` 版本走**根 pom `pluginManagement`**（不是 BOM properties） | 根 `pom.xml` pluginManagement | 报 `'build.plugins.plugin.version' ... must be a valid version`；因 Maven BOM 通过 `<scope>import</scope>` 只传 `dependencyManagement`、**不传 properties**，属性引用会解析不到 |
 
@@ -176,7 +176,7 @@ mvn -B clean install
 
 ```powershell
 # 只 package，不进入 deploy 阶段 → 插件不会执行，验证编译无误
-mvn -B -pl mcdull-business/mcdull-business-blaze/blaze-facade -am clean package
+mvn -B -pl mcdull-business/mcdull-business-system/system-api -am clean package
 ```
 
 ### 6.2 用自建测试群单独验一次
@@ -185,13 +185,13 @@ mvn -B -pl mcdull-business/mcdull-business-blaze/blaze-facade -am clean package
 # 先 install 让插件进本地仓库（默认执行测试；本地反复调试时可临时加 -DskipTests）
 mvn -B clean install
 # 临时指向一个测试群 webhook
-mvn -B -pl mcdull-business/mcdull-business-blaze/blaze-facade deploy "-Dmcdull.notify.webhook=https://oapi.dingtalk.com/robot/send?access_token=测试token" "-Dmcdull.notify.skipSnapshot=false"
+mvn -B -pl mcdull-business/mcdull-business-system/system-api deploy "-Dmcdull.notify.webhook=https://oapi.dingtalk.com/robot/send?access_token=测试token" "-Dmcdull.notify.skipSnapshot=false"
 ```
 
 看到 Maven 日志：
 
 ```
-[INFO] [mcdull-notify] 已推送 blaze-facade
+[INFO] [mcdull-notify] 已推送 system-api
 ```
 
 即代表链路打通。
@@ -249,13 +249,13 @@ mvn mcdull-notify:notify "-Dmcdull.notify.webhook=..."
 大概率 `skipSnapshot=true` 且版本是 `-SNAPSHOT`。加 `-Dmcdull.notify.skipSnapshot=false` 验证，或去掉版本号 SNAPSHOT 后缀。
 
 **Q：CI 里会不会重复刷屏？**
-一次 reactor 里多个 facade 会各发一条。降噪：① 保持 `skipSnapshot=true`（CI 快照构建天然不发）② webhook 端做 5 分钟合并去重。
+一次 reactor 里多个被依赖模块会各发一条。降噪：① 保持 `skipSnapshot=true`（CI 快照构建天然不发）② webhook 端做 5 分钟合并去重。
 
 **Q：通知会不会早于 artifact 真正上传完成？**
 插件绑在 `deploy` 阶段，与 `maven-deploy-plugin` 同阶段，正常情况下在其之后执行。若流水线对时序极敏感，可把通知改绑到显式后置的独立 job。
 
-**Q：能不能只对某几个 facade 生效？**
-能。只在想要的 facade pom 里加那 3 行 `<plugin>` 即可，其它模块不引用就不通知。
+**Q：能不能只对某几个模块生效？**
+能。只在想要的模块 pom 里加那 3 行 `<plugin>` 即可，其它模块不引用就不通知。
 
 ---
 
@@ -267,7 +267,7 @@ mvn mcdull-notify:notify "-Dmcdull.notify.webhook=..."
 mvn deploy "-Dmcdull.notify.enabled=false"
 ```
 
-彻底移除某模块通知：删掉该 facade pom 里那 3 行 `<plugin>` 引用。
+彻底移除某模块通知：删掉该模块 pom 里那 3 行 `<plugin>` 引用。
 
 ---
 

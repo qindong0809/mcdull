@@ -3,7 +3,7 @@ package io.gitee.dqcer.mcdull.framework.spi.datasource;
 /**
  * 租户路由解析 SPI。
  * <p>
- * Provider: 业务侧（system-facade 的 Feign 适配器），一次完成授权判断与数据源解析。
+ * Provider: 业务侧（system-starter 的 Feign 适配器），一次完成授权判断与数据源解析。
  * Consumer: starter-mysql 的 DynamicDatasourceInterceptor。
  * <p>
  * 未配置实现时返回 NOOP，框架据此不做租户级切库。

@@ -12,7 +12,7 @@
 
     <modules>
         <module>workflow-bootstrap</module>
-        <module>workflow-facade</module>
-        <module>workflow-impl</module>
+        <module>workflow-api</module>
+        <module>workflow-core</module>
     </modules>
 </project>

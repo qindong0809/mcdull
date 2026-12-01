@@ -55,9 +55,7 @@ sa-token:
   active-timeout: 864000
 
 mcdull:
-  datasource:
-    # 业务服务不配置本地 key，启动期从 system 拉取一次
-    key-source: remote
+  # 数据源密钥不在本地配置：system-starter 启动期从 system 拉取一次
   tenant:
     # 业务服务：必须按 tid 切租户库，禁止 master 兜底
     mode: tenant
@@ -82,7 +80,7 @@ knife4j:
   setting:
     language: zh_cn
 
-# warm-flow 工作流配置，原 workflow-impl/application.yml 迁入
+# warm-flow 工作流配置，原 workflow-core/application.yml 迁入
 warm-flow:
   enabled: true
   banner: true

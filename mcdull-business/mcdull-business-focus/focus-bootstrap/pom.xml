@@ -70,13 +70,13 @@
     </dependency>
     <dependency>
       <groupId>io.gitee.dqcer</groupId>
-      <artifactId>focus-impl</artifactId>
+      <artifactId>focus-core</artifactId>
       <version>${project.version}</version>
     </dependency>
-    <!-- 多租户业务服务：system-facade 提供租户数据源解析 SPI，由 @EnableSystemFeignClients 激活契约代理 -->
+    <!-- 远程接入 system：租户路由 / 权限 SPI 适配器与 Feign fallback；代理由 @EnableSystemFeignClients 激活 -->
     <dependency>
       <groupId>${project.groupId}</groupId>
-      <artifactId>system-facade</artifactId>
+      <artifactId>system-starter</artifactId>
       <version>${project.version}</version>
     </dependency>
     <dependency>

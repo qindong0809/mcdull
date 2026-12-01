@@ -8,8 +8,8 @@ McDull 业务层的可运行示例工程。它不是一个空壳：这里完整�
 
 它同时是三件事：
 
-1. 新业务模块的脚手架参考：复制 `demo-facade` / `demo-impl` / `demo-bootstrap` 的结构即可起步。
-2. 架构规范的活样例：`facade` 与 `provider` 分包，Controller / Service / Manager / Mapper 分层清晰。
+1. 新业务模块的脚手架参考：复制 `demo-api` / `demo-core` / `demo-bootstrap` 的结构即可起步。
+2. 架构规范的活样例：`api` 与 `core` 分包，Controller / Service / Manager / Mapper 分层清晰。
 3. 可运行的多租户业务服务：初始化租户库并在 system 登记后启动 `demo-bootstrap`，请求携带 `t-id`，通过 Knife4j 或直接调用 REST 接口验证。
 
 ## 2. 架构总览
@@ -17,11 +17,11 @@ McDull 业务层的可运行示例工程。它不是一个空壳：这里完整�
 ```mermaid
 flowchart LR
     Client[前端 / 调用方] -->|HTTP JSON + t-id| Bootstrap[demo-bootstrap]
-    Bootstrap --> Impl[demo-impl]
-    Impl --> Facade[demo-facade]
+    Bootstrap --> Impl[demo-core]
+    Impl --> Api[demo-api]
     Bootstrap --> Framework[mcdull-framework starters]
     Impl --> Framework
-    Facade -. 契约依赖 .-> Impl
+    Api -. 契约依赖 .-> Impl
     Bootstrap -->|按 tid 解析数据源| System[system 服务]
     TenantDB[(租户库 demo)] --> Bootstrap
     Redis[(Redis)] --> Bootstrap
@@ -30,7 +30,7 @@ flowchart LR
 依赖方向必须保持单向：
 
 ```
-demo-bootstrap  ──依赖──▶  demo-impl  ──依赖──▶  demo-facade
+demo-bootstrap  ──依赖──▶  demo-core  ──依赖──▶  demo-api
         │                    │                    │
         └────────────────────┴────────────────────┘
                              │
@@ -38,25 +38,25 @@ demo-bootstrap  ──依赖──▶  demo-impl  ──依赖──▶  demo-fa
                  mcdull-framework / starters
 ```
 
-禁止反向依赖：`demo-facade` 不得依赖 `demo-impl`，任何业务模块不得直接依赖其他模块的 `impl`。
+禁止反向依赖：`demo-api` 不得依赖 `demo-core`，任何业务模块不得直接依赖其他模块的 `impl`。
 
 ### 2.1 三个子模块
 
 | 子模块 | 职责 | 主要内容 |
 |---|---|---|
-| `demo-facade` | 对外契约 | DTO、VO、枚举、常量；只依赖 `mcdull-framework-base` 的标记接口与校验注解 |
-| `demo-impl` | 业务实现 | Controller、Service、Manager、Mapper、Entity、BO、ArchUnit 测试 |
+| `demo-api` | 对外契约 | DTO、VO、枚举、常量；只依赖 `mcdull-framework-base` 的标记接口与校验注解 |
+| `demo-core` | 业务实现 | Controller、Service、Manager、Mapper、Entity、BO、ArchUnit 测试 |
 | `demo-bootstrap` | 启动与配置 | `DemoApplication`、`application.yml`、`application-prod.yml`，打成可执行 jar |
 
-依赖放置原则：`demo-impl` 声明业务代码编译期直接使用的 API；`demo-bootstrap` 声明应用运行时装配的 Starter。判断标准很简单：**哪个模块直接 import 了该 Starter 的类或使用了它的注解，哪个模块就声明它**。因此不是所有 Starter 都要在两边重复声明。
+依赖放置原则：`demo-core` 声明业务代码编译期直接使用的 API；`demo-bootstrap` 声明应用运行时装配的 Starter。判断标准很简单：**哪个模块直接 import 了该 Starter 的类或使用了它的注解，哪个模块就声明它**。因此不是所有 Starter 都要在两边重复声明。
 
-| 依赖模块 | demo-impl | demo-bootstrap | 原因 |
+| 依赖模块 | demo-core | demo-bootstrap | 原因 |
 |---|---|---|---|
 | `mcdull-framework-api-web` | 是 | 否 | impl 用 `BasicController` / `IEnum` / `SystemEnvironment` / 字典枚举 / Web 工具 |
 | `mcdull-framework-starter-web` | 否 | 是 | bootstrap 用 `@EnableWebCore`；starter 依赖 api-web |
 | `mcdull-framework-core-mysql` | 是 | 否 | impl 用 `LogicCheckUtil` / `BaseMapper` / `Page` 等数据库基类与工具 |
 | `mcdull-framework-starter-mysql` | 否 | 是 | bootstrap 用 `@EnableDynamicDataSource` / `@MapperScan`；starter 依赖 core-mysql |
-| `system-facade` | 否 | 是 | bootstrap 用 `@EnableSystemFeignClients`，提供租户数据源解析 SPI |
+| `system-api` | 否 | 是 | bootstrap 用 `@EnableSystemFeignClients`，提供租户数据源解析 SPI |
 | `mcdull-framework-starter-feign` | 否 | 是 | Feign 运行时，由 bootstrap 组装 |
 | `mcdull-framework-api-redis` | 是 | 否 | impl 用 `@CacheExpire` / `@RedisLock` / `ICache`，零依赖 API 模块 |
 | `mcdull-framework-starter-redis` | 否 | 是 | bootstrap 仅引入依赖，自动装配；starter 依赖 api-redis |
@@ -78,7 +78,7 @@ demo-bootstrap  ──依赖──▶  demo-impl  ──依赖──▶  demo-fa
 ### 2.2 impl 内部四层
 
 ```
-io.gitee.dqcer.mcdull.demo.provider
+io.gitee.dqcer.mcdull.demo.core
 ├── config          # DemoTaskEnumConfig / DemoTaskTextResolver，Entry 层基础设施适配
 ├── model
 │   ├── bo          # DemoTaskBO        业务对象，仅在 impl 内部流转
@@ -115,7 +115,7 @@ Controller 不直接访问 Mapper，Manager 不向上访问 Controller，跨层�
 | 声明式缓存 | `@Cacheable` + `@CacheExpire` | 详情缓存 300 秒并带随机浮动，防雪崩 |
 | 分布式锁 | `@RedisLock` | 创建/修改时用任务标识做锁 key |
 | 逻辑删除 | `del_flag` + `@TableLogic` | 继承 `BaseEntity` 自动获得审计字段 |
-| 架构守护 | `DemoArchitectureTest` | 分层、命名、角色归属、facade 隔离、编码红线 |
+| 架构守护 | `DemoArchitectureTest` | 分层、命名、角色归属、api 隔离、编码红线 |
 
 ## 4. 快速开始
 

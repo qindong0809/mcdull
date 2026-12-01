@@ -28,6 +28,25 @@ import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
  */
 public final class ArchitectureEnforcer {
 
+    /**
+     * 业务契约包：{@code xxx-api} 模块，只放类型（接口、DTO、VO、枚举、常量），没有副作用。
+     * <p>
+     * 用 {@code io.gitee.dqcer.mcdull.*.api..} 而不是 {@code ..api..}：后者会命中任何带 {@code api}
+     * 段的第三方包，规则的检查对象就不再只是业务契约。
+     */
+    public static final String API_PACKAGE = "io.gitee.dqcer.mcdull.*.api..";
+
+    /**
+     * 业务实现包：{@code xxx-core} 模块。同样不用 {@code ..core..}，避免命中
+     * {@code org.springframework.core}、{@code cn.hutool.core} 等第三方包。
+     */
+    public static final String CORE_PACKAGE = "io.gitee.dqcer.mcdull.*.core..";
+
+    /**
+     * 远程接入包：{@code xxx-starter} 模块，引入即生效，只应被 bootstrap 引用。
+     */
+    public static final String STARTER_PACKAGE = "io.gitee.dqcer.mcdull.*.starter..";
+
     public static final List<ArchRule> REQUIRED_RULES = new LinkedList<>();
 
     public ArchitectureEnforcer() {
@@ -55,8 +74,14 @@ public final class ArchitectureEnforcer {
         // 不给 BO 设位置规则：implement() 取传递闭包，LogonVO extends UserSessionBO 这种
         // 「视图对象复用会话快照字段」是合法写法，BO 位置规则会把它误报成位置错误
 
-        // facade 契约包不得依赖 provider 实现包（防止 facade/impl 拆分包复发）
-        REQUIRED_RULES.add(facadeDependencyRules());
+        // api 契约包不得依赖 core / starter（防止 api/core 拆分包复发）
+        REQUIRED_RULES.add(apiDependencyRules());
+
+        // api 契约包只放类型，不得注册 Bean
+        REQUIRED_RULES.add(apiMustBePassiveRule());
+
+        // starter 只能由 bootstrap 引用
+        REQUIRED_RULES.add(starterOnlyUsedByBootstrapRule());
 
         // 禁止使用e.printStackTrace, System.err/System.out
         REQUIRED_RULES.add(noStandardStreamsRule());
@@ -84,24 +109,23 @@ public final class ArchitectureEnforcer {
     }
 
     /**
-     * facade 契约类必须已进入测试 classpath。
+     * api 契约类必须已进入测试 classpath。
      * <p>
-     * {@code @AnalyzeClasses} 若误加 {@code DoNotIncludeJars}，{@code ..facade..} 内将无类可查，
-     * {@link #facadeDependencyRules()} 会 0 命中静默通过。本规则用 {@code allowEmptyShould(false)}
-     * 将"0 命中"变为失败，把原先靠注释维持的约束变成可执行检查。
+     * {@code @AnalyzeClasses} 若误加 {@code DoNotIncludeJars}，{@link #API_PACKAGE} 内将无类可查，
+     * {@link #apiDependencyRules()} 与 {@link #apiMustBePassiveRule()} 会 0 命中静默通过。
+     * 本规则用 {@code allowEmptyShould(false)} 将"0 命中"变为失败，把原先靠注释维持的约束变成可执行检查。
      * <p>
-     * 仅适用于 facade 中确有契约类的模块（system / workflow / demo）。
-     * blaze 的 facade 为空模块、focus-facade 仅有一个不在 facade 包的 Main，
-     * 这两个模块的 facadeDependencyRules 无实际检查对象，不应声明本规则。
+     * 仅适用于有 api 模块的业务（system / workflow / demo）。blaze、focus 没有 api 模块，
+     * 不应声明本规则及两条 api 规则。
      *
      * @return 类加载校验规则
      */
-    public static ArchRule facadeClassesLoadedRule() {
+    public static ArchRule apiClassesLoadedRule() {
         return classes()
-                .that().resideInAPackage("..facade..")
+                .that().resideInAPackage(API_PACKAGE)
                 .should().haveNameMatching(".*")
                 .allowEmptyShould(false)
-                .as("facade 契约类必须已进入测试 classpath（禁止排除 jar）");
+                .as("api 契约类必须已进入测试 classpath（禁止排除 jar）");
     }
 
 
@@ -118,7 +142,7 @@ public final class ArchitectureEnforcer {
                 .consideringAllDependencies()
                 .layer("Controller").definedBy("..web.controller..")
                 .optionalLayer("Entry").definedBy("..web.feign..", "..web.def..", "..flow..", "..config..")
-                .layer("Service").definedBy("..web.service..", "..provider.application..")
+                .layer("Service").definedBy("..web.service..", "io.gitee.dqcer.mcdull.*.core.application..")
                 .optionalLayer("Manager").definedBy("..web.manager..")
                 .layer("Mapper").definedBy("..web.mapper..")
 
@@ -128,7 +152,7 @@ public final class ArchitectureEnforcer {
                 .whereLayer("Mapper").mayOnlyBeAccessedByLayers("Service", "Manager")
                 .as("分层调用约束：Controller 不得被任何层访问；Service 可被 Controller/Entry/Manager 调用；"
                         + "Manager 可被 Service/Entry 调用；仅 Service/Manager 可调用 Mapper")
-                .because("Entry 是对外/对框架的入口与基础设施适配（Feign 服务端、facade SPI、流程编排、监听器、"
+                .because("Entry 是对外/对框架的入口与基础设施适配（Feign 服务端、本地 SPI 实现、流程编排、监听器、"
                         + "定时任务、序列化器与常量），其中序列化器和常量会被 model 反向引用，因此 Entry 本身不作为被访问方约束；"
                         + "MyBatis-Plus 的 ServiceImpl<M,T> 使 Service 必然直接依赖 Mapper，"
                         + "Repository 包装层只存在于代码生成模板，手写链路不经过它");
@@ -213,11 +237,11 @@ public final class ArchitectureEnforcer {
     public static ArchRule voNamingRules() {
         return classes()
                 .that().resideInAPackage("..vo..")
-                .and().resideOutsideOfPackage("..facade..")
+                .and().resideOutsideOfPackage(API_PACKAGE)
                 .and().areNotNestedClasses()
                 .and().doNotHaveSimpleName("package-info")
                 .should().haveSimpleNameEndingWith("VO").allowEmptyShould(true)
-                .as("..vo.. 包下的类名应该以'VO'结尾（facade 契约层除外："
+                .as("..vo.. 包下的类名应该以'VO'结尾（api 契约层除外："
                         + "契约结果对象按业务语义命名，如 StartProcessResult）");
     }
 
@@ -285,10 +309,10 @@ public final class ArchitectureEnforcer {
      */
     public static ArchRule voPlacementRules() {
         return classes().that().implement(VO.class)
-                .and().resideOutsideOfPackage("..facade..")
+                .and().resideOutsideOfPackage(API_PACKAGE)
                 .should().resideInAPackage("..vo..").allowEmptyShould(true)
-                .as("实现 VO 标记接口的类应位于 ..vo.. 包下（facade 契约层除外："
-                        + "facade 中的传输对象作为 VO 基类被 UserVO extends UserDTO 复用，位置由契约层约定）");
+                .as("实现 VO 标记接口的类应位于 ..vo.. 包下（api 契约层除外："
+                        + "api 中的传输对象作为 VO 基类被 UserVO extends UserDTO 复用，位置由契约层约定）");
     }
 
 
@@ -302,17 +326,54 @@ public final class ArchitectureEnforcer {
     }
 
     /**
-     * facade 依赖规则：对外契约包(facade)只允许被实现包(provider)依赖，不得反向依赖，
-     * 且 facade 与 impl 必须使用不同包名，杜绝拆分包(Split Package)
+     * api 依赖规则：对外契约包(api)只允许被实现包(core)和远程接入包(starter)依赖，不得反向依赖，
+     * 且 api 与 core 必须使用不同包名，杜绝拆分包(Split Package)
      *
      * @return {@link ArchRule}
      */
-    public static ArchRule facadeDependencyRules() {
+    public static ArchRule apiDependencyRules() {
         return noClasses()
-                .that().resideInAPackage("..facade..")
-                .should().dependOnClassesThat().resideInAPackage("..provider..")
+                .that().resideInAPackage(API_PACKAGE)
+                .should().dependOnClassesThat().resideInAnyPackage(CORE_PACKAGE, STARTER_PACKAGE)
                 .allowEmptyShould(true)
-                .as("facade 契约包不得依赖 impl 实现包（防止 Split Package 复发）");
+                .as("api 契约包不得依赖 core 实现包与 starter 远程接入包（防止 Split Package 复发）");
+    }
+
+    /**
+     * api 被动性规则：契约包只放类型，不得出现会注册 Bean 的类。
+     * <p>
+     * 包级依赖规则约束不了"在契约模块里塞一个 {@code @AutoConfiguration}"，而这正是契约模块
+     * 退化成 SDK 的入口：消费方只想要类型，却连带启用了行为。{@code @Configuration}、
+     * {@code @AutoConfiguration}、{@code @Service}、{@code @RestController} 都以 {@code @Component}
+     * 为元注解，一条规则即可覆盖。注解按全限定名匹配，enforcer 不依赖 Spring。
+     * <p>
+     * 需要注册的 fallback、SPI 适配器、自动装配一律放 {@code xxx-starter}。
+     *
+     * @return {@link ArchRule}
+     */
+    public static ArchRule apiMustBePassiveRule() {
+        return noClasses()
+                .that().resideInAPackage(API_PACKAGE)
+                .should().beMetaAnnotatedWith("org.springframework.stereotype.Component")
+                .allowEmptyShould(true)
+                .as("api 契约包不得包含 Spring 组件（@Component / @Configuration / @AutoConfiguration 等）")
+                .because("api 只放类型；会注册 Bean 的代码放 xxx-starter，由 bootstrap 引入");
+    }
+
+    /**
+     * starter 只能由 bootstrap 引用。
+     * <p>
+     * 架构测试位于 core 模块，分析范围不含 bootstrap 启动类，因此范围内任何类引用 starter
+     * 都说明 core 越过 bootstrap 直接依赖了远程接入实现。
+     *
+     * @return {@link ArchRule}
+     */
+    public static ArchRule starterOnlyUsedByBootstrapRule() {
+        return noClasses()
+                .that().resideOutsideOfPackage(STARTER_PACKAGE)
+                .should().dependOnClassesThat().resideInAPackage(STARTER_PACKAGE)
+                .allowEmptyShould(true)
+                .as("starter 只能由 bootstrap 引用，api / core 不得依赖 starter");
     }
 
     /**

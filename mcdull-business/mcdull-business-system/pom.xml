@@ -12,7 +12,8 @@
 
     <modules>
         <module>system-bootstrap</module>
-        <module>system-facade</module>
-        <module>system-impl</module>
+        <module>system-api</module>
+        <module>system-starter</module>
+        <module>system-core</module>
     </modules>
 </project>

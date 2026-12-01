@@ -3,7 +3,7 @@ package io.gitee.dqcer.mcdull.workflow;
 import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.mysql.EnableDynamicDataSource;
 import io.gitee.dqcer.mcdull.framework.web.EnableWebCore;
-import io.gitee.dqcer.mcdull.system.facade.EnableSystemFeignClients;
+import io.gitee.dqcer.mcdull.system.starter.EnableSystemFeignClients;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

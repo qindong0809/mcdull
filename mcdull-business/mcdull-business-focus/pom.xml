@@ -12,8 +12,7 @@
   <artifactId>mcdull-business-focus</artifactId>
   <packaging>pom</packaging>
   <modules>
-    <module>focus-facade</module>
-    <module>focus-impl</module>
+    <module>focus-core</module>
     <module>focus-bootstrap</module>
   </modules>
 

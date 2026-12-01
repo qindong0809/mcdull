@@ -108,7 +108,7 @@
           <artifactId>git-commit-id-maven-plugin</artifactId>
           <version>${git-commit-id-plugin.version}</version>
         </plugin>
-        <!-- facade deploy 完成后的 IM 通知插件，业务方 pom 只需引用 groupId+artifactId -->
+        <!-- 被依赖模块（xxx-api / xxx-starter）deploy 完成后的 IM 通知插件，业务方 pom 只需引用 groupId+artifactId -->
         <plugin>
           <groupId>io.gitee.dqcer</groupId>
           <artifactId>mcdull-devtools-notify</artifactId>

@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 /**
  * Excel 写出能力（公共逻辑，不依赖任何数据库或服务）。
  * <p>
- * 由 system-impl 的 ExcelUtil 抽出写方法，供 blaze 与 system 两个服务共同引用。
+ * 由 system-core 的 ExcelUtil 抽出写方法，供 blaze 与 system 两个服务共同引用。
  */
 public class ExcelWriterUtil {
 

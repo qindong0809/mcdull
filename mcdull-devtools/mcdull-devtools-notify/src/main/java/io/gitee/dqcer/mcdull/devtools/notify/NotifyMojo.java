@@ -16,7 +16,7 @@ import org.apache.maven.project.MavenProject;
 import java.util.List;
 
 /**
- * Facade 模块 deploy 完成后向 IM webhook 推送变更摘要。
+ * 被依赖模块（xxx-api / xxx-starter）deploy 完成后向 IM webhook 推送变更摘要。
  * <p>
  * 硬性约束：<b>本 Mojo 任何失败都不阻断 Maven 构建</b>。所有异常都在 execute 内部
  * catch 掉、写 warn 日志。通知是研发工具，绝不能反噬构建流水线。

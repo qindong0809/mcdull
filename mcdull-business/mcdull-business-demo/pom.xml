@@ -10,8 +10,8 @@
     <name>${project.artifactId} v${project.version}</name>
     <modules>
         <module>demo-bootstrap</module>
-        <module>demo-facade</module>
-        <module>demo-impl</module>
+        <module>demo-api</module>
+        <module>demo-core</module>
     </modules>
     <packaging>pom</packaging>
 

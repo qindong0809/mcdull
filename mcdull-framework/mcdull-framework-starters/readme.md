@@ -132,19 +132,19 @@ public void executeFlow() {
 注解、序列化器与 `TimeZoneUtil`，依赖面为 base + hutool + jackson（`spring-context` 仅 `provided`，
 只服务 `TimeZoneUtil` 的两个 `LocaleContextHolder` 便捷重载）。
 
-它单独成模块的原因是契约包的处境：facade 的 VO 要按登录用户时区输出日期，字段上写着
-`@DynamicDateFormat` + `@JsonSerialize(using = DynamicDateSerialize.class)`，而 facade 不该为了两个
+它单独成模块的原因是契约包的处境：api 的 VO 要按登录用户时区输出日期，字段上写着
+`@DynamicDateFormat` + `@JsonSerialize(using = DynamicDateSerialize.class)`，而 api 不该为了两个
 注解去依赖整个 starter-web。CRUD 基座反过来走另一条路：它们直接操作 `IRepository`/`BaseMapper`，
 属于持久化能力，因此落在 `starter-mysql`。
 
-### 契约包（facade）的枚举
+### 契约包（api）的枚举
 
-`IEnum`/`EnumVO`/`DictPool` 属于 starter-web，所以契约包里的枚举不实现它：facade 的枚举只写 `code`/`text`
-两个 final 字段和自己的静态查找方法（`of(code)`、`textOf(code)`），`system-facade` 因此不需要
-`mcdull-framework-starter-web`。代价是 i18n 取名、`@Deprecated` 过滤、字典注册这三项能力只留给 impl 侧枚举。
+`IEnum`/`EnumVO`/`DictPool` 属于 starter-web，所以契约包里的枚举不实现它：api 的枚举只写 `code`/`text`
+两个 final 字段和自己的静态查找方法（`of(code)`、`textOf(code)`），`system-api` 因此不需要
+`mcdull-framework-starter-web`。代价是 i18n 取名、`@Deprecated` 过滤、字典注册这三项能力只留给 core 侧枚举。
 
 需要给前端下拉项时，由调用方把枚举解析成 `{code, text}` 再交给 `DynamicFieldBO`，BO 不认识任何字典框架类型。
-`system-facade` 的 `extraObj` 输出形状不变，仍与 `EnumVO` 序列化结果逐字段一致。
+`system-api` 的 `extraObj` 输出形状不变，仍与 `EnumVO` 序列化结果逐字段一致。
 
 ### 鉴权闸门的装配
 

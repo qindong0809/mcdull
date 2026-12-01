@@ -5,8 +5,8 @@ import java.util.List;
 /**
  * Excel 模板字段契约（轻量结构，不含任何业务语义）。
  * <p>
- * 放在 framework-base：common 的 Excel 工具与业务 facade 模型都依赖它，
- * 使 common 无需依赖任何业务 facade，同时 facade 也无需依赖重的 common 模块。
+ * 放在 framework-base：common 的 Excel 工具与业务 api 模型都依赖它，
+ * 使 common 无需依赖任何业务 api，同时 api 也无需依赖重的 common 模块。
  *
  * @author dqcer
  */

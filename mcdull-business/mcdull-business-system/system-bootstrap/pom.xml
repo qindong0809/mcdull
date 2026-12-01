@@ -17,7 +17,7 @@
         </dependency>
         <dependency>
           <groupId>${project.groupId}</groupId>
-            <artifactId>system-impl</artifactId>
+            <artifactId>system-core</artifactId>
             <version>${project.version}</version>
         </dependency>
       <!-- 全环境默认接入 Nacos：服务发现 + 共享配置导入 -->
@@ -46,13 +46,13 @@
             <artifactId>mcdull-framework-starter-oss</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- 流程引擎运行时装配：system-impl 只依赖 api-flow -->
+        <!-- 流程引擎运行时装配：system-core 只依赖 api-flow -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>mcdull-framework-starter-flow</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- 调度器运行时装配：system-impl 只依赖 api-scheduler -->
+        <!-- 调度器运行时装配：system-core 只依赖 api-scheduler -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>mcdull-framework-starter-scheduler</artifactId>

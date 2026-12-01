@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * 用户权限信息契约。
  * <p>
- * Provider: 业务侧（system-facade 的 Feign 适配器），由 RPC 返回的 VO 实现；
+ * Provider: 业务侧（system-api 中的 RPC 回包 VO 实现本接口，由 system-starter 的 Feign 适配器返回）；
  * Consumer: starter-security 的通用 StpInterface。
  * <p>
  * 框架只消费权限码与角色码两个列表，不关心数据从哪来。实现方须保证

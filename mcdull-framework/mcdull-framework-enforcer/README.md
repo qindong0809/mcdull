@@ -29,8 +29,13 @@ class SystemArchitectureTest {
     static final ArchRule DO_NAMING_RULES = ArchitectureEnforcer.doNamingRules();
 
     @ArchTest
-    static final ArchRule FACADE_MUST_NOT_DEPEND_ON_PROVIDER =
-            ArchitectureEnforcer.facadeDependencyRules();
+    static final ArchRule API_MUST_NOT_DEPEND_ON_CORE = ArchitectureEnforcer.apiDependencyRules();
+
+    @ArchTest
+    static final ArchRule API_MUST_BE_PASSIVE = ArchitectureEnforcer.apiMustBePassiveRule();
+
+    @ArchTest
+    static final ArchRule STARTER_ONLY_USED_BY_BOOTSTRAP = ArchitectureEnforcer.starterOnlyUsedByBootstrapRule();
 }
 ```
 
@@ -38,8 +43,8 @@ class SystemArchitectureTest {
 
 1. **`@ArchTest` 字段类型只能是 `ArchRule`。** 形如 `static final List<ArchRule> rules = ...` 的写法不被
    ArchUnit 引擎支持，会在测试发现阶段抛初始化异常。每条规则单独声明一个字段，违规报告才能按规则定位。
-2. **不要使用 `ImportOption.Predefined.DO_NOT_INCLUDE_JARS`。** 本项目的 `xxx-facade` 在测试 classpath 上
-   以 jar 形式存在，排除 jar 会让 `..facade..` 内无类可查，`facadeDependencyRules()` 命中 0 条并静默通过。
+2. **不要使用 `ImportOption.Predefined.DO_NOT_INCLUDE_JARS`。** 本项目的 `xxx-api` 在测试 classpath 上
+   以 jar 形式存在，排除 jar 会让 `io.gitee.dqcer.mcdull.*.api..` 内无类可查，`apiDependencyRules()` 命中 0 条并静默通过。
    正确做法是用 `packages` 限定包根，保留 jar 扫描。
 3. **0 命中不等于通过。** 部分命名规则带 `allowEmptyShould(true)`，空集合也会 PASS。看到诊断报告出现
    `PASS 0` 时，必须先确认 `classes.size() > 0` 且包路径与代码一致，否则属于守护静默失效。
@@ -63,7 +68,7 @@ Entry 不约束被访问方，是因为 `config` 下的 Jackson 序列化器与�
 
 - 未定义 `Repository` 层。MyBatis-Plus 的 `ServiceImpl<M, T>` 使 Service 必然直接依赖 Mapper，
   `Repository` 只存在于 `code-generator-template`，手写链路不经过它。
-- `Manager` 允许调用 `Service`。这是 system-impl 的既有形态（实测 46 处），当前按现实约束，
+- `Manager` 允许调用 `Service`。这是 system-core 的既有形态（实测 46 处），当前按现实约束，
   属于已登记的技术债，收敛时应反向修改代码而不是继续放宽规则。
 
 ### 命名与角色归属
@@ -98,7 +103,9 @@ BO 的错位（如 `MenuInfoBO` 曾放在 `..vo..`）由 `boNamingRules()` 与 `
 
 ### 依赖与编码约束
 
-- `..facade..` 不得依赖 `..provider..`
+- `io.gitee.dqcer.mcdull.*.api..` 不得依赖 `*.core..` 与 `*.starter..`
+- api 包内不得出现 `@Component` 及其派生注解（`@Configuration` / `@AutoConfiguration` 等）
+- `*.starter..` 只能由 bootstrap 引用
 - 禁止 `System.out` / `System.err` / `e.printStackTrace()`
 - 禁止直接抛出 `Exception` / `RuntimeException` / `Throwable`
 
@@ -136,16 +143,16 @@ freeze.store.default.allowStoreCreation=true
 
 ## 参考实现
 
-`mcdull-business/mcdull-business-system/system-impl/src/test/java/io/gitee/dqcer/mcdull/system/SystemArchitectureTest.java`
+`mcdull-business/mcdull-business-system/system-core/src/test/java/io/gitee/dqcer/mcdull/system/SystemArchitectureTest.java`
 
 运行（先备依赖，再单独跑目标测试）：
 
 ```bash
 # 1) 构建依赖模块；只想快速准备依赖时可临时加 -DskipTests，正式构建请保持默认
-mvn -B -pl mcdull-business/mcdull-business-system/system-impl -am install
+mvn -B -pl mcdull-business/mcdull-business-system/system-core -am install
 
 # 2) 单独跑某一个架构测试类
-mvn -B -pl mcdull-business/mcdull-business-system/system-impl test -Dtest=SystemArchitectureTest
+mvn -B -pl mcdull-business/mcdull-business-system/system-core test -Dtest=SystemArchitectureTest
 ```
 
 > 全量跑架构检查直接 `mvn test` 即可：各业务模块的 `*ArchitectureTest` 会在自己的测试阶段执行，无需额外配置。

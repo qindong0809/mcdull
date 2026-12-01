@@ -44,13 +44,13 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>workflow-impl</artifactId>
+            <artifactId>workflow-core</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- system 能力改为微服务远程调用：由 Application 上的 @EnableSystemFeignClients 激活契约代理 -->
+        <!-- 远程接入 system：租户路由 / 权限 SPI 适配器与 Feign fallback；代理由 @EnableSystemFeignClients 激活 -->
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>system-facade</artifactId>
+            <artifactId>system-starter</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

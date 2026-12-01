@@ -70,40 +70,47 @@ McDull 是一个基于 **Spring Boot 3 + Spring Cloud** 的企业级微服务开
 
 `mcdull-framework-enforcer` 提供规则库，由各业务模块在自己的 `src/test` 中声明 `@ArchTest` 落地检查。
 
-内置约束规则（以 system-impl 实测校准）：
+内置约束规则（以 system-core 实测校准）：
 - 分层调用：`Controller` 不得被任何层访问；`Service` 可被 Controller/Entry/Manager 调用；`Manager` 可被 Service/Entry 调用；仅 Service/Manager 可调用 `Mapper`
-- `Entry` 层覆盖 Feign 服务端、facade SPI 实现、流程编排、监听器与定时任务等入口适配
+- `Entry` 层覆盖 Feign 服务端、本地 SPI 实现、流程编排、监听器与定时任务等入口适配
 - 命名规范按包判定：`..dto..` ⇒ `DTO` 结尾、`..vo..` ⇒ `VO` 结尾、`..entity..` ⇒ `Entity` 结尾、`..bo..` ⇒ `BO` 结尾、`..web.mapper..` ⇒ `Mapper` 结尾、枚举 ⇒ `Enum` 结尾
 - 角色归属按标记接口判定：实现 `DTO`/`VO`/`Entity` 的类必须位于对应角色包，防止 `MenuVO extends MenuEntity` 这类跨角色继承
-- `facade` 契约包不得依赖 `provider` 实现包，防止契约反向引用实现
+- `api` 契约包（`io.gitee.dqcer.mcdull.*.api..`）不得依赖 `core` 实现包和 `starter` 远程接入包，防止契约反向引用实现
+- `api` 契约包只放类型，不得出现 `@Component` / `@Configuration` / `@AutoConfiguration` 等会注册 Bean 的类
+- `starter` 只能由 bootstrap 引用，`api` / `core` 不得依赖
 - 禁止 `System.out/err`、`e.printStackTrace()`
 - 禁止直接抛出 `Exception`、`RuntimeException`、`Throwable`
 
 ```java
-// 按包根限定分析范围；不要排除 jar，否则同组的 *-facade 契约类不参与分析，
-// facade 隔离规则会 0 命中并静默通过（现由 facadeClassesLoadedRule 自动校验）
+// 按包根限定分析范围；不要排除 jar，否则同组的 *-api 契约类不参与分析，
+// api 规则会 0 命中并静默通过（现由 apiClassesLoadedRule 自动校验）
 @AnalyzeClasses(
         packages = "io.gitee.dqcer.mcdull.system",
         importOptions = ImportOption.DoNotIncludeTests.class)
 class SystemArchitectureTest {
 
-    // 自动校验 facade 契约类已进入测试 classpath，取代原先靠注释维持的约束
+    // 自动校验 api 契约类已进入测试 classpath，取代原先靠注释维持的约束
     @ArchTest
-    static final ArchRule FACADE_CLASSES_LOADED = ArchitectureEnforcer.facadeClassesLoadedRule();
+    static final ArchRule API_CLASSES_LOADED = ArchitectureEnforcer.apiClassesLoadedRule();
 
     @ArchTest
     static final ArchRule LAYER_CALL_RULES = ArchitectureEnforcer.layerChecks();
 
     @ArchTest
-    static final ArchRule FACADE_MUST_NOT_DEPEND_ON_PROVIDER =
-            ArchitectureEnforcer.facadeDependencyRules();
+    static final ArchRule API_MUST_NOT_DEPEND_ON_CORE = ArchitectureEnforcer.apiDependencyRules();
+
+    @ArchTest
+    static final ArchRule API_MUST_BE_PASSIVE = ArchitectureEnforcer.apiMustBePassiveRule();
+
+    @ArchTest
+    static final ArchRule STARTER_ONLY_USED_BY_BOOTSTRAP = ArchitectureEnforcer.starterOnlyUsedByBootstrapRule();
 }
 ```
 
 > `@ArchTest` 字段类型必须是 `ArchRule`，ArchUnit 不支持直接标注 `List<ArchRule>`。
 > 架构守护采用**零容忍**策略：规则直接声明，任何违规都会导致构建失败，不生成基线文件。
 > 若某模块确有无法立即整改的存量违规，可临时改用 `ArchitectureEnforcer.frozen(...)` 冻结基线；此时需在测试 classpath 提供 `archunit.properties` 开启 `freeze.store.default.allowStoreCreation=true`，并将生成的 `archunit_store/` 基线文件随代码提交（否则 CI 每次都相当于首次运行）。基线只是过渡手段，目标仍是清零后回到零容忍。
-> `facadeClassesLoadedRule()` 用 `allowEmptyShould(false)` 把“0 命中”变成失败；仅适用于 facade 中确有契约类的模块（system / workflow / demo）。blaze 的 facade 为空模块、focus-facade 仅有一个不在 `facade` 包的 Main，这两个模块不声明该规则，也不声明本就空跑的 `facadeDependencyRules`。
+> `apiClassesLoadedRule()` 用 `allowEmptyShould(false)` 把“0 命中”变成失败；仅适用于有 api 模块的业务（system / workflow / demo）。blaze、focus 没有 api 模块，不声明该规则，也不声明本就空跑的两条 api 规则。
 
 运行架构测试（与单元测试同一套生命周期，默认就会执行）：
 
@@ -112,10 +119,10 @@ class SystemArchitectureTest {
 mvn test
 
 # 只跑某个模块
-mvn -B -pl mcdull-business/mcdull-business-system/system-impl test
+mvn -B -pl mcdull-business/mcdull-business-system/system-core test
 
 # 只跑某个架构测试类
-mvn -B -pl mcdull-business/mcdull-business-system/system-impl test -Dtest=SystemArchitectureTest
+mvn -B -pl mcdull-business/mcdull-business-system/system-core test -Dtest=SystemArchitectureTest
 ```
 
 ### 🔐 多端点认证体系（Sa-Token）
@@ -186,7 +193,7 @@ public enum StatusEnum implements IEnum<Integer> {
 | **API 文档自动枚举** | `@SchemaEnum(StatusEnum.class)` 标在 DTO 字段，Knife4j 文档自动列出所有枚举值 |
 | **`@Transform` 翻译** | `TranslatorAspect` 直接识别 `IEnum` 类型，code → label 翻译零配置 |
 
-契约包（`*-facade`）例外：跨模块共享的枚举不实现 `IEnum`，只带 `code`/`text` 与自己的静态查找方法，
+契约包（`*-api`）例外：跨模块共享的枚举不实现 `IEnum`，只带 `code`/`text` 与自己的静态查找方法，
 避免契约包为了字典能力依赖 starter-web；下拉项由调用方解析成 `{code, text}` 后传给 `DynamicFieldBO`。
 
 ### 🌐 国际化 + 多时区 + 自定义日期格式
@@ -693,7 +700,7 @@ mvn test
 mvn -B -pl mcdull-business/mcdull-business-common test
 
 # 单个测试类
-mvn -B -pl mcdull-business/mcdull-business-demo/demo-impl test -Dtest=DemoTaskEnumTest
+mvn -B -pl mcdull-business/mcdull-business-demo/demo-core test -Dtest=DemoTaskEnumTest
 ```
 
 **工程约定**

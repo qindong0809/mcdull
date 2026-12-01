@@ -1,0 +1,21 @@
+package io.gitee.dqcer.mcdull.system.core.web.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import io.gitee.dqcer.mcdull.framework.mysql.basic.BasicCurdServiceImpl;
+import io.gitee.dqcer.mcdull.system.core.model.entity.UserConfigEntity;
+import io.gitee.dqcer.mcdull.system.core.web.mapper.UserConfigMapper;
+import io.gitee.dqcer.mcdull.system.core.web.service.IUserConfigService;
+import org.springframework.stereotype.Service;
+
+@Service
+public class UserConfigServiceImpl
+    extends BasicCurdServiceImpl<UserConfigMapper, UserConfigEntity> implements IUserConfigService {
+
+    @Override
+    public UserConfigEntity get(Integer userId) {
+        LambdaQueryWrapper<UserConfigEntity> query = Wrappers.lambdaQuery();
+        query.eq(UserConfigEntity::getUserId, userId);
+        return baseMapper.selectOne(query);
+    }
+}
