@@ -824,38 +824,9 @@ create table `sys_user_filter` (
   primary key (`id`)
 )  comment='用户表格过滤记录';
 
-create table `app_user` (
-`id` int not null auto_increment comment '主键',
-`login_name` varchar(64) NOT NULL comment '登录账号',
-`login_pwd` varchar(64)  not null comment '登录密码',
-`email` varchar(64)  not null comment '邮箱',
-`created_by` int not null comment '创建人',
-`created_time` datetime not null comment '创建时间',
-`updated_by` int default null comment '更新人',
-`updated_time` datetime default null comment '更新时间',
-`inactive` tinyint(0) not null default 0 comment '状态（true/已失活 false/未失活）',
-`del_flag` tinyint(0) not null default 0 comment '删除标识（true/已删除 false/未删除）',
-`login_name_key` varchar(64) generated always as (case when `del_flag` = 0 then lower(`login_name`) else null end) stored comment '活跃账号唯一键：删除后置 NULL 允许同名重建，小写化统一大小写',
-primary key (`id`),
-unique key `uk_login_name_active` (`login_name_key`)
-) engine=innodb default charset=utf8mb4 collate=utf8mb4_unicode_ci comment='app 用户';
 
-create table `app_user_focus_time` (
-`id` int not null auto_increment comment '主键',
-`app_user_id` int not null comment 'app user id',
-`duration` int not null comment '专注时长',
-`focused_time` int not null comment '专注时间',
-`is_completed` tinyint(0) not null comment '是否完成',
-`white_noise` varchar(512) not null comment '白噪声',
-`timestamp` datetime not null comment '时间戳',
-`created_by` int not null comment '创建人',
-`created_time` datetime not null comment '创建时间',
-`updated_by` int default null comment '更新人',
-`updated_time` datetime default null comment '更新时间',
-`inactive` tinyint(0) not null default 0 comment '状态（true/已失活 false/未失活）',
-`del_flag` tinyint(0) not null default 0 comment '删除标识（true/已删除 false/未删除）',
-  primary key (`id`)
-)
+
+
 
 create table `sys_tenant` (
     `id`             int not null auto_increment comment '主键',
@@ -950,6 +921,40 @@ CREATE TABLE IF NOT EXISTS `sys_tenant_init_task` (
     unique key `uk_init_task_no` (`task_no`),
     key `idx_init_task_tenant` (`tenant_id`, `status`)
 ) engine=InnoDB default charset=utf8mb4 comment='租户初始化任务记录';
+
+CREATE TABLE IF NOT EXISTS scheduled_tasks (
+                                             task_name            VARCHAR(100)  NOT NULL,
+  task_instance        VARCHAR(100)  NOT NULL,
+  task_data            BLOB,
+  execution_time       DATETIME(6)   NULL,
+  picked               TINYINT(1)    NOT NULL DEFAULT 0,
+  picked_by            VARCHAR(100)  NULL,
+  last_success         DATETIME(6)   NULL,
+  last_failure         DATETIME(6)   NULL,
+  consecutive_failures INT           NOT NULL DEFAULT 0,
+  last_heartbeat       DATETIME(6)   NULL,
+  version              INT           NOT NULL,
+  PRIMARY KEY (task_name, task_instance)
+  );
+
+CREATE TABLE IF NOT EXISTS scheduler_task_execution (
+                                                      id              BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
+                                                      task_name       VARCHAR(100)  NOT NULL COMMENT '任务名称，对应 scheduled_tasks.task_name',
+  task_instance   VARCHAR(100)  NOT NULL COMMENT '任务实例，对应 scheduled_tasks.task_instance',
+  scheduled_at    DATETIME(6)   NULL COMMENT '计划执行时间',
+  started_at      DATETIME(6)   NOT NULL COMMENT '实际开始时间',
+  completed_at    DATETIME(6)   NULL COMMENT '完成时间',
+  status          VARCHAR(16)   NOT NULL COMMENT '执行状态：RUNNING/SUCCESS/FAILED/LOST',
+  executor_node   VARCHAR(128)  NULL COMMENT '执行节点（主机名）',
+  failure_message VARCHAR(2000) NULL COMMENT '失败信息（异常类名 + message）',
+  attempt_number  INT           NOT NULL DEFAULT 1 COMMENT '尝试次数',
+  trace_id        VARCHAR(128)  NULL COMMENT '链路追踪ID',
+  created_time    DATETIME(6)   NOT NULL COMMENT '创建时间',
+  PRIMARY KEY (id),
+  KEY idx_task_started (task_name, started_at),
+  KEY idx_status_started (status, started_at),
+  KEY idx_started (started_at)
+  ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '定时任务执行历史';
 
 INSERT INTO `administrator_user` (`id`, `login_name`, `login_pwd`, `actual_name`, `phone`, `gender`, `email`, `administrator_flag`, `last_login_time`, `pwd_reset_time`, `dept_id`, `role_join`, `description`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (null, 'administrator', '$2a$12$ZfcrKBFIrvg8U1WAzOK9NulftyscQQ/mxCb7gPw6epUh7CbQVaI1u', 'Terry', '', 0, '1@sina.com', 1, null, null, 1, '1', '这是内置的人员', 0, sysdate(), 0, sysdate(), 0, 0);
 INSERT INTO `administrator_dept` (`id`, `name`, `parent_id`, `ancestors`, `description`, `sort`, `status`, `is_system`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (1, '系统内置部门', 0, '0', '系统内置部门', 999, 1, 1, 0, sysdate(), 0, sysdate(), 0, 0);
@@ -1301,4 +1306,4 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 40
 INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 406, sysdate());
 INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 407, sysdate());
 
-INSERT IGNORE INTO sys_sql_log(system, scope, version, script_name, applied_time) VALUES ('system', 'master', 'v2.0.0', 'v2.0.0_system.full', NOW());
+INSERT IGNORE INTO sys_sql_log(`system`, `scope`, `version`, `script_name`, `applied_time`) VALUES ('system', 'master', 'v2.0.0', 'v2.0.0_system.full', NOW());
