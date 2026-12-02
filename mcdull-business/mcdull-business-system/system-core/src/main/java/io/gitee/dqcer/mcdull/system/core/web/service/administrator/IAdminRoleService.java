@@ -10,7 +10,6 @@ import java.util.List;
 
 public interface IAdminRoleService extends IService<AdminRoleEntity> {
 
-
     List<AdminRoleEntity> getList();
 
     List<AdminRoleVO> getRoleList();
@@ -26,8 +25,4 @@ public interface IAdminRoleService extends IService<AdminRoleEntity> {
     Boolean deleteRole(List<Integer> ids);
 
     Boolean editRoleMenu(Integer id, List<Integer> menuIds);
-
-    void saveUserList(Integer id, List<Integer> userId);
-
-    Boolean deleteRoleUserRel(Integer id, List<Integer> userIdList);
 }

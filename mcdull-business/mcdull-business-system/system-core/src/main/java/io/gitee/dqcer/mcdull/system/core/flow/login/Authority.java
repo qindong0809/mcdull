@@ -51,6 +51,7 @@ public class Authority implements ProcessHandler<LoginContext> {
         CacheUserSession cache = this.buildCacheUser(userEntity);
         updateUserSession(cache);
         StpUtil.getSessionByLoginId(userEntity.getId(), true).set(GlobalConstant.CACHE_CURRENT_USER, cache);
+        loginService.clearUserMenuCache(userEntity.getId());
         context.setVo(loginService.buildLogonVo(userEntity));
         dict.put("typeEnum", LoginLogResultTypeEnum.LOGIN_SUCCESS);
         context.setDict(dict);

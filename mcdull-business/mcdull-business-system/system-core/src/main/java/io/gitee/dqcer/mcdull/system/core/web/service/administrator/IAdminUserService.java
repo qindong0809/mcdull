@@ -23,7 +23,7 @@ public interface IAdminUserService extends IService<AdminUserEntity> {
 
     Map<Integer, String> getUserNameMap();
 
-    PagedVO<AdminUserVO> getUserList( Integer pageNum, Integer pageSize, Integer deptId, Integer status, String createTime, String description, Integer roleId, Integer notInRoleId);
+    PagedVO<AdminUserVO> getUserList(Integer pageNum, Integer pageSize, String keyword, Integer status, String createTime);
 
     AdminUserSimpleVO getUser(Integer id);
 
@@ -33,5 +33,5 @@ public interface IAdminUserService extends IService<AdminUserEntity> {
 
     Boolean deleteUser(List<Integer> ids);
 
-    Boolean editUserRole(Integer id, List<Integer> roleIds);
+    Boolean saveUserMenu(Integer userId, List<Integer> menuIds);
 }

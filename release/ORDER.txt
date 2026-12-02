@@ -8,6 +8,10 @@ v2.0.0/workflow/v2.0.0_workflow.full.sql
 # v2.0.0/system/v2.0.0_system_upgrade.sql
 # v2.0.0/workflow/v2.0.0_workflow_upgrade.sql
 
+# 已有库重置（危险：先删 system 全部表，再重新执行 full）
+# v2.0.0/system/v2.0.0_system_reset.sql
+# v2.0.0/system/v2.0.0_system.full.sql
+
 # 可选：行政区域数据较大，未纳入全量，按需执行
 # sql/sys_area.sql
 # sql/0.1.1_sys_area.sql

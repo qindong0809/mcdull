@@ -4,14 +4,10 @@ create table if not exists `administrator_user` (
 `login_name` varchar(30)  not null comment '登录帐号',
 `login_pwd` varchar(64)  not null comment '登录密码',
 `actual_name` varchar(30)  not null comment '用户名称',
-`phone` varchar(20) default null comment '联系电话',
-`gender` int not null comment '性别（0：未知；1：男；2：女）',
 `email` varchar(300)  default null comment 'email',
 `administrator_flag` tinyint(0) not null default 0 comment '是否为超级管理员: 0 不是，1是',
 `last_login_time` datetime default null comment '最近一次登录时间',
 `pwd_reset_time` datetime default null comment '最后一次修改密码时间',
- `dept_id` int not null comment '部门ID',
- `role_join` varchar(64) not null comment '角色ID',
  `description` varchar(200) default null comment '描述',
 `created_by` int not null comment '创建人',
 `created_time` datetime not null comment '创建时间',
@@ -21,32 +17,11 @@ create table if not exists `administrator_user` (
 `del_flag` tinyint(0) not null default 0 comment '删除标识（true/已删除 false/未删除）',
 primary key (`id`)
 )  comment='管理端 用户';
-insert into `administrator_user` values(null, 'administrator', '$2a$12$ZfcrKBFIrvg8U1WAzOK9NulftyscQQ/mxCb7gPw6epUh7CbQVaI1u', 'Terry', '', 0,  '1@sina.com', 1, null, null, 1, '1', '这是内置的人员', 0, sysdate(), 0, sysdate(), 0, 0);
+insert into `administrator_user` (`login_name`, `login_pwd`, `actual_name`, `email`, `administrator_flag`, `description`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`)
+values ('administrator', '$2a$12$ZfcrKBFIrvg8U1WAzOK9NulftyscQQ/mxCb7gPw6epUh7CbQVaI1u', 'Terry', '1@sina.com', 1, '这是内置的人员', 0, sysdate(), 0, sysdate(), 0, 0);
 
 
 
-
-drop table if exists `administrator_dept`;
-create table if not exists `administrator_dept` (
-    `id`          int not null auto_increment comment '主键',
-    `name`        varchar(30)  not null                    comment '名称',
-    `parent_id`   int  not null default 0,
-    `ancestors`   varchar(512) not null default ''         comment '祖级列表',
-    `description` varchar(200) default null                comment '描述',
-    `sort`        int          not null default 999        comment '排序',
-    `status`      tinyint(1)   unsigned not null default 1 comment '状态（1：启用；2：禁用）',
-    `is_system`   bit(1)       not null default b'0'       comment '是否为系统内置数据',
-    `created_by` int not null comment '创建人',
-    `created_time` datetime not null comment '创建时间',
-    `updated_by` int default null comment '更新人',
-    `updated_time` datetime default null comment '更新时间',
-    `inactive` tinyint(0) not null default 0 comment '状态（true/已失活 false/未失活）',
-    `del_flag` tinyint(0) not null default 0 comment '删除标识（true/已删除 false/未删除）',
-    primary key (`id`)
-) comment='部门表';
-
-insert into `administrator_dept` values(1, '系统内置部门', 0, '0', '系统内置部门', 999, 1, 1, 0, sysdate(), 0, sysdate(), 0, 0);
-insert into `administrator_dept` values(2, '系统内置部门2', 1, '0,1', '系统内置部门2', 999, 1, 0, 0, sysdate(), 0, sysdate(), 0, 0);
 
 drop table if exists `administrator_user_menu`;
 create table if not exists `administrator_user_menu` (
@@ -64,10 +39,8 @@ CREATE TABLE IF NOT EXISTS `administrator_role` (
 `id`                  int   NOT NULL AUTO_INCREMENT COMMENT 'ID',
 `name`                varchar(30)  NOT NULL                COMMENT '名称',
 `code`                varchar(30)  NOT NULL                COMMENT '编码',
-`data_scope`          tinyint(1)   NOT NULL DEFAULT 4      COMMENT '数据权限（1：全部数据权限；2：本部门及以下数据权限；3：本部门数据权限；4：仅本人数据权限；5：自定义数据权限）',
 `description`         varchar(200) DEFAULT NULL            COMMENT '描述',
 `sort`                int          NOT NULL DEFAULT 999    COMMENT '排序',
-`is_system`           bit(1)       NOT NULL DEFAULT b'0'   COMMENT '是否为系统内置数据',
 `menu_join` varchar(1024) default null comment '菜单ID集合',
 `created_time` datetime not null comment '创建时间',
 `updated_time` datetime default null comment '更新时间',
@@ -75,7 +48,8 @@ CREATE TABLE IF NOT EXISTS `administrator_role` (
 PRIMARY KEY (`id`)
 )  COMMENT='角色表';
 
-insert into `administrator_role` values(1, '超级管理员', 'super_admin', 4, '系统内置角色', 0, 1, null, sysdate(), sysdate(), 0);
+insert into `administrator_role` (`name`, `code`, `description`, `sort`, `menu_join`, `created_time`, `updated_time`, `del_flag`)
+values ('超级管理员', 'super_admin', '系统内置角色', 0, null, sysdate(), sysdate(), 0);
 
 
 drop table if exists `sys_user`;
@@ -179,6 +153,16 @@ create table `sys_menu`  (
 `updated_time` datetime default null comment '更新时间',
 primary key (`id`) using btree
 )comment = '菜单表';
+
+-- 后台管理菜单与权限（原 application-menu.yml 迁移，根节点 id=300）
+INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`, `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`) VALUES
+(300, '后台管理', 1, 0, 1, '/system', NULL, NULL, NULL, NULL, 'settings', NULL, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL),
+(301, '用户管理', 2, 300, 1, '/system/user', 'administrator/user/index', NULL, NULL, NULL, 'user', 301, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL),
+(302, '角色管理', 2, 300, 2, '/system/role', 'administrator/role/index', NULL, NULL, NULL, 'user-management', 302, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL),
+(30001, '用户读权限', 3, 301, 1, NULL, NULL, 1, 'administrator:user:read', 'administrator:user:read', NULL, 301, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL),
+(30002, '用户写权限', 3, 301, 2, NULL, NULL, 1, 'administrator:user:write', 'administrator:user:write', NULL, 301, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL),
+(30003, '角色读权限', 3, 302, 1, NULL, NULL, 1, 'administrator:role:read', 'administrator:role:read', NULL, 302, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL),
+(30004, '角色写权限', 3, 302, 2, NULL, NULL, 1, 'administrator:role:write', 'administrator:role:write', NULL, 302, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL);
 
 INSERT INTO `sys_menu` VALUES (26, '菜单管理', 2, 50, 1, '/menu/list', '/system/menu/menu-list.vue', NULL, NULL, NULL, 'CopyOutlined', NULL, 0, NULL, 1, 1, 0, 0, 2, sysdate(), NULL, NULL);
 INSERT INTO `sys_menu` VALUES (40, '写操作', 3, 26, NULL, NULL, NULL, 1, 'system:menu:write', 'system:menu:write', NULL, 26, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL);

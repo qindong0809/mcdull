@@ -19,14 +19,10 @@ create table `administrator_user` (
 `login_name` varchar(30)  not null comment '登录帐号',
 `login_pwd` varchar(64)  not null comment '登录密码',
 `actual_name` varchar(30)  not null comment '用户名称',
-`phone` varchar(20) default null comment '联系电话',
-`gender` int not null comment '性别（0：未知；1：男；2：女）',
 `email` varchar(300)  default null comment 'email',
 `administrator_flag` tinyint(0) not null default 0 comment '是否为超级管理员: 0 不是，1是',
 `last_login_time` datetime default null comment '最近一次登录时间',
 `pwd_reset_time` datetime default null comment '最后一次修改密码时间',
- `dept_id` int not null comment '部门ID',
- `role_join` varchar(64) not null comment '角色ID',
  `description` varchar(200) default null comment '描述',
 `created_by` int not null comment '创建人',
 `created_time` datetime not null comment '创建时间',
@@ -37,23 +33,6 @@ create table `administrator_user` (
 primary key (`id`)
 )  comment='管理端 用户';
 
-create table `administrator_dept` (
-    `id`          int not null auto_increment comment '主键',
-    `name`        varchar(30)  not null                    comment '名称',
-    `parent_id`   int  not null default 0,
-    `ancestors`   varchar(512) not null default ''         comment '祖级列表',
-    `description` varchar(200) default null                comment '描述',
-    `sort`        int          not null default 999        comment '排序',
-    `status`      tinyint(1)   unsigned not null default 1 comment '状态（1：启用；2：禁用）',
-    `is_system`   bit(1)       not null default b'0'       comment '是否为系统内置数据',
-    `created_by` int not null comment '创建人',
-    `created_time` datetime not null comment '创建时间',
-    `updated_by` int default null comment '更新人',
-    `updated_time` datetime default null comment '更新时间',
-    `inactive` tinyint(0) not null default 0 comment '状态（true/已失活 false/未失活）',
-    `del_flag` tinyint(0) not null default 0 comment '删除标识（true/已删除 false/未删除）',
-    primary key (`id`)
-) comment='部门表';
 
 create table `administrator_user_menu` (
 `id`  int not null auto_increment comment '主键',
@@ -69,10 +48,8 @@ CREATE TABLE IF NOT EXISTS `administrator_role` (
 `id`                  int   NOT NULL AUTO_INCREMENT COMMENT 'ID',
 `name`                varchar(30)  NOT NULL                COMMENT '名称',
 `code`                varchar(30)  NOT NULL                COMMENT '编码',
-`data_scope`          tinyint(1)   NOT NULL DEFAULT 4      COMMENT '数据权限（1：全部数据权限；2：本部门及以下数据权限；3：本部门数据权限；4：仅本人数据权限；5：自定义数据权限）',
 `description`         varchar(200) DEFAULT NULL            COMMENT '描述',
 `sort`                int          NOT NULL DEFAULT 999    COMMENT '排序',
-`is_system`           bit(1)       NOT NULL DEFAULT b'0'   COMMENT '是否为系统内置数据',
 `menu_join` varchar(1024) default null comment '菜单ID集合',
 `created_time` datetime not null comment '创建时间',
 `updated_time` datetime default null comment '更新时间',
@@ -162,6 +139,16 @@ create table `sys_menu`  (
     `application_code` varchar(64) NOT NULL DEFAULT 'system' COMMENT '应用code（默认 system）',
 primary key (`id`) using btree
 )comment = '菜单表';
+
+-- 后台管理菜单与权限（application_code='administrator'）
+INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`, `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES
+(300, '后台管理', 1, 0, 1, '/administrator', NULL, NULL, NULL, NULL, 'settings', NULL, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator'),
+(301, '用户管理', 2, 300, 1, '/administrator/user', 'administrator/user/index', NULL, NULL, NULL, 'user', 301, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator'),
+(302, '角色管理', 2, 300, 2, '/administrator/role', 'administrator/role/index', NULL, NULL, NULL, 'user-management', 302, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator' ),
+(30001, '用户读权限', 3, 301, 1, NULL, NULL, 1, 'administrator:user:read', 'administrator:user:read', NULL, 301, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator'),
+(30002, '用户写权限', 3, 301, 2, NULL, NULL, 1, 'administrator:user:write', 'administrator:user:write', NULL, 301, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator'),
+(30003, '角色读权限', 3, 302, 1, NULL, NULL, 1, 'administrator:role:read', 'administrator:role:read', NULL, 302, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator'),
+(30004, '角色写权限', 3, 302, 2, NULL, NULL, 1, 'administrator:role:write', 'administrator:role:write', NULL, 302, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator');
 
 create table `sys_role_menu`  (
 `id` int not null auto_increment comment '主键id',
@@ -956,10 +943,19 @@ CREATE TABLE IF NOT EXISTS scheduler_task_execution (
   KEY idx_started (started_at)
   ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '定时任务执行历史';
 
-INSERT INTO `administrator_user` (`id`, `login_name`, `login_pwd`, `actual_name`, `phone`, `gender`, `email`, `administrator_flag`, `last_login_time`, `pwd_reset_time`, `dept_id`, `role_join`, `description`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (null, 'administrator', '$2a$12$ZfcrKBFIrvg8U1WAzOK9NulftyscQQ/mxCb7gPw6epUh7CbQVaI1u', 'Terry', '', 0, '1@sina.com', 1, null, null, 1, '1', '这是内置的人员', 0, sysdate(), 0, sysdate(), 0, 0);
-INSERT INTO `administrator_dept` (`id`, `name`, `parent_id`, `ancestors`, `description`, `sort`, `status`, `is_system`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (1, '系统内置部门', 0, '0', '系统内置部门', 999, 1, 1, 0, sysdate(), 0, sysdate(), 0, 0);
-INSERT INTO `administrator_dept` (`id`, `name`, `parent_id`, `ancestors`, `description`, `sort`, `status`, `is_system`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (2, '系统内置部门2', 1, '0,1', '系统内置部门2', 999, 1, 0, 0, sysdate(), 0, sysdate(), 0, 0);
-INSERT INTO `administrator_role` (`id`, `name`, `code`, `data_scope`, `description`, `sort`, `is_system`, `menu_join`, `created_time`, `updated_time`, `del_flag`) VALUES (1, '超级管理员', 'super_admin', 4, '系统内置角色', 0, 1, null, sysdate(), sysdate(), 0);
+INSERT INTO `administrator_user` (`id`, `login_name`, `login_pwd`, `actual_name`, `email`, `administrator_flag`, `last_login_time`, `pwd_reset_time`, `description`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (null, 'administrator', '$2a$12$ZfcrKBFIrvg8U1WAzOK9NulftyscQQ/mxCb7gPw6epUh7CbQVaI1u', 'Terry', '1@sina.com', 1, null, null, '这是内置的人员', 0, sysdate(), 0, sysdate(), 0, 0);
+
+-- 普通管理员示例：权限来自 administrator_user_menu，而不是 administrator_role
+INSERT INTO `administrator_user` (`login_name`, `login_pwd`, `actual_name`, `email`, `administrator_flag`, `description`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`)
+VALUES ('manager', '$2a$12$ZfcrKBFIrvg8U1WAzOK9NulftyscQQ/mxCb7gPw6epUh7CbQVaI1u', '普通管理员', 'manager@mcdull.io', 0, '后台管理演示账号', 0, sysdate(), 0, sysdate(), 0, 0);
+SET @normal_admin_id = LAST_INSERT_ID();
+INSERT INTO `administrator_user_menu` (`user_id`, `menu_id`, `created_time`, `updated_time`, `del_flag`) VALUES
+(@normal_admin_id, 300, sysdate(), sysdate(), 0),
+(@normal_admin_id, 301, sysdate(), sysdate(), 0),
+(@normal_admin_id, 302, sysdate(), sysdate(), 0),
+(@normal_admin_id, 500, sysdate(), sysdate(), 0),
+(@normal_admin_id, 510, sysdate(), sysdate(), 0);
+INSERT INTO `administrator_role` (`id`, `name`, `code`, `description`, `sort`, `menu_join`, `created_time`, `updated_time`, `del_flag`) VALUES (1, '超级管理员', 'super_admin', '系统内置角色', 0, null, sysdate(), sysdate(), 0);
 INSERT INTO `sys_user` (`id`, `login_name`, `login_pwd`, `actual_name`, `email`, `gender`, `phone`, `department_id`, `administrator_flag`, `last_login_time`, `last_password_modified_date`, `used_password`, `remark`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (1, 'admin', '$2a$12$p0YZOtNeXqMIhTlJT.hBgOMMUsqZFfLMrcTvFY2UtdthhEb2YnBdq', 'Terry', '1@sina.com', 0, '13800000000', 1, 1, null, null, null, '超级管理员', 0, sysdate(), 0, sysdate(), 0, 0);
 INSERT INTO `sys_user` (`id`, `login_name`, `login_pwd`, `actual_name`, `email`, `gender`, `phone`, `department_id`, `administrator_flag`, `last_login_time`, `last_password_modified_date`, `used_password`, `remark`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (2, 'dev', '$2a$12$p0YZOtNeXqMIhTlJT.hBgOMMUsqZFfLMrcTvFY2UtdthhEb2YnBdq', '王大锤', '1@sina.com', 0, '13800000000', 1, 0, null, null, null, '普通用户', 0, sysdate(), 0, sysdate(), 0, 0);
 INSERT INTO `sys_user` (`id`, `login_name`, `login_pwd`, `actual_name`, `email`, `gender`, `phone`, `department_id`, `administrator_flag`, `last_login_time`, `last_password_modified_date`, `used_password`, `remark`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (3, 'blaze', '$2a$12$p0YZOtNeXqMIhTlJT.hBgOMMUsqZFfLMrcTvFY2UtdthhEb2YnBdq', '演示账号（只读）', '1@sina.com', 0, '13800000000', 1, 0, null, null, null, '只读用户', 0, sysdate(), 0, sysdate(), 0, 0);
@@ -1169,27 +1165,27 @@ INSERT IGNORE INTO `sys_menu`
  `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`,
  `updated_by`, `updated_time`, `application_code`)
 VALUES
-(500, '租户管理', 2, 50, 7, '/system/tenant', '/system/tenant/tenant-list.vue', 1,
- 'system:tenant:query', 'system:tenant:query', 'ClusterOutlined', NULL, 0, NULL,
- 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+(500, '租户管理', 2, 300, 1, '/administrator/tenant', 'administrator/tenant/tenant-list', 1,
+ 'administrator:tenant:query', 'administrator:tenant:query', 'ClusterOutlined', NULL, 0, NULL,
+ 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'administrator');
 INSERT IGNORE INTO `sys_menu`
 (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`,
  `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`,
  `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`,
  `updated_by`, `updated_time`, `application_code`)
 VALUES
-(507, '租户配置工作台', 2, 500, 8, '/system/tenant/setting', '/system/tenant/components/tenant-setting/index.vue', 1,
- 'system:tenant:query', 'system:tenant:query', NULL, 500, 0, NULL,
- 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+(507, '租户配置工作台', 2, 500, 8, '/administrator/tenant/setting', 'administrator/tenant/components/tenant-setting/index', 1,
+ 'administrator:tenant:query', 'administrator:tenant:query', NULL, 500, 0, NULL,
+ 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'administrator');
 INSERT IGNORE INTO `sys_menu`
 (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`,
  `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`,
  `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`,
  `updated_by`, `updated_time`, `application_code`)
 VALUES
-(510, '数据源配置', 2, 50, 8, '/system/datasource', '/system/datasource/datasource-list.vue', 1,
- 'system:datasource:query', 'system:datasource:query', 'DatabaseOutlined', NULL, 0, NULL,
- 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+(510, '数据源配置', 2, 300, 2, '/administrator/datasource', 'administrator/datasource/datasource-list', 1,
+ 'administrator:datasource:query', 'administrator:datasource:query', 'DatabaseOutlined', NULL, 0, NULL,
+ 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'administrator');
 INSERT IGNORE INTO `sys_menu`
 (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`,
  `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`,
@@ -1197,8 +1193,8 @@ INSERT IGNORE INTO `sys_menu`
  `updated_by`, `updated_time`, `application_code`)
 VALUES
 (501, '查询', 3, 500, 1, NULL, NULL, 1,
- 'system:tenant:query', 'system:tenant:query', NULL, 500, 0, NULL,
- 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+ 'administrator:tenant:query', 'administrator:tenant:query', NULL, 500, 0, NULL,
+ 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'administrator');
 INSERT IGNORE INTO `sys_menu`
 (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`,
  `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`,
@@ -1206,8 +1202,8 @@ INSERT IGNORE INTO `sys_menu`
  `updated_by`, `updated_time`, `application_code`)
 VALUES
 (502, '写操作', 3, 500, 2, NULL, NULL, 1,
- 'system:tenant:write', 'system:tenant:write', NULL, 500, 0, NULL,
- 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+ 'administrator:tenant:write', 'administrator:tenant:write', NULL, 500, 0, NULL,
+ 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'administrator');
 INSERT IGNORE INTO `sys_menu`
 (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`,
  `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`,
@@ -1215,8 +1211,8 @@ INSERT IGNORE INTO `sys_menu`
  `updated_by`, `updated_time`, `application_code`)
 VALUES
 (503, '删除租户', 3, 500, 3, NULL, NULL, 1,
- 'system:tenant:delete', 'system:tenant:delete', NULL, 500, 0, NULL,
- 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+ 'administrator:tenant:delete', 'administrator:tenant:delete', NULL, 500, 0, NULL,
+ 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'administrator');
 INSERT IGNORE INTO `sys_menu`
 (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`,
  `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`,
@@ -1224,8 +1220,8 @@ INSERT IGNORE INTO `sys_menu`
  `updated_by`, `updated_time`, `application_code`)
 VALUES
 (504, '初始化', 3, 500, 4, NULL, NULL, 1,
- 'system:tenant:init', 'system:tenant:init', NULL, 500, 0, NULL,
- 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+ 'administrator:tenant:init', 'administrator:tenant:init', NULL, 500, 0, NULL,
+ 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'administrator');
 INSERT IGNORE INTO `sys_menu`
 (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`,
  `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`,
@@ -1233,8 +1229,8 @@ INSERT IGNORE INTO `sys_menu`
  `updated_by`, `updated_time`, `application_code`)
 VALUES
 (505, '配置租户用户', 3, 500, 5, NULL, NULL, 1,
- 'system:tenant:write', 'system:tenant:write', NULL, 500, 0, NULL,
- 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+ 'administrator:tenant:write', 'administrator:tenant:write', NULL, 500, 0, NULL,
+ 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'administrator');
 INSERT IGNORE INTO `sys_menu`
 (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`,
  `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`,
@@ -1242,8 +1238,8 @@ INSERT IGNORE INTO `sys_menu`
  `updated_by`, `updated_time`, `application_code`)
 VALUES
 (506, '配置菜单白名单', 3, 500, 6, NULL, NULL, 1,
- 'system:tenant:write', 'system:tenant:write', NULL, 500, 0, NULL,
- 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+ 'administrator:tenant:write', 'administrator:tenant:write', NULL, 500, 0, NULL,
+ 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'administrator');
 INSERT IGNORE INTO `sys_menu`
 (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`,
  `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`,
@@ -1251,8 +1247,8 @@ INSERT IGNORE INTO `sys_menu`
  `updated_by`, `updated_time`, `application_code`)
 VALUES
 (511, '查询', 3, 510, 1, NULL, NULL, 1,
- 'system:datasource:query', 'system:datasource:query', NULL, 510, 0, NULL,
- 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+ 'administrator:datasource:query', 'administrator:datasource:query', NULL, 510, 0, NULL,
+ 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'administrator');
 INSERT IGNORE INTO `sys_menu`
 (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`,
  `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`,
@@ -1260,8 +1256,8 @@ INSERT IGNORE INTO `sys_menu`
  `updated_by`, `updated_time`, `application_code`)
 VALUES
 (512, '写操作', 3, 510, 2, NULL, NULL, 1,
- 'system:datasource:write', 'system:datasource:write', NULL, 510, 0, NULL,
- 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+ 'administrator:datasource:write', 'administrator:datasource:write', NULL, 510, 0, NULL,
+ 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'administrator');
 INSERT IGNORE INTO `sys_menu`
 (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`,
  `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`,
@@ -1269,8 +1265,8 @@ INSERT IGNORE INTO `sys_menu`
  `updated_by`, `updated_time`, `application_code`)
 VALUES
 (513, '删除数据源', 3, 510, 3, NULL, NULL, 1,
- 'system:datasource:delete', 'system:datasource:delete', NULL, 510, 0, NULL,
- 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+ 'administrator:datasource:delete', 'administrator:datasource:delete', NULL, 510, 0, NULL,
+ 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'administrator');
 INSERT IGNORE INTO `sys_menu`
 (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`,
  `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`,
@@ -1278,12 +1274,12 @@ INSERT IGNORE INTO `sys_menu`
  `updated_by`, `updated_time`, `application_code`)
 VALUES
 (514, '测试连接', 3, 510, 4, NULL, NULL, 1,
- 'system:datasource:test', 'system:datasource:test', NULL, 510, 0, NULL,
- 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+ 'administrator:datasource:test', 'administrator:datasource:test', NULL, 510, 0, NULL,
+ 0, 0, 0, 0, 1, sysdate(), NULL, NULL, 'administrator');
 INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`)
 SELECT 1, m.id, sysdate()
 FROM `sys_menu` m
-WHERE m.id BETWEEN 500 AND 514
+WHERE m.id BETWEEN 500 AND 515
   AND m.del_flag = 0
   AND NOT EXISTS (
       SELECT 1 FROM `sys_role_menu` rm

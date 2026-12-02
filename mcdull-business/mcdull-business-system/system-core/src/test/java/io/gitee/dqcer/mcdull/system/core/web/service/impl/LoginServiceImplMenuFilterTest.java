@@ -55,6 +55,23 @@ class LoginServiceImplMenuFilterTest {
         assertTrue(result.isEmpty());
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void administratorMenusAreKeptByApplicationCode() {
+        MenuVO administratorMenu = menu(500, "administrator");
+        administratorMenu.setWebPerms("administrator:tenant:query");
+        administratorMenu.setPath("/administrator/tenant");
+        MenuVO systemMenu = menu(1, "system");
+        systemMenu.setWebPerms("system:user:query");
+        systemMenu.setPath("/system/user");
+
+        List<MenuVO> result = (List<MenuVO>) ReflectionTestUtils.invokeMethod(
+                service, "filterMenuByApp", List.of(administratorMenu, systemMenu), "administrator");
+
+        assertEquals(1, result.size());
+        assertEquals(500, result.get(0).getMenuId());
+    }
+
     @SuppressWarnings("unchecked")
     private List<MenuVO> filter(List<MenuVO> menus) {
         UserEntity user = new UserEntity();

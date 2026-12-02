@@ -49,6 +49,14 @@ public interface ILoginService {
     LogonVO getCurrentUserInfo(String code);
 
     /**
+     * 清除指定用户之前登录产生的菜单缓存（含所有 app/tenant 组合）。
+     * 重新登录成功时调用，避免命中旧菜单和旧 token。
+     *
+     * @param userId 用户id
+     */
+    void clearUserMenuCache(Integer userId);
+
+    /**
      * 是否启用验证码
      *
      * @return {@link Boolean}

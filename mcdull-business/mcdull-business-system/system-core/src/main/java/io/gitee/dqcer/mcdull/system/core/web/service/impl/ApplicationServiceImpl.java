@@ -30,9 +30,9 @@ public class ApplicationServiceImpl implements IApplicationService {
         boolean administrator = UserContextHolder.isAdmin()
                 || CollUtil.contains(permissionList, GlobalConstant.ALL_CODE);
         return Arrays.stream(ApplicationEnum.values())
-                .filter(application -> administrator || permissionList.stream()
-                        .anyMatch(permission -> permission.startsWith(application.getPermissionPrefix())))
-                .map(application -> new ApplicationVO(application.getCode(), application.getText()))
+                .filter(ApplicationEnum::isApplication)
+                .filter(application -> application.visibleTo(administrator, permissionList))
+                .map(application -> new ApplicationVO(application.getCode(), application.getPortalName()))
                 .toList();
     }
 }

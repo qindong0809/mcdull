@@ -12,12 +12,7 @@ public class AdminRoleEntity extends RelEntity<Integer> {
 
     private String name;
     private String code;
-    /**
-     * {@link  io.gitee.dqcer.mcdull.system.core.model.enums.administrator.AdminRoleDataScopeEnum}
-     */
-    private Integer dataScope;
     private String description;
     private Integer sort;
-    private Boolean isSystem;
     private String menuJoin;
 }

@@ -1,7 +1,12 @@
 package io.gitee.dqcer.mcdull.system.core.web.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
+import cn.hutool.core.collection.CollUtil;
 import com.alibaba.fastjson2.JSON;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
+import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.system.core.model.entity.TenantEntity;
+import io.gitee.dqcer.mcdull.system.core.model.enums.ApplicationEnum;
 import io.gitee.dqcer.mcdull.system.core.model.vo.PortalAppVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.PortalOverviewVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.TenantVO;
@@ -15,16 +20,6 @@ import java.util.stream.Collectors;
 
 @Service
 public class PortalServiceImpl implements IPortalService {
-
-    private static final List<PortalAppVO> APP_REGISTRY = List.of(
-            app("system", "系统设置", "system", "platform", "tool", "settings", true),
-            app("workflow", "工作流", "workflow", "tenant", "business", "workflow", true),
-            app("ai", "智能助手", "ai", "tenant", "ai", "ai", false),
-            app("gov", "Agent 治理", "system", "platform", "tool", "gov", false),
-            app("form", "表单设计器", "form", "tenant", "business", "workflow", false),
-            app("monitor", "流程监控", "monitor", "tenant", "business", "workflow", false),
-            app("dict", "数据字典", "system", "platform", "tool", "settings", false)
-    );
 
     @Resource
     private TenantMapper tenantMapper;
@@ -44,8 +39,16 @@ public class PortalServiceImpl implements IPortalService {
         Set<String> apps = entity == null || entity.getApplicationCode() == null
                 ? Collections.emptySet()
                 : new HashSet<>(JSON.parseArray(entity.getApplicationCode(), String.class));
-        vo.setApps(APP_REGISTRY.stream()
-                .filter(a -> "platform".equals(a.getScope()) || apps.contains(a.getApplicationCode()))
+        List<String> queriedPermissions = StpUtil.getPermissionList();
+        List<String> permissionList = CollUtil.isEmpty(queriedPermissions)
+                ? Collections.emptyList() : queriedPermissions;
+        boolean administrator = UserContextHolder.isAdmin()
+                || CollUtil.contains(permissionList, GlobalConstant.ALL_CODE);
+        vo.setApps(Arrays.stream(ApplicationEnum.values())
+                .filter(application -> application.visibleTo(administrator, permissionList))
+                .filter(application -> "platform".equals(application.getScope())
+                        || apps.contains(application.getAppCode()))
+                .map(PortalServiceImpl::toPortalApp)
                 .collect(Collectors.toList()));
         Map<String, Object> kpi = new HashMap<>();
         kpi.put("decision", 0);
@@ -58,16 +61,16 @@ public class PortalServiceImpl implements IPortalService {
         return vo;
     }
 
-    private static PortalAppVO app(String id, String name, String applicationCode, String scope,
-                                   String group, String target, boolean favorite) {
+    private static PortalAppVO toPortalApp(ApplicationEnum application) {
         PortalAppVO vo = new PortalAppVO();
-        vo.setId(id);
-        vo.setName(name);
-        vo.setApplicationCode(applicationCode);
-        vo.setScope(scope);
-        vo.setGroup(group);
-        vo.setTarget(target);
-        vo.setFavorite(favorite);
+        vo.setId(application.getCode());
+        vo.setName(application.getPortalName());
+        vo.setCode(application.getAppCode());
+        vo.setApplicationCode(application.getAppCode());
+        vo.setScope(application.getScope());
+        vo.setGroup(application.getGroup());
+        vo.setTarget(application.getTarget());
+        vo.setFavorite(application.isFavorite());
         return vo;
     }
 }

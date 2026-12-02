@@ -11,6 +11,7 @@ import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
+import io.gitee.dqcer.mcdull.framework.redis.cache.ICache;
 import io.gitee.dqcer.mcdull.system.core.config.constants.CacheConstants;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
@@ -63,6 +64,8 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
     private ICommonManager commonManager;
     @Resource
     private ITenantAuthService tenantAuthService;
+    @Resource
+    private ICache redissonCache;
 
 
     @Override
@@ -171,11 +174,28 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
     }
 
     @Override
+    public void clearUserMenuCache(Integer userId) {
+        if (ObjUtil.isNull(userId) || userId <= 0) {
+            return;
+        }
+        try {
+            String prefix = CacheConstants.BUSINESS_CACHE + CacheConstants.CACHE_KEY_PREFIX_SEPARATOR
+                    + StrUtil.format(CacheConstants.CURRENT_USER_MENU_CACHE_PREFIX, userId);
+            Set<String> keys = redissonCache.keysByPrefix(prefix);
+            if (CollUtil.isNotEmpty(keys)) {
+                redissonCache.delete(keys.toArray(String[]::new));
+            }
+        } catch (Exception e) {
+            LogHelp.error(log, "clearUserMenuCache error, userId: {}", userId, e);
+        }
+    }
+
+    @Override
     public LogonVO getCurrentUserInfo(String code) {
         Integer userId = UserContextHolder.userId();
         String appCode = StrUtil.blankToDefault(code, "all");
         Integer tenantId = this.currentTenantId();
-        String key = StrUtil.format("current:user:{}:app:{}:tenant:{}:v2:role:list", userId, appCode,
+        String key = StrUtil.format(CacheConstants.CURRENT_USER_MENU_CACHE_KEY, userId, appCode,
                 tenantId == null ? 0 : tenantId);
         Cache cache = cacheManager.getCache(CacheConstants.BUSINESS_CACHE);
         if (ObjUtil.isNotNull(cache)) {
@@ -200,9 +220,6 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
     }
 
     private Integer currentTenantId() {
-        if (ServletUtil.getRequest() == null) {
-            return null;
-        }
         String value = ServletUtil.getRequest().getHeader(HttpHeaderConstants.T_ID);
         if (StrUtil.isBlank(value)) {
             return null;
@@ -277,10 +294,12 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
                 .collect(Collectors.toMap(MenuVO::getMenuId, menu -> menu, (a, b) -> a));
         Set<Integer> keepIds = new HashSet<>();
         for (MenuVO menu : menuList) {
+            String applicationCode = StrUtil.blankToDefault(menu.getApplicationCode(), "system");
             String webPerms = StrUtil.blankToDefault(menu.getWebPerms(), "");
             String apiPerms = StrUtil.blankToDefault(menu.getApiPerms(), "");
             String path = StrUtil.blankToDefault(menu.getPath(), "");
-            boolean matched = StrUtil.startWith(webPerms, prefix)
+            boolean matched = applicationCode.equals(application.getAppCode())
+                    || StrUtil.startWith(webPerms, prefix)
                     || StrUtil.startWith(apiPerms, prefix)
                     || (StrUtil.isNotBlank(pathPrefix) && StrUtil.contains(path, pathPrefix));
             if (matched && ObjUtil.isNotNull(menu.getMenuId())) {

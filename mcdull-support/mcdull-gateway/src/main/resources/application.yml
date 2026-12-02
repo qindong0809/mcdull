@@ -31,7 +31,14 @@ spring:
               max-idle-time: 15000
           # 核心业务路由直接写在本地，随 Git 版本受控管理
           routes:
-            # 前端统一以 /api/{service} 前缀接入；StripPrefix=2 去掉 /api/system 或 /api/blaze 两段，后端 Controller 路径保持不变
+            # 后台管理接口统一：/api/administrator/** -> /administrator/**（后端控制器自带 /administrator 前缀）
+            - id: administrator-bootstrap-api
+              uri: lb://system-bootstrap
+              predicates:
+                - Path=/api/administrator/**
+              filters:
+                - StripPrefix=1
+
             - id: system-bootstrap-api
               uri: lb://system-bootstrap
               predicates:
@@ -88,7 +95,7 @@ mcdull:
       # 管理端登录与验证码：使用 ADMIN 会话签发 token，必须在网关放行
       - /api/system/administrator/auth/login
       - /api/system/administrator/auth/captcha/image
-      # 兼容 /api/** 存量路由
+      # /api/administrator/auth/** 走管理员专用网关路由，保持后端 /administrator 前缀
       - /api/administrator/auth/login
       - /api/administrator/auth/captcha/image
 

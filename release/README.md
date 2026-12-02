@@ -12,7 +12,8 @@ release/
 ├─ v2.0.0/               # v2.0.0 版本发布包
 │   ├─ system/
 │   │   ├─ v2.0.0_system.full.sql       # 全量：当前 schema 快照（手工维护）
-│   │   └─ v2.0.0_system_upgrade.sql    # 增量：本次版本变更（手工维护）
+│   │   ├─ v2.0.0_system_upgrade.sql    # 增量：本次版本变更（手工维护）
+│   │   └─ v2.0.0_system_reset.sql      # 重置：删表脚本（危险，需配合 full.sql）
 │   └─ workflow/
 │       ├─ v2.0.0_workflow.full.sql     # 全量：当前 schema 快照（手工维护）
 │       └─ v2.0.0_workflow_upgrade.sql  # 增量：本次版本变更（手工维护）
@@ -38,6 +39,7 @@ release/
 
 - **全新库**：先执行 `sql/00_bootstrap.sql`，再按 `ORDER.txt` 执行对应系统的 `*.full.sql`。
 - **已有库升级**：按 `ORDER.txt` 执行对应系统的 `*_upgrade.sql`。
+- **已有库重置（危险）**：先执行 `v2.0.0/system/v2.0.0_system_reset.sql` 删除 system 全部表，再执行对应 `*.full.sql` 重建。
 - 模块变更完成后同步更新 `CHECKSUMS.txt`。
 
 ## 台账

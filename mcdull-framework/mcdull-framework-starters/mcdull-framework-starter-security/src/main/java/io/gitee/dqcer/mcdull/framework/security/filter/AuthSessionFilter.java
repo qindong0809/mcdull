@@ -89,6 +89,16 @@ public class AuthSessionFilter extends OncePerRequestFilter {
         "/v3/def-docs/**",
     };
 
+    /**
+     * 后台管理业务接口仍使用业务端登录态，按默认会话读取用户上下文；
+     * 仅 /administrator/auth/** 等认证接口使用 ADMIN 会话。
+     */
+    private static final String[] ADMIN_MANAGEMENT_DEFAULT_SESSION_PATTERNS = {
+        GlobalConstant.ADMINISTRATOR_PATH + "/system/**",
+        GlobalConstant.ADMINISTRATOR_PATH + "/tenant/**",
+        GlobalConstant.ADMINISTRATOR_PATH + "/datasource/**",
+    };
+
     private final GatewayProperties gatewayProperties;
     private final SecurityProperties securityProperties;
     private final SaTokenExceptionAdvice saTokenExceptionAdvice;
@@ -133,6 +143,10 @@ public class AuthSessionFilter extends OncePerRequestFilter {
     }
 
     private CacheUserSession validateAndGetUser(String requestUrl) {
+        if (Arrays.stream(ADMIN_MANAGEMENT_DEFAULT_SESSION_PATTERNS)
+                .anyMatch(pattern -> PATH_MATCHER.match(pattern, requestUrl))) {
+            return StpKit.DEFAULT.getSession().get(GlobalConstant.CACHE_CURRENT_USER, new CacheUserSession());
+        }
         if (PATH_MATCHER.match(GlobalConstant.ADMINISTRATOR_PATH + GlobalConstant.ALL_PATTERNS, requestUrl)) {
             return StpKit.ADMIN.getSession().get(GlobalConstant.CACHE_CURRENT_ADMINISTRATOR_USER, new CacheUserSession());
         }

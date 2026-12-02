@@ -8,10 +8,12 @@ import lombok.Data;
 public class RoleSaveDTO implements DTO {
 
     @NotBlank
-    private String code;
-    @NotBlank
     private String name;
+
+    @NotBlank
+    private String code;
+
     private String description;
-    private Integer dataScope;
+
     private Integer sort;
 }
