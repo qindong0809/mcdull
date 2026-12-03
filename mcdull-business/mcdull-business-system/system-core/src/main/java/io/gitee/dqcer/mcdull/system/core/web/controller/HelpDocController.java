@@ -56,14 +56,14 @@ public class HelpDocController extends BasicController {
 
     @Operation(summary = "【管理】-分页查询")
     @PostMapping("/helpDoc/query")
-    @SaCheckEL("stp.checkPermission('support:helpDoc:query')")
+    @SaCheckEL("stp.checkPermission('system:support:helpDoc:query')")
     public Result<PagedVO<HelpDocVO>> query(@RequestBody @Valid HelpDocQueryDTO queryForm) {
         return Result.success(helpDocService.query(queryForm));
     }
 
     @Operation(summary = "【管理】-获取详情")
     @GetMapping("/helpDoc/getDetail/{helpDocId}")
-    @SaCheckEL("stp.checkPermission('support:helpDoc:add')")
+    @SaCheckEL("stp.checkPermission('system:support:helpDoc:add')")
     public Result<HelpDocDetailVO> getDetail(@PathVariable(value = "helpDocId") Integer helpDocId) {
         return Result.success(helpDocService.getDetail(helpDocId));
     }

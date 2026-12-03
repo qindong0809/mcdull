@@ -37,7 +37,7 @@ public class TalentController extends BlazeBasicController {
     }
 
     @Operation(summary = "导出数据")
-    @SaCheckEL("stp.checkPermission('blaze:talent:export')")
+    @SaCheckEL("stp.checkPermission('system:blaze:talent:export')")
     @PostMapping(value = "/talent/list/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportData(@RequestBody @Valid TalentQueryDTO dto) {
         super.executeByPermission(null, true, dto, r -> talentService.exportData(r));
@@ -50,7 +50,7 @@ public class TalentController extends BlazeBasicController {
     }
 
     @Operation(summary = "添加")
-    @SaCheckEL("stp.checkPermission('blaze:talent:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:talent:write')")
     @PostMapping(value = "/talent/add")
     public Result<Boolean> add(@RequestBody @Valid TalentAddDTO dto) {
         talentService.insert(dto);
@@ -58,7 +58,7 @@ public class TalentController extends BlazeBasicController {
     }
 
     @Operation(summary = "更新")
-    @SaCheckEL("stp.checkPermission('blaze:talent:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:talent:write')")
     @PostMapping(value ="/talent/update")
     public Result<Boolean> update(@RequestBody @Valid TalentUpdateDTO dto) {
         talentService.update(dto);
@@ -66,14 +66,14 @@ public class TalentController extends BlazeBasicController {
     }
 
     @Operation(summary = "详情")
-    @SaCheckEL("stp.checkPermission('blaze:talent:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:talent:write')")
     @GetMapping(value ="/talent/{id}")
     public Result<TalentVO> update(@PathVariable(value = "id") Integer id) {
         return Result.success(talentService.detail(id));
     }
 
     @Operation(summary = "删除")
-    @SaCheckEL("stp.checkPermission('blaze:talent:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:talent:write')")
     @GetMapping("/talent/delete/{id}")
     public Result<Boolean> batchDelete(@PathVariable(value = "id") Integer id) {
         talentService.delete(id);

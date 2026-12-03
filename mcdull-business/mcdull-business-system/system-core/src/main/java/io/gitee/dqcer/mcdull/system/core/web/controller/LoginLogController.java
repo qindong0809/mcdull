@@ -34,7 +34,7 @@ public class LoginLogController extends BasicController {
 
     @Operation(summary = "分页查询")
     @PostMapping("/loginLog/page/query")
-    @SaCheckEL("stp.checkPermission('support:loginLog:query')")
+    @SaCheckEL("stp.checkPermission('system:support:loginLog:query')")
     public Result<PagedVO<LoginLogVO>> queryByPage(@RequestBody LoginLogQueryDTO queryForm) {
         return Result.success(loginLogService.queryByPage(queryForm));
     }

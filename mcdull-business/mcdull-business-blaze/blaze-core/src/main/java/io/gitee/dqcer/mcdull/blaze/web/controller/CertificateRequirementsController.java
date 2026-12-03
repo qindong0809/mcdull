@@ -67,20 +67,20 @@ public class CertificateRequirementsController extends BlazeBasicController {
     @Operation(summary = "分页")
     @PostMapping("/CertificateRequirements/queryPage")
     public Result<PagedVO<CertificateRequirementsVO>> queryPage(@RequestBody @Valid CertificateRequirementsQueryDTO dto) {
-        return Result.success(super.executeByPermission("blaze:certificate_requirements:approve", PageUtil.empty(dto), dto,
+        return Result.success(super.executeByPermission("system:blaze:certificate_requirements:approve", PageUtil.empty(dto), dto,
                 r -> certificateRequirementsService.queryPage(r)));
     }
 
     @Operation(summary = "导出数据")
-    @SaCheckEL("stp.checkPermission('blaze:certificate_requirements:export')")
+    @SaCheckEL("stp.checkPermission('system:blaze:certificate_requirements:export')")
     @PostMapping(value = "CertificateRequirements/list/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportData(@RequestBody @Valid CertificateRequirementsQueryDTO dto) {
-        super.executeByPermission("blaze:certificate_requirements:approve", true, dto,
+        super.executeByPermission("system:blaze:certificate_requirements:approve", true, dto,
                 r -> certificateRequirementsService.exportData(r));
     }
 
     @Operation(summary = "导出数据企业pdf")
-    @SaCheckEL("stp.checkPermission('blaze:certificate_requirements:export')")
+    @SaCheckEL("stp.checkPermission('system:blaze:certificate_requirements:export')")
     @PostMapping(value = "/{customerId}/blazeOrder/record-export-pdf", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void getExportCustomerOrderDetailPdf(@PathVariable(value = "customerId") Integer customerId) throws IOException {
         certificateOrderReportService.getExportCustomerOrderDetailPdf(customerId);
@@ -93,7 +93,7 @@ public class CertificateRequirementsController extends BlazeBasicController {
     }
 
     @Operation(summary = "添加")
-    @SaCheckEL("stp.checkPermission('blaze:certificate_requirements:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:certificate_requirements:write')")
     @PostMapping(value = "/CertificateRequirements/add", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public Result<Boolean> add(@Valid CertificateRequirementsAddDTO dto,
@@ -103,14 +103,14 @@ public class CertificateRequirementsController extends BlazeBasicController {
     }
 
     @Operation(summary = "复制")
-    @SaCheckEL("stp.checkPermission('blaze:certificate_requirements:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:certificate_requirements:write')")
     @PostMapping(value = "/CertificateRequirements/{id}/copy")
     public Result<Integer> copy(@PathVariable(value = "id") Integer id) {
         return Result.success(super.locker(null,  () -> certificateRequirementsService.copy(id)));
     }
 
     @Operation(summary = "审批")
-    @SaCheckEL("stp.checkPermission('blaze:certificate_requirements:approve')")
+    @SaCheckEL("stp.checkPermission('system:blaze:certificate_requirements:approve')")
     @PostMapping("/CertificateRequirements/approve")
     public Result<Boolean> approve(@RequestBody @Valid ApproveDTO dto) {
         certificateRequirementsService.approve(dto);
@@ -119,7 +119,7 @@ public class CertificateRequirementsController extends BlazeBasicController {
 
 
     @Operation(summary = "更新")
-    @SaCheckEL("stp.checkPermission('blaze:certificate_requirements:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:certificate_requirements:write')")
     @PostMapping(value = "/CertificateRequirements/update", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public Result<Boolean> update(@Valid CertificateRequirementsUpdateDTO dto,
@@ -129,7 +129,7 @@ public class CertificateRequirementsController extends BlazeBasicController {
     }
 
     @Operation(summary = "批量删除")
-    @SaCheckEL("stp.checkPermission('blaze:certificate_requirements:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:certificate_requirements:write')")
     @PostMapping("/CertificateRequirements/batchDelete")
     public Result<Boolean> batchDelete(@RequestBody List<Integer> idList) {
         certificateRequirementsService.batchDelete(idList);
@@ -137,7 +137,7 @@ public class CertificateRequirementsController extends BlazeBasicController {
     }
 
     @Operation(summary = "删除")
-    @SaCheckEL("stp.checkPermission('blaze:certificate_requirements:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:certificate_requirements:write')")
     @GetMapping("/CertificateRequirements/delete/{id}")
     public Result<Boolean> batchDelete(@PathVariable(value = "id") Integer id) {
         certificateRequirementsService.batchDelete(ListUtil.of(id));

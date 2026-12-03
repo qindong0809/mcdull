@@ -26,14 +26,14 @@ public class EmailConfigController {
 
     @Operation(summary = "详情")
     @GetMapping("email-config/detail")
-    @SaCheckEL("stp.checkPermission('support:email_config:read')")
+    @SaCheckEL("stp.checkPermission('system:support:email_config:read')")
     public Result<EmailConfigVO> detail() {
         return Result.success(sysInfoService.detail());
     }
 
     @Operation(summary = "更新")
     @PostMapping("email-config/update")
-    @SaCheckEL("stp.checkPermission('support:email_config:write')")
+    @SaCheckEL("stp.checkPermission('system:support:email_config:write')")
     public Result<Boolean> update(@RequestBody @Valid EmailConfigDTO dto) {
         sysInfoService.update(dto);
         return Result.success(true);

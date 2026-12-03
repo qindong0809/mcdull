@@ -89,16 +89,16 @@ public class TalentCertificateController extends BlazeBasicController {
     @Operation(summary = "分页")
     @PostMapping("/talent-cert/queryPage")
     public Result<PagedVO<TalentCertificateVO>> queryPage(@RequestBody @Valid TalentCertificateQueryDTO dto) {
-        PagedVO<TalentCertificateVO> pagedVO = super.executeByPermission("blaze:talent_certificate:approve", PageUtil.empty(dto), dto,
+        PagedVO<TalentCertificateVO> pagedVO = super.executeByPermission("system:blaze:talent_certificate:approve", PageUtil.empty(dto), dto,
                 r -> talentCertificateService.queryPage(r));
         return Result.success(pagedVO);
     }
 
     @Operation(summary = "导出数据")
-    @SaCheckEL("stp.checkPermission('blaze:talent_certificate:export')")
+    @SaCheckEL("stp.checkPermission('system:blaze:talent_certificate:export')")
     @PostMapping(value = "/talent-cert/list/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportData(@RequestBody @Valid TalentCertificateQueryDTO dto) {
-       super.executeByPermission("blaze:talent_certificate:approve", true, dto,
+       super.executeByPermission("system:blaze:talent_certificate:approve", true, dto,
                 r -> talentCertificateService.exportData(r));
     }
 
@@ -109,7 +109,7 @@ public class TalentCertificateController extends BlazeBasicController {
     }
 
     @Operation(summary = "添加")
-    @SaCheckEL("stp.checkPermission('blaze:talent_certificate:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:talent_certificate:write')")
     @PostMapping(value ="/talent-cert/add", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public Result<Boolean> add(@Valid TalentCertificateAddDTO dto, @RequestPart(value = "file", required = false) List<MultipartFile> fileList) {
@@ -118,14 +118,14 @@ public class TalentCertificateController extends BlazeBasicController {
     }
 
     @Operation(summary = "复制")
-    @SaCheckEL("stp.checkPermission('blaze:talent_certificate:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:talent_certificate:write')")
     @PostMapping(value = "/talent-cert/{id}/copy")
     public Result<Integer> copy(@PathVariable(value = "id") Integer id) {
         return Result.success(super.locker(null,  () -> talentCertificateService.copy(id)));
     }
 
     @Operation(summary = "更新")
-    @SaCheckEL("stp.checkPermission('blaze:talent_certificate:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:talent_certificate:write')")
     @PostMapping(value = "/talent-cert/update", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public Result<Boolean> update(@Valid TalentCertificateUpdateDTO dto, @RequestPart(value = "file", required = false) List<MultipartFile> fileList) {
@@ -134,7 +134,7 @@ public class TalentCertificateController extends BlazeBasicController {
     }
 
     @Operation(summary = "审批")
-    @SaCheckEL("stp.checkPermission('blaze:talent_certificate:approve')")
+    @SaCheckEL("stp.checkPermission('system:blaze:talent_certificate:approve')")
     @PostMapping("/talent-cert/approve")
     public Result<Boolean> approve(@RequestBody @Valid ApproveDTO dto) {
         talentCertificateService.approve(dto);
@@ -143,7 +143,7 @@ public class TalentCertificateController extends BlazeBasicController {
 
 
     @Operation(summary = "批量删除")
-    @SaCheckEL("stp.checkPermission('blaze:talent_certificate:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:talent_certificate:write')")
     @PostMapping("/talent-cert/batchDelete")
     public Result<Boolean> batchDelete(@RequestBody List<Integer> idList) {
         talentCertificateService.batchDelete(idList);
@@ -151,7 +151,7 @@ public class TalentCertificateController extends BlazeBasicController {
     }
 
     @Operation(summary = "删除")
-    @SaCheckEL("stp.checkPermission('blaze:talent_certificate:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:talent_certificate:write')")
     @GetMapping("/talent-cert/delete/{id}")
     public Result<Boolean> batchDelete(@PathVariable(value = "id") Integer id) {
         talentCertificateService.batchDelete(ListUtil.of(id));

@@ -35,12 +35,6 @@ public class MenuBaseDTO {
     @Schema(description = "显示顺序")
     private Integer sort;
 
-    @Schema(description = "路由地址")
-    private String path;
-
-    @Schema(description = "组件路径")
-    private String component;
-
     @Schema(description = "是否为外链")
     @NotNull(message = "是否为外链不能为空")
     private Boolean frameFlag;
@@ -63,14 +57,8 @@ public class MenuBaseDTO {
     @SchemaEnum(value = MenuPermsTypeEnum.class, desc = "权限类型 ")
     private Integer permsType;
 
-    @Schema(description = "前端权限字符串")
-    private String webPerms;
-
     @Schema(description = "后端端权限字符串")
     private String apiPerms;
-
-    @Schema(description = "菜单图标")
-    private String icon;
 
     @Schema(description = "功能点关联菜单ID")
     private Integer contextMenuId;

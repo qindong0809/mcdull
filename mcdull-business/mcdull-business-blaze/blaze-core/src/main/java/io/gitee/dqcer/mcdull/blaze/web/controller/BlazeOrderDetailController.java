@@ -48,7 +48,7 @@ public class BlazeOrderDetailController extends BlazeBasicController {
     }
 
     private static String getCode(BlazeOrderDetailQueryDTO dto) {
-        return BooleanUtil.isTrue(dto.getIsTalent()) ? "blaze:order_detail_talent:approve" : "blaze:order_detail_customer:approve";
+        return BooleanUtil.isTrue(dto.getIsTalent()) ? "system:blaze:order_detail_talent:approve" : "system:blaze:order_detail_customer:approve";
     }
 
     @Operation(summary = "订单列表（人才）")
@@ -70,7 +70,7 @@ public class BlazeOrderDetailController extends BlazeBasicController {
     }
 
     @Operation(summary = "导出数据")
-    @SaCheckPermission(value = {"blaze:order_detail_talent:export", "blaze:order_detail_customer:export"}, mode = SaMode.OR)
+    @SaCheckPermission(value = {"system:blaze:order_detail_talent:export", "system:blaze:order_detail_customer:export"}, mode = SaMode.OR)
     @PostMapping(value = "/blazeOrderDetail/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportData(@RequestBody @Valid BlazeOrderDetailQueryDTO dto) {
         this.setUnifySession(dto.getIsTalent());
@@ -79,12 +79,12 @@ public class BlazeOrderDetailController extends BlazeBasicController {
 
     private void setUnifySession(boolean isTalent) {
         UnifySession session = UserContextHolder.getSession();
-        session.setPermissionCode(isTalent ? "blaze:order_detail_talent:export" : "blaze:order_detail_customer:export");
+        session.setPermissionCode(isTalent ? "system:blaze:order_detail_talent:export" : "system:blaze:order_detail_customer:export");
         UserContextHolder.setSession(session);
     }
 
     @Operation(summary = "添加")
-    @SaCheckPermission(value = {"blaze:order_detail_talent:write", "blaze:order_detail_customer:write"}, mode = SaMode.OR)
+    @SaCheckPermission(value = {"system:blaze:order_detail_talent:write", "system:blaze:order_detail_customer:write"}, mode = SaMode.OR)
     @PostMapping(value = "/blazeOrderDetail/add", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public Result<Boolean> add(@Valid BlazeOrderDetailAddDTO dto, @RequestPart(value = "file", required = false) List<MultipartFile> fileList) {
@@ -95,7 +95,7 @@ public class BlazeOrderDetailController extends BlazeBasicController {
     }
 
     @Operation(summary = "审批")
-    @SaCheckPermission(value = {"blaze:order_detail_talent:approve", "blaze:order_detail_customer:approve"}, mode = SaMode.OR)
+    @SaCheckPermission(value = {"system:blaze:order_detail_talent:approve", "system:blaze:order_detail_customer:approve"}, mode = SaMode.OR)
     @PostMapping("/blazeOrderDetail/approve")
     public Result<Boolean> approve(@RequestBody @Valid ApproveDTO dto) {
         this.setUnifySession(blazeOrderDetailService.isTalent(dto.getId()));
@@ -104,7 +104,7 @@ public class BlazeOrderDetailController extends BlazeBasicController {
     }
 
     @Operation(summary = "更新")
-    @SaCheckPermission(value = {"blaze:order_detail_talent:write", "blaze:order_detail_customer:write"}, mode = SaMode.OR)
+    @SaCheckPermission(value = {"system:blaze:order_detail_talent:write", "system:blaze:order_detail_customer:write"}, mode = SaMode.OR)
     @PostMapping(value = "/blazeOrderDetail/update", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public Result<Boolean> update(@Valid BlazeOrderDetailUpdateDTO dto, @RequestPart(value = "file", required = false) List<MultipartFile> fileList) {
@@ -116,7 +116,7 @@ public class BlazeOrderDetailController extends BlazeBasicController {
 
 
     @Operation(summary = "删除")
-    @SaCheckPermission(value = {"blaze:order_detail_talent:write", "blaze:order_detail_customer:write"}, mode = SaMode.OR)
+    @SaCheckPermission(value = {"system:blaze:order_detail_talent:write", "system:blaze:order_detail_customer:write"}, mode = SaMode.OR)
     @GetMapping("/blazeOrderDetail/delete/{id}")
     public Result<Boolean> batchDelete(@PathVariable(value = "id") Integer id) {
         this.setUnifySession(blazeOrderDetailService.isTalent(id));

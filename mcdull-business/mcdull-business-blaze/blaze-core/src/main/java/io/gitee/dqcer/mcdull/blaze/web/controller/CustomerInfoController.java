@@ -39,7 +39,7 @@ public class CustomerInfoController extends BlazeBasicController{
     }
 
     @Operation(summary = "导出数据")
-    @SaCheckEL("stp.checkPermission('blaze:customer_info:export')")
+    @SaCheckEL("stp.checkPermission('system:blaze:customer_info:export')")
     @PostMapping(value = "/customerInfo/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportData(@RequestBody @Valid CustomerInfoQueryDTO dto) {
         super.executeByPermission(null, true, dto, r -> customerInfoService.exportData(r));
@@ -52,7 +52,7 @@ public class CustomerInfoController extends BlazeBasicController{
     }
 
     @Operation(summary = "添加")
-    @SaCheckEL("stp.checkPermission('blaze:customer_info:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:customer_info:write')")
     @PostMapping("/customerInfo/add")
     public Result<Boolean> add(@RequestBody @Valid CustomerInfoAddDTO dto) {
         customerInfoService.insert(dto);
@@ -60,7 +60,7 @@ public class CustomerInfoController extends BlazeBasicController{
     }
 
     @Operation(summary = "更新")
-    @SaCheckEL("stp.checkPermission('blaze:customer_info:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:customer_info:write')")
     @PostMapping("/customerInfo/update")
     public Result<Boolean> update(@RequestBody @Valid CustomerInfoUpdateDTO dto) {
         customerInfoService.update(dto);
@@ -68,7 +68,7 @@ public class CustomerInfoController extends BlazeBasicController{
     }
 
     @Operation(summary = "查询")
-    @SaCheckEL("stp.checkPermission('blaze:customer_info:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:customer_info:write')")
     @PostMapping("/customerInfo/{id}")
     public Result<CustomerInfoVO> update(@PathVariable(value = "id") Integer id) {
         return Result.success(customerInfoService.detail(id));
@@ -76,7 +76,7 @@ public class CustomerInfoController extends BlazeBasicController{
 
 
     @Operation(summary = "删除")
-    @SaCheckEL("stp.checkPermission('blaze:customer_info:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:customer_info:write')")
     @GetMapping("/customerInfo/delete/{id}")
     public Result<Boolean> batchDelete(@PathVariable(value = "id") Integer id) {
         customerInfoService.batchDelete(ListUtil.of(id));

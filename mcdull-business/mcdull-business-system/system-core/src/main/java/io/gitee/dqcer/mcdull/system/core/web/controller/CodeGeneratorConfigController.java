@@ -44,7 +44,7 @@ public class CodeGeneratorConfigController extends BasicController {
 
     @Operation(summary = "查询数据库表")
     @PostMapping("/codeGenerator/table/queryTableList")
-    @SaCheckEL("stp.checkPermission('support:code_generator:read')")
+    @SaCheckEL("stp.checkPermission('system:support:code_generator:read')")
     public Result<PagedVO<TableVO>> queryTableList(@RequestBody @Valid TableQueryFormDTO tableQueryForm) {
         return Result.success(codeGeneratorService.queryTableList(tableQueryForm));
     }
@@ -59,7 +59,7 @@ public class CodeGeneratorConfigController extends BasicController {
 
     @Operation(summary = "更新配置")
     @PostMapping("/codeGenerator/table/updateConfig")
-    @SaCheckEL("stp.checkPermission('support:code_generator:write')")
+    @SaCheckEL("stp.checkPermission('system:support:code_generator:write')")
     public Result<Boolean> updateConfig(@RequestBody @Valid CodeGeneratorConfigDTO form) {
         codeGeneratorService.updateConfig(form);
         return Result.success(true);
@@ -69,13 +69,13 @@ public class CodeGeneratorConfigController extends BasicController {
 
     @Operation(summary = "预览")
     @PostMapping("/codeGenerator/code/preview")
-    @SaCheckEL("stp.checkPermission('support:code_generator:write')")
+    @SaCheckEL("stp.checkPermission('system:support:code_generator:write')")
     public Result<String> preview(@RequestBody @Valid CodeGeneratorPreviewDTO form) {
         return Result.success(codeGeneratorService.preview(form));
     }
 
     @Operation(summary = "下载")
-    @SaCheckEL("stp.checkPermission('support:code_generator:write')")
+    @SaCheckEL("stp.checkPermission('system:support:code_generator:write')")
     @GetMapping(value = "/codeGenerator/code/download/{tableName}", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void download(@PathVariable(value = "tableName") String tableName, HttpServletResponse response) {
         super.locker(tableName, () -> {

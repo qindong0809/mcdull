@@ -34,7 +34,7 @@ public class ConfigController extends BasicController {
 
     @Operation(summary = "分页查询")
     @PostMapping("/config/query")
-    @SaCheckEL("stp.checkPermission('support:config:query')")
+    @SaCheckEL("stp.checkPermission('system:support:config:query')")
     public Result<PagedVO<ConfigInfoVO>> query(@RequestBody @Valid ConfigQueryDTO queryDTO) {
         return Result.success(configService.queryPage(queryDTO));
     }
@@ -48,21 +48,21 @@ public class ConfigController extends BasicController {
 
     @Operation(summary = "添加")
     @PostMapping("/config/add")
-    @SaCheckEL("stp.checkPermission('support:config:add')")
+    @SaCheckEL("stp.checkPermission('system:support:config:add')")
     public Result<Boolean> add(@RequestBody @Valid ConfigAddDTO configAddDTO) {
         configService.add(configAddDTO);
         return Result.success(true);
     }
 
     @Operation(summary = "导出附件")
-    @SaCheckEL("stp.checkPermission('support:config:update')")
+    @SaCheckEL("stp.checkPermission('system:support:config:update')")
     @PostMapping(value = "/system/config/{id}/export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportAttachmentData(@PathVariable("id") Integer id) {
         super.locker(null, () -> configService.exportAttachmentData(id));
     }
 
     @Operation(summary = "导入附件")
-    @SaCheckEL("stp.checkPermission('support:config:update')")
+    @SaCheckEL("stp.checkPermission('system:support:config:update')")
     @PostMapping("/system/config/{id}/import")
     public Result<Boolean> importAttachmentData(@PathVariable("id") Integer id,
                                                 @RequestParam("file") MultipartFile file) {
@@ -73,7 +73,7 @@ public class ConfigController extends BasicController {
 
     @Operation(summary = "更新")
     @PostMapping("/config/update")
-    @SaCheckEL("stp.checkPermission('support:config:update')")
+    @SaCheckEL("stp.checkPermission('system:support:config:update')")
     public Result<Boolean> update(@RequestBody @Valid ConfigUpdateDTO updateDTO) {
         configService.update(updateDTO);
         return Result.success(true);
@@ -81,7 +81,7 @@ public class ConfigController extends BasicController {
 
     @Operation(summary = "删除")
     @PostMapping("/system/config/{id}/delete")
-    @SaCheckEL("stp.checkPermission('support:config:delete')")
+    @SaCheckEL("stp.checkPermission('system:support:config:delete')")
     public Result<Boolean> delete(@PathVariable("id") Integer id) {
         configService.delete(ListUtil.of(id));
         return Result.success(true);

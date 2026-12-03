@@ -35,7 +35,7 @@ public class FileController {
 
     @Operation(summary = "分页查询")
     @PostMapping("/file/queryPage")
-    @SaCheckEL("stp.checkPermission('support:file:query')")
+    @SaCheckEL("stp.checkPermission('system:support:file:query')")
     public Result<PagedVO<FileVO>> queryPage(@RequestBody @Valid FileQueryDTO dto) {
         return Result.success(fileService.queryPage(dto));
     }

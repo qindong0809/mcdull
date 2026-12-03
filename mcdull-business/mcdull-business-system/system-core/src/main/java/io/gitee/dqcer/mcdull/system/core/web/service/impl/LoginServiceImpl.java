@@ -9,6 +9,7 @@ import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.NumberUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.redis.cache.ICache;
@@ -119,6 +120,11 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
         list.sort((o1, o2) -> NumberUtil.compare(Convert.toInt(o1.getSort(),0), Convert.toInt(o2.getSort(), 0)));
         list.sort(Comparator.comparing(MenuVO::getMenuId));
         vo.setMenuList(list);
+        if (Boolean.TRUE.equals(userEntity.getAdministratorFlag())) {
+            vo.setPermissionList(ListUtil.of(GlobalConstant.ALL_CODE));
+        } else {
+            vo.setPermissionList(this.getPermissionList(userEntity.getId()));
+        }
         vo.setTenantList(this.buildTenantList(userEntity));
         LoginLogEntity lastLoginLog = loginLogService.getLastLoginLog(userEntity.getLoginName());
         if (ObjUtil.isNotNull(lastLoginLog)) {
@@ -196,7 +202,7 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
         Integer userId = UserContextHolder.userId();
         String appCode = StrUtil.blankToDefault(code, "all");
         Integer tenantId = this.currentTenantId();
-        String key = StrUtil.format(CacheConstants.CURRENT_USER_MENU_CACHE_KEY, userId, appCode,
+        String key = StrUtil.format(CacheConstants.CURRENT_USER_MENU_CACHE_KEY, userId, appCode + ":pageperm",
                 tenantId == null ? 0 : tenantId);
         Cache cache = cacheManager.getCache(CacheConstants.BUSINESS_CACHE);
         if (ObjUtil.isNotNull(cache)) {
@@ -291,20 +297,15 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
             return menuList;
         }
         String prefix = application.getPermissionPrefix();
-        String pathPrefix = application.getPathPrefix();
         Map<Integer, MenuVO> menuMap = menuList.stream()
                 .filter(menu -> ObjUtil.isNotNull(menu.getMenuId()))
                 .collect(Collectors.toMap(MenuVO::getMenuId, menu -> menu, (a, b) -> a));
         Set<Integer> keepIds = new HashSet<>();
         for (MenuVO menu : menuList) {
             String applicationCode = StrUtil.blankToDefault(menu.getApplicationCode(), "system");
-            String webPerms = StrUtil.blankToDefault(menu.getWebPerms(), "");
             String apiPerms = StrUtil.blankToDefault(menu.getApiPerms(), "");
-            String path = StrUtil.blankToDefault(menu.getPath(), "");
             boolean matched = applicationCode.equals(application.getAppCode())
-                    || StrUtil.startWith(webPerms, prefix)
-                    || StrUtil.startWith(apiPerms, prefix)
-                    || (StrUtil.isNotBlank(pathPrefix) && StrUtil.contains(path, pathPrefix));
+                    || StrUtil.startWith(apiPerms, prefix);
             if (matched && ObjUtil.isNotNull(menu.getMenuId())) {
                 keepIds.add(menu.getMenuId());
                 Integer parentId = menu.getParentId();

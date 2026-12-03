@@ -35,7 +35,7 @@ public class SerialNumberController {
 
     @Operation(summary = "生成单号")
     @PostMapping("/serialNumber/generate")
-    @SaCheckEL("stp.checkPermission('support:serialNumber:generate')")
+    @SaCheckEL("stp.checkPermission('system:support:serialNumber:generate')")
     public Result<List<String>> generate(@RequestBody @Valid SerialNumberGenerateDTO dto) {
         return Result.success(serialNumberService.generate(dto));
     }
@@ -48,7 +48,7 @@ public class SerialNumberController {
 
     @Operation(summary = "获取生成记录")
     @PostMapping("/serialNumber/queryRecord")
-    @SaCheckEL("stp.checkPermission('support:serialNumber:record')")
+    @SaCheckEL("stp.checkPermission('system:support:serialNumber:record')")
     public Result<PagedVO<SerialNumberRecordEntity>> queryRecord(@RequestBody @Valid
                                                                      SerialNumberRecordQueryDTO queryForm) {
         return Result.success(serialNumberRecordService.query(queryForm));

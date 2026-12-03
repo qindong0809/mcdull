@@ -42,20 +42,20 @@ public class BlazeOrderController extends BlazeBasicController {
     @Operation(summary = "分页")
     @PostMapping("/blazeOrder/queryPage")
     public Result<PagedVO<BlazeOrderVO>> queryPage(@RequestBody @Valid BlazeOrderQueryDTO dto) {
-        return Result.success(super.executeByPermission("blaze:order:approve", PageUtil.empty(dto), dto,
+        return Result.success(super.executeByPermission("system:blaze:order:approve", PageUtil.empty(dto), dto,
                 r -> blazeOrderService.queryPage(r)));
     }
 
     @Operation(summary = "导出数据")
-    @SaCheckEL("stp.checkPermission('blaze:order:export')")
+    @SaCheckEL("stp.checkPermission('system:blaze:order:export')")
     @PostMapping(value = "/blazeOrder/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportData(@RequestBody @Valid BlazeOrderQueryDTO dto) {
-        super.executeByPermission("blaze:order:approve", true, dto,
+        super.executeByPermission("system:blaze:order:approve", true, dto,
                 r -> blazeOrderService.exportData(r));
     }
 
     @Operation(summary = "添加")
-    @SaCheckEL("stp.checkPermission('blaze:order:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:order:write')")
     @PostMapping(value = "/blazeOrder/add", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public Result<Boolean> add(@Valid BlazeOrderAddDTO dto,
@@ -74,7 +74,7 @@ public class BlazeOrderController extends BlazeBasicController {
     }
 
     @Operation(summary = "更新")
-    @SaCheckEL("stp.checkPermission('blaze:order:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:order:write')")
     @PostMapping(value = "/blazeOrder/update", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     public Result<Boolean> update(@Valid BlazeOrderUpdateDTO dto,
@@ -93,7 +93,7 @@ public class BlazeOrderController extends BlazeBasicController {
     }
 
     @Operation(summary = "审批")
-    @SaCheckEL("stp.checkPermission('blaze:order:approve')")
+    @SaCheckEL("stp.checkPermission('system:blaze:order:approve')")
     @PostMapping("/blazeOrder/approve")
     public Result<Boolean> approve(@RequestBody @Valid ApproveDTO dto) {
         blazeOrderService.approve(dto);
@@ -132,7 +132,7 @@ public class BlazeOrderController extends BlazeBasicController {
 
 
     @Operation(summary = "删除")
-    @SaCheckEL("stp.checkPermission('blaze:order:write')")
+    @SaCheckEL("stp.checkPermission('system:blaze:order:write')")
     @GetMapping("/blazeOrder/delete/{id}")
     public Result<Boolean> batchDelete(@PathVariable(value = "id") Integer id) {
         blazeOrderService.delete(id);

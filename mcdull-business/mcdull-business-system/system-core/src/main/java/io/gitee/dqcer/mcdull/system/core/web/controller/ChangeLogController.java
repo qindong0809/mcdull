@@ -35,7 +35,7 @@ public class ChangeLogController extends BasicController {
 
     @Operation(summary = "添加")
     @PostMapping("/changeLog/add")
-    @SaCheckEL("stp.checkPermission('support:changeLog:add')")
+    @SaCheckEL("stp.checkPermission('system:support:changeLog:add')")
     public Result<Boolean> add(@RequestBody @Valid ChangeLogAddDTO addForm) {
         final String key =  addForm.getVersion() + "_" + addForm.getType();
         return Result.success(super.locker(key, () -> changeLogService.add(addForm)));
@@ -43,7 +43,7 @@ public class ChangeLogController extends BasicController {
 
     @Operation(summary = "更新")
     @PostMapping("/changeLog/update")
-    @SaCheckEL("stp.checkPermission('support:changeLog:update')")
+    @SaCheckEL("stp.checkPermission('system:support:changeLog:update')")
     public Result<Boolean> update(@RequestBody @Valid ChangeLogUpdateDTO updateForm) {
         changeLogService.update(updateForm);
         return Result.success(true);
@@ -51,7 +51,7 @@ public class ChangeLogController extends BasicController {
 
     @Operation(summary = "批量删除")
     @PostMapping("/changeLog/batchDelete")
-    @SaCheckEL("stp.checkPermission('support:changeLog:batchDelete')")
+    @SaCheckEL("stp.checkPermission('system:support:changeLog:batchDelete')")
     public Result<Boolean> batchDelete(@RequestBody List<Integer> idList) {
         changeLogService.batchDelete(idList);
         return Result.success(true);
@@ -59,7 +59,7 @@ public class ChangeLogController extends BasicController {
 
     @Operation(summary = "单个删除")
     @GetMapping("/changeLog/delete/{changeLogId}")
-    @SaCheckEL("stp.checkPermission('support:changeLog:delete')")
+    @SaCheckEL("stp.checkPermission('system:support:changeLog:delete')")
     public Result<Boolean> batchDelete(@PathVariable(value = "changeLogId") Integer changeLogId) {
         changeLogService.batchDelete(ListUtil.of(changeLogId));
         return Result.success(true);

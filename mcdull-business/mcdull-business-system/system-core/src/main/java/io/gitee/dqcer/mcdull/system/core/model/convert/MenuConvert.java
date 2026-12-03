@@ -17,7 +17,6 @@ public class MenuConvert {
         if (entity != null) {
             MenuVO vo = new MenuVO();
             vo.setMenuId(Convert.toInt(entity.getId()));
-            vo.setPath(entity.getPath());
             vo.setApiPerms(entity.getApiPerms());
             vo.setContextMenuId(Convert.toInt(entity.getContextMenuId()));
             vo.setFrameUrl(entity.getFrameUrl());
@@ -26,12 +25,9 @@ public class MenuConvert {
             vo.setMenuName(entity.getMenuName());
             vo.setApplicationCode(entity.getApplicationCode());
             vo.setPermsType(entity.getPermsType());
-            vo.setIcon(entity.getIcon());
             vo.setCacheFlag(entity.getCacheFlag());
             vo.setMenuType(entity.getMenuType());
             vo.setParentId(Convert.toInt(entity.getParentId()));
-            vo.setComponent(entity.getComponent());
-            vo.setWebPerms(entity.getWebPerms());
             vo.setFrameFlag(entity.getFrameFlag());
             vo.setInactive(entity.getInactive());
             vo.setCreatedTime(entity.getCreatedTime());

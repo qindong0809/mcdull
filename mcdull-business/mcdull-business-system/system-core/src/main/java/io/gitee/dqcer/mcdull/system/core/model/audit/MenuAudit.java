@@ -28,36 +28,24 @@ public class MenuAudit implements Audit {
     @AuditDescription(label = "排序", sort = 4)
     private Integer sort;
 
-    @AuditDescription(label = "路由地址", sort = 5)
-    private String path;
-
-    @AuditDescription(label = "组件路径", sort = 6)
-    private String component;
-
-    @AuditDescription(label = "权限类型", sort = 7)
+    @AuditDescription(label = "权限类型", sort = 5)
     private Integer permsType;
 
-    @AuditDescription(label = "api权限", sort = 8)
+    @AuditDescription(label = "api权限", sort = 6)
     private String apiPerms;
 
-    @AuditDescription(label = "web权限", sort = 9)
-    private String webPerms;
-
-    @AuditDescription(label = "图标", sort = 10)
-    private String icon;
-
-    @AuditDescription(label = "是否为上下文菜单", sort = 11)
+    @AuditDescription(label = "是否为上下文菜单", sort = 7)
     private String contextMenuId;
 
-    @AuditDescription(label = "是否为frame", sort = 12)
+    @AuditDescription(label = "是否为frame", sort = 8)
     private String frameFlag;
 
-    @AuditDescription(label = "frame地址", sort = 13)
+    @AuditDescription(label = "frame地址", sort = 9)
     private String frameUrl;
 
-    @AuditDescription(label = "是否缓存", sort = 14)
+    @AuditDescription(label = "是否缓存", sort = 10)
     private String cacheFlag;
 
-    @AuditDescription(label = "是否可见", sort = 15)
+    @AuditDescription(label = "是否可见", sort = 11)
     private String visibleFlag;
 }

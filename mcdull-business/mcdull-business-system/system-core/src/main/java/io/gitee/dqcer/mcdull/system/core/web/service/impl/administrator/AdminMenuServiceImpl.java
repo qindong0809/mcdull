@@ -1,6 +1,5 @@
 package io.gitee.dqcer.mcdull.system.core.web.service.impl.administrator;
 
-import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.gitee.dqcer.mcdull.system.core.model.bo.MenuInfoBO;
 import io.gitee.dqcer.mcdull.system.core.model.bo.PermissionBO;
@@ -76,15 +75,12 @@ public class AdminMenuServiceImpl implements IAdminMenuService {
         bo.setParentId(entity.getParentId());
         bo.setTitle(entity.getMenuName());
         bo.setType(entity.getMenuType());
-        bo.setPath(entity.getPath());
         bo.setName(null);
-        bo.setComponent(entity.getComponent());
-        bo.setIcon(entity.getIcon());
         bo.setIsExternal(entity.getFrameFlag());
         bo.setIsCache(entity.getCacheFlag());
         bo.setIsHidden(!Boolean.TRUE.equals(entity.getVisibleFlag()));
         bo.setSort(entity.getSort());
-        bo.setPermission(entity.getWebPerms());
+        bo.setPermission(entity.getApiPerms());
         return bo;
     }
 
@@ -92,7 +88,7 @@ public class AdminMenuServiceImpl implements IAdminMenuService {
         PermissionBO bo = new PermissionBO();
         bo.setId(entity.getId());
         bo.setName(entity.getMenuName());
-        bo.setCode(StrUtil.isNotBlank(entity.getWebPerms()) ? entity.getWebPerms() : entity.getApiPerms());
+        bo.setCode(entity.getApiPerms());
         bo.setParentId(entity.getContextMenuId() == null ? entity.getParentId() : entity.getContextMenuId());
         return bo;
     }

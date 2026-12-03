@@ -36,23 +36,11 @@ public class MenuVO implements VO {
     @Schema(description = "排序")
     private Integer sort;
 
-    @Schema(description = "路由地址")
-    private String path;
-
-    @Schema(description = "组件路径")
-    private String component;
-
     @Schema(description = "权限类型")
     private Integer permsType;
 
     @Schema(description = "api权限")
     private String apiPerms;
-
-    @Schema(description = "web权限")
-    private String webPerms;
-
-    @Schema(description = "图标")
-    private String icon;
 
     @Schema(description = "是否为上下文菜单")
     private Integer contextMenuId;

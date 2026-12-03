@@ -28,14 +28,14 @@ public class PasswordPolicyController {
 
     @Operation(summary = "详情")
     @GetMapping("password-policy/detail")
-    @SaCheckEL("stp.checkPermission('support:password_policy:read')")
+    @SaCheckEL("stp.checkPermission('system:support:password_policy:read')")
     public Result<PasswordPolicyVO> detail() {
         return Result.success(passwordPolicyService.detail());
     }
 
     @Operation(summary = "更新")
     @PostMapping("password-policy/update")
-    @SaCheckEL("stp.checkPermission('support:password_policy:write')")
+    @SaCheckEL("stp.checkPermission('system:support:password_policy:write')")
     public Result<Boolean> update(@RequestBody @Valid PasswordPolicyDTO dto) {
         passwordPolicyService.update(dto);
         return Result.success(true);

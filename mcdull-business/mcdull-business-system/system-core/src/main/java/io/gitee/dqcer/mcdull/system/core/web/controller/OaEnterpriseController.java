@@ -29,7 +29,7 @@ public class OaEnterpriseController extends BasicController {
 
     @Operation(summary = "分页查询")
     @PostMapping("/oa/enterprise/page/query")
-    @SaCheckEL("stp.checkPermission('oa:enterprise:query')")
+    @SaCheckEL("stp.checkPermission('system:oa:enterprise:query')")
     public Result<PagedVO<EnterpriseVO>> queryByPage(@RequestBody @Valid EnterpriseQueryDTO queryForm) {
         return Result.success(enterpriseService.queryByPage(queryForm));
     }
@@ -43,7 +43,7 @@ public class OaEnterpriseController extends BasicController {
 
     @Operation(summary = "添加")
     @PostMapping("/oa/enterprise/create")
-    @SaCheckEL("stp.checkPermission('oa:enterprise:add')")
+    @SaCheckEL("stp.checkPermission('system:oa:enterprise:add')")
     public Result<Boolean> add(@RequestBody @Valid EnterpriseAddDTO dto) {
          enterpriseService.add(dto);
          return Result.success(true);
@@ -51,14 +51,14 @@ public class OaEnterpriseController extends BasicController {
 
     @Operation(summary = "查询企业详情")
     @GetMapping("/oa/enterprise/get/{enterpriseId}")
-    @SaCheckEL("stp.checkPermission('oa:enterprise:detail')")
+    @SaCheckEL("stp.checkPermission('system:oa:enterprise:detail')")
     public Result<EnterpriseVO> getDetail(@PathVariable(value = "enterpriseId") Integer enterpriseId) {
         return Result.success(enterpriseService.getDetail(enterpriseId));
     }
 
     @Operation(summary = "编辑")
     @PostMapping("/oa/enterprise/update")
-    @SaCheckEL("stp.checkPermission('oa:enterprise:update')")
+    @SaCheckEL("stp.checkPermission('system:oa:enterprise:update')")
     public Result<Boolean> updateEnterprise(@RequestBody @Valid EnterpriseUpdateDTO dto) {
         enterpriseService.update(dto);
         return Result.success(true);
@@ -66,7 +66,7 @@ public class OaEnterpriseController extends BasicController {
 
     @Operation(summary = "删除")
     @GetMapping("/oa/enterprise/delete/{enterpriseId}")
-    @SaCheckEL("stp.checkPermission('oa:enterprise:delete')")
+    @SaCheckEL("stp.checkPermission('system:oa:enterprise:delete')")
     public Result<Boolean> deleteEnterprise(@PathVariable(value = "enterpriseId") Integer enterpriseId) {
         enterpriseService.delete(enterpriseId);
         return Result.success(true);

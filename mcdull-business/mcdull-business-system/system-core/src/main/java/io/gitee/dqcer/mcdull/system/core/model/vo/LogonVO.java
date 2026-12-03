@@ -36,6 +36,9 @@ public class LogonVO extends UserSessionBO implements VO {
     @Schema(description = "菜单列表")
     private List<MenuVO> menuList;
 
+    @Schema(description = "权限码列表")
+    private List<String> permissionList;
+
     @Schema(description = "可访问租户列表")
     private List<TenantVO> tenantList;
 

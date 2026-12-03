@@ -30,17 +30,9 @@ public class MenuInsertDTO implements DTO {
 
     private Integer sort;
 
-    private String path;
-
-    private String component;
-
     private String permsType;
 
     private String apiPerms;
-
-    private String webPerms;
-
-    private String icon;
 
     private Integer contextMenuId;
 

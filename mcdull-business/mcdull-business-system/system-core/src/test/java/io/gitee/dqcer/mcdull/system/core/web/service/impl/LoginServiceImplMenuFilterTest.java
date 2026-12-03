@@ -59,11 +59,9 @@ class LoginServiceImplMenuFilterTest {
     @SuppressWarnings("unchecked")
     void administratorMenusAreKeptByApplicationCode() {
         MenuVO administratorMenu = menu(500, "administrator");
-        administratorMenu.setWebPerms("administrator:tenant:query");
-        administratorMenu.setPath("/administrator/tenant");
+        administratorMenu.setApiPerms("administrator:tenant:query");
         MenuVO systemMenu = menu(1, "system");
-        systemMenu.setWebPerms("system:user:query");
-        systemMenu.setPath("/system/user");
+        systemMenu.setApiPerms("system:user:query");
 
         List<MenuVO> result = (List<MenuVO>) ReflectionTestUtils.invokeMethod(
                 service, "filterMenuByApp", List.of(administratorMenu, systemMenu), "administrator");
