@@ -1,10 +1,12 @@
 package io.gitee.dqcer.mcdull.gateway.config;
 
+import cn.dev33.satoken.exception.SaTokenException;
 import cn.dev33.satoken.reactor.filter.SaReactorFilter;
 import cn.dev33.satoken.router.SaRouter;
 import cn.dev33.satoken.stp.StpLogic;
 import cn.dev33.satoken.stp.StpUtil;
 import cn.dev33.satoken.util.SaResult;
+import io.gitee.dqcer.mcdull.framework.base.wrapper.CodeEnum;
 import io.gitee.dqcer.mcdull.gateway.properties.GatewayProperties;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -58,8 +60,16 @@ public class SaTokenConfigure {
                         .check(r -> StpUtil.checkLogin());
             })
             // 异常处理方法：每次setAuth函数出现异常时进入
+            // 按 Sa-Token 异常码映射为统一 401/403，前端据此弹出"登录已过期"提示，
+            // 避免统一 500 导致只提示"请求失败"
             .setError(e -> {
                 log.error("SaToken error", e);
+                if (e instanceof SaTokenException saTokenException) {
+                    // 网关无 i18n 组件，直接给前端可展示的中文文案
+                    return saTokenException.getCode() == 11016
+                            ? SaResult.error("登录已过期，请重新登录")
+                            : SaResult.error( "未登录，请重新登录");
+                }
                 return SaResult.error(e.getMessage());
             })
             ;

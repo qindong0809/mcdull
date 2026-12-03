@@ -15,6 +15,7 @@ import io.gitee.dqcer.mcdull.framework.redis.cache.ICache;
 import io.gitee.dqcer.mcdull.system.core.config.constants.CacheConstants;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
+import io.gitee.dqcer.mcdull.framework.base.wrapper.CodeEnum;
 import io.gitee.dqcer.mcdull.framework.mysql.basic.GenericLogic;
 import io.gitee.dqcer.mcdull.framework.web.util.IpUtil;
 import io.gitee.dqcer.mcdull.framework.web.util.ServletUtil;
@@ -215,8 +216,10 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
             }
             return vo;
         }
+        // 用户不存在（会话残留/用户被删）：必须返回认证失效，不能 success(null)，
+        // 否则前端会把空数据当作正常登录信息，误报"登录信息缺少菜单数据"
         LogHelp.error(log, "getCurrentUserInfo error, userId: {}, appCode: {}", userId, appCode);
-        return null;
+        throw new BusinessException(CodeEnum.UN_AUTHORIZATION);
     }
 
     private Integer currentTenantId() {
