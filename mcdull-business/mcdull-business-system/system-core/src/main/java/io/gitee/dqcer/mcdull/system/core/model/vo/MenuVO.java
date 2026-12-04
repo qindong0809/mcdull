@@ -40,7 +40,7 @@ public class MenuVO implements VO {
     private Integer permsType;
 
     @Schema(description = "api权限")
-    private String apiPerms;
+    private String code;
 
     @Schema(description = "是否为上下文菜单")
     private Integer contextMenuId;

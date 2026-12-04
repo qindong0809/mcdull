@@ -34,7 +34,7 @@ public class MenuEntity extends BaseEntity<Integer> {
 
     private Integer permsType;
 
-    private String apiPerms;
+    private String code;
 
     private Integer contextMenuId;
 

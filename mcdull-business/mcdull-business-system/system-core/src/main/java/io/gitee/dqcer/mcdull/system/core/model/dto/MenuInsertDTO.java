@@ -32,7 +32,7 @@ public class MenuInsertDTO implements DTO {
 
     private String permsType;
 
-    private String apiPerms;
+    private String code;
 
     private Integer contextMenuId;
 

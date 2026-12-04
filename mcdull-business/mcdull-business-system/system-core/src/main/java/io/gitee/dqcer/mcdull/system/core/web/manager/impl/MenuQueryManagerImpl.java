@@ -52,7 +52,7 @@ public class MenuQueryManagerImpl implements IMenuQueryManager {
     private List<String> getMenuNameByPermissionCode(String permissionCode) {
         List<MenuEntity> all = this.all();
         MenuEntity permissionEntity = all.stream()
-                .filter(menuEntity -> StrUtil.equals(permissionCode, menuEntity.getApiPerms()))
+                .filter(menuEntity -> StrUtil.equals(permissionCode, menuEntity.getCode()))
                 .findFirst().orElse(null);
         if (ObjUtil.isNotNull(permissionEntity)) {
             List<String> nameList = new ArrayList<>();

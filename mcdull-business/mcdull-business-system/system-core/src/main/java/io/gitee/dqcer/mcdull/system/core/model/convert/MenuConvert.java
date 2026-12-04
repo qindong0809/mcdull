@@ -17,7 +17,7 @@ public class MenuConvert {
         if (entity != null) {
             MenuVO vo = new MenuVO();
             vo.setMenuId(Convert.toInt(entity.getId()));
-            vo.setApiPerms(entity.getApiPerms());
+            vo.setCode(entity.getCode());
             vo.setContextMenuId(Convert.toInt(entity.getContextMenuId()));
             vo.setFrameUrl(entity.getFrameUrl());
             vo.setVisibleFlag(entity.getVisibleFlag());

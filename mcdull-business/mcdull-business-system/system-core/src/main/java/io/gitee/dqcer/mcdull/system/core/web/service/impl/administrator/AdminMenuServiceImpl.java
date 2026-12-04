@@ -80,7 +80,7 @@ public class AdminMenuServiceImpl implements IAdminMenuService {
         bo.setIsCache(entity.getCacheFlag());
         bo.setIsHidden(!Boolean.TRUE.equals(entity.getVisibleFlag()));
         bo.setSort(entity.getSort());
-        bo.setPermission(entity.getApiPerms());
+        bo.setPermission(entity.getCode());
         return bo;
     }
 
@@ -88,7 +88,7 @@ public class AdminMenuServiceImpl implements IAdminMenuService {
         PermissionBO bo = new PermissionBO();
         bo.setId(entity.getId());
         bo.setName(entity.getMenuName());
-        bo.setCode(entity.getApiPerms());
+        bo.setCode(entity.getCode());
         bo.setParentId(entity.getContextMenuId() == null ? entity.getParentId() : entity.getContextMenuId());
         return bo;
     }

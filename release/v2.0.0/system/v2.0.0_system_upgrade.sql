@@ -12,10 +12,27 @@
 -- 示例（取消注释后按实际改写）：
 -- ALTER TABLE `sys_user` ADD COLUMN `new_col` varchar(64) default null comment '新字段';
 
+-- 将 sys_menu.api_perms 重命名为 code（MySQL 5.7 兼容，可重复执行）
+SET @schema_name = DATABASE();
+SET @old_col_exists = (
+    SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = @schema_name AND TABLE_NAME = 'sys_menu' AND COLUMN_NAME = 'api_perms'
+);
+SET @new_col_exists = (
+    SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = @schema_name AND TABLE_NAME = 'sys_menu' AND COLUMN_NAME = 'code'
+);
+SET @rename_sql = IF(@old_col_exists > 0 AND @new_col_exists = 0,
+    'ALTER TABLE `sys_menu` CHANGE COLUMN `api_perms` `code` text NULL COMMENT ''后端权限字符串''',
+    'SELECT 1');
+PREPARE stmt FROM @rename_sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
 -- 新增“租户与数据源”父级目录，并将租户管理、数据源配置挂载到该目录下（可重复执行）
 INSERT IGNORE INTO `sys_menu`
 (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `path`, `component`, `perms_type`,
- `api_perms`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`,
+ `code`, `web_perms`, `icon`, `context_menu_id`, `frame_flag`, `frame_url`,
  `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`,
  `updated_by`, `updated_time`, `application_code`)
 VALUES
@@ -31,7 +48,7 @@ WHERE `id` IN (500, 510);
 -- 菜单、按钮权限与路由/组件路径统一改为 administrator 前缀（可重复执行）
 UPDATE `sys_menu`
 SET `application_code` = 'administrator',
-    `api_perms` = REPLACE(`api_perms`, 'system:tenant:', 'administrator:tenant:'),
+    `code` = REPLACE(`code`, 'system:tenant:', 'administrator:tenant:'),
     `web_perms` = REPLACE(`web_perms`, 'system:tenant:', 'administrator:tenant:'),
     `path` = REPLACE(`path`, '/system/tenant', '/administrator/tenant'),
     `component` = REPLACE(`component`, '/system/tenant', '/administrator/tenant')
@@ -39,7 +56,7 @@ WHERE `id` BETWEEN 500 AND 507;
 
 UPDATE `sys_menu`
 SET `application_code` = 'administrator',
-    `api_perms` = REPLACE(`api_perms`, 'system:datasource:', 'administrator:datasource:'),
+    `code` = REPLACE(`code`, 'system:datasource:', 'administrator:datasource:'),
     `web_perms` = REPLACE(`web_perms`, 'system:datasource:', 'administrator:datasource:'),
     `path` = REPLACE(`path`, '/system/datasource', '/administrator/datasource'),
     `component` = REPLACE(`component`, '/system/datasource', '/administrator/datasource')

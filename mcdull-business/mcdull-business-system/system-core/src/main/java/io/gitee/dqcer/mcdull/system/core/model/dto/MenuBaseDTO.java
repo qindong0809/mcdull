@@ -58,7 +58,7 @@ public class MenuBaseDTO {
     private Integer permsType;
 
     @Schema(description = "后端端权限字符串")
-    private String apiPerms;
+    private String code;
 
     @Schema(description = "功能点关联菜单ID")
     private Integer contextMenuId;

@@ -154,7 +154,7 @@ public class MenuServiceImpl
                 audit.setParentName(menuEntity.getMenuName());
             }
         }
-        audit.setApiPerms(menu.getApiPerms());
+        audit.setCode(menu.getCode());
         audit.setContextMenuId(this.convertContextMenuId(menu.getContextMenuId()));
         audit.setFrameFlag(BooleanUtil.toStringYesNo(menu.getFrameFlag()));
         audit.setFrameUrl(menu.getFrameUrl());
@@ -216,7 +216,7 @@ public class MenuServiceImpl
         menuEntity.setParentId(dto.getParentId());
         menuEntity.setSort(dto.getSort());
         menuEntity.setPermsType(dto.getPermsType());
-        menuEntity.setApiPerms(dto.getApiPerms());
+        menuEntity.setCode(dto.getCode());
         menuEntity.setContextMenuId(dto.getContextMenuId());
         menuEntity.setFrameFlag(dto.getFrameFlag());
         menuEntity.setFrameUrl(dto.getFrameUrl());
@@ -364,7 +364,7 @@ public class MenuServiceImpl
         list.add(Pair.of("父级", MenuVO::getParentId));
         list.add(Pair.of("排序", MenuVO::getSort));
         list.add(Pair.of("权限类型", MenuVO::getPermsType));
-        list.add(Pair.of("api权限", MenuVO::getApiPerms));
+        list.add(Pair.of("api权限", MenuVO::getCode));
         list.add(Pair.of("是否为上下文菜单", MenuVO::getContextMenuId));
         list.add(Pair.of("是否为frame", MenuVO::getFrameFlag));
         list.add(Pair.of("frame地址", MenuVO::getFrameUrl));
@@ -393,7 +393,7 @@ public class MenuServiceImpl
             List<String> nameList = new ArrayList<>();
             List<MenuEntity> all = this.all();
             MenuEntity permissionEntity = all.stream()
-                    .filter(menuEntity -> StrUtil.equals(permissionCode, menuEntity.getApiPerms())).findFirst().orElse(null);
+                    .filter(menuEntity -> StrUtil.equals(permissionCode, menuEntity.getCode())).findFirst().orElse(null);
             if (ObjUtil.isNotNull(permissionEntity)) {
                 this.searchMenuName(all, permissionEntity.getParentId(), nameList);
                 return CollUtil.reverse(nameList);
@@ -476,7 +476,7 @@ public class MenuServiceImpl
                         entity.setParentId(newEntity.getParentId());
                         entity.setSort(newEntity.getSort());
                         entity.setPermsType(newEntity.getPermsType());
-                        entity.setApiPerms(newEntity.getApiPerms());
+                        entity.setCode(newEntity.getCode());
                         entity.setContextMenuId(newEntity.getContextMenuId());
                         entity.setFrameFlag(newEntity.getFrameFlag());
                         entity.setFrameUrl(newEntity.getFrameUrl());
@@ -559,7 +559,7 @@ public class MenuServiceImpl
         if (CollUtil.isEmpty(list)) {
             return Collections.emptyList();
         }
-        return list.stream().map(MenuEntity::getApiPerms).collect(Collectors.toList());
+        return list.stream().map(MenuEntity::getCode).collect(Collectors.toList());
     }
 
     public List<MenuEntity> allList() {
@@ -576,7 +576,7 @@ public class MenuServiceImpl
 
         List<MenuEntity> grantedList = this.getMenuList(menuListMap);
         Map<Integer, MenuEntity> grantedMap = grantedList.stream()
-            .filter(i -> CharSequenceUtil.isNotBlank(i.getApiPerms()))
+            .filter(i -> CharSequenceUtil.isNotBlank(i.getCode()))
             .collect(Collectors.toMap(IdEntity::getId, Function.identity(), (o1, o2) -> o1));
         Map<Integer, List<MenuEntity>> childMap = this.getMenuListMap(menuListMap);
 
@@ -586,13 +586,13 @@ public class MenuServiceImpl
                 for (Integer menuId : entry.getValue()) {
                     MenuEntity menu = grantedMap.get(menuId);
                     if (ObjectUtil.isNotNull(menu)) {
-                        codeSet.add(menu.getApiPerms());
+                        codeSet.add(menu.getCode());
                     }
                 }
             }
             for (MenuEntity menu : childMap.getOrDefault(entry.getKey(), Collections.emptyList())) {
-                if (CharSequenceUtil.isNotBlank(menu.getApiPerms())) {
-                    codeSet.add(menu.getApiPerms());
+                if (CharSequenceUtil.isNotBlank(menu.getCode())) {
+                    codeSet.add(menu.getCode());
                 }
             }
             resultMap.put(entry.getKey(), new ArrayList<>(codeSet));
@@ -708,11 +708,11 @@ public class MenuServiceImpl
     private List<LabelValueVO<String, String>> getNameCodeList(List<MenuEntity> listAll) {
         List<LabelValueVO<String, String>> list = new ArrayList<>();
         Map<String, MenuEntity> collect = listAll.stream()
-            .filter(menuEntity -> CharSequenceUtil.isNotBlank(menuEntity.getApiPerms()))
-            .collect(Collectors.toMap(MenuEntity::getApiPerms, Function.identity(), (o1, o2) -> o1));
+            .filter(menuEntity -> CharSequenceUtil.isNotBlank(menuEntity.getCode()))
+            .collect(Collectors.toMap(MenuEntity::getCode, Function.identity(), (o1, o2) -> o1));
         for (Map.Entry<String, MenuEntity> entry : collect.entrySet()) {
             MenuEntity menuEntity = entry.getValue();
-            if (CharSequenceUtil.isNotBlank(menuEntity.getApiPerms())) {
+            if (CharSequenceUtil.isNotBlank(menuEntity.getCode())) {
                 List<String> rootName = this.getRootName(listAll, menuEntity.getParentId());
                 if (CollUtil.isNotEmpty(rootName)) {
                     StringBuilder builder = new StringBuilder();

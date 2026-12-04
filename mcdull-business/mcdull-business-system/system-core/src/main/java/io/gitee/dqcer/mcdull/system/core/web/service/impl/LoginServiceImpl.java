@@ -303,9 +303,9 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
         Set<Integer> keepIds = new HashSet<>();
         for (MenuVO menu : menuList) {
             String applicationCode = StrUtil.blankToDefault(menu.getApplicationCode(), "system");
-            String apiPerms = StrUtil.blankToDefault(menu.getApiPerms(), "");
+            String code = StrUtil.blankToDefault(menu.getCode(), "");
             boolean matched = applicationCode.equals(application.getAppCode())
-                    || StrUtil.startWith(apiPerms, prefix);
+                    || StrUtil.startWith(code, prefix);
             if (matched && ObjUtil.isNotNull(menu.getMenuId())) {
                 keepIds.add(menu.getMenuId());
                 Integer parentId = menu.getParentId();

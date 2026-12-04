@@ -32,7 +32,7 @@ public class MenuAudit implements Audit {
     private Integer permsType;
 
     @AuditDescription(label = "api权限", sort = 6)
-    private String apiPerms;
+    private String code;
 
     @AuditDescription(label = "是否为上下文菜单", sort = 7)
     private String contextMenuId;
