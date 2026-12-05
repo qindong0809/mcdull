@@ -18,6 +18,8 @@ public class UserConfigEntity extends BaseEntity<Integer> {
 
     private Integer userId;
 
+    private String language;
+
     private String dateFormat;
 
     private String timezone;

@@ -18,7 +18,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 
 public class MysqlUtil {
-    public static final String JDBC_FORMAT = "jdbc:mysql://{}:{}/{}?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai";
+    public static final String JDBC_FORMAT = "jdbc:mysql://{}:{}/{}?useUnicode=true&characterEncoding=utf-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
 
 
     public static void main(String[] args) throws SQLException, ClassNotFoundException {

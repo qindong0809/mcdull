@@ -1,9 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.flow.login;
 
 import cn.dev33.satoken.stp.StpUtil;
-import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.lang.Dict;
-import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
@@ -23,8 +21,6 @@ import io.gitee.dqcer.mcdull.system.core.web.service.ITenantAuthService;
 import io.gitee.dqcer.mcdull.system.core.web.service.IUserConfigService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
-
-import java.util.Locale;
 
 @Component(value = "Authority")
 @TreeNode(code = "Authority")
@@ -71,18 +67,12 @@ public class Authority implements ProcessHandler<LoginContext> {
                 ? tenantAuthService.allActiveTenantIds()
                 : tenantAuthService.authorizedTenantIds(entity.getId()));
         cache.setAdministratorFlag(entity.getAdministratorFlag());
-        cache.setLanguage(Locale.SIMPLIFIED_CHINESE.getLanguage());
         cache.setLoginName(entity.getLoginName());
-        UserConfigEntity userConfig = userConfigService.get(entity.getId());
-        if (ObjUtil.isNotNull(userConfig)) {
-            cache.setDateFormat(userConfig.getDateFormat());
-            cache.setZoneIdStr(userConfig.getTimezone());
-            cache.setAppendTimezoneStyle(userConfig.getAppendTimezoneStyle());
-        } else {
-            cache.setDateFormat(DatePattern.NORM_DATETIME_PATTERN);
-            cache.setZoneIdStr("Asia/Shanghai");
-            cache.setAppendTimezoneStyle(false);
-        }
+        UserConfigEntity userConfig = userConfigService.getWithDefault(entity.getId());
+        cache.setLanguage(userConfig.getLanguage());
+        cache.setDateFormat(userConfig.getDateFormat());
+        cache.setZoneIdStr(userConfig.getTimezone());
+        cache.setAppendTimezoneStyle(userConfig.getAppendTimezoneStyle());
         return cache;
     }
 

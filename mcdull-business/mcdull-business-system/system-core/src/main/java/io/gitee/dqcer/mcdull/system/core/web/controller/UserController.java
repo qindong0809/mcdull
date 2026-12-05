@@ -7,8 +7,11 @@ import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.framework.web.basic.BasicController;
 import io.gitee.dqcer.mcdull.system.api.model.dto.UserListDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.*;
+import io.gitee.dqcer.mcdull.system.core.model.entity.UserConfigEntity;
 import io.gitee.dqcer.mcdull.system.core.model.vo.UserAllVO;
+import io.gitee.dqcer.mcdull.system.core.model.vo.UserConfigVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.UserVO;
+import io.gitee.dqcer.mcdull.system.core.web.service.IUserConfigService;
 import io.gitee.dqcer.mcdull.system.core.web.service.IUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -34,6 +37,29 @@ public class UserController extends BasicController {
     @Resource
     private IUserService userService;
 
+    @Resource
+    private IUserConfigService userConfigService;
+
+    @Operation(summary = "查询当前用户个人设置")
+    @GetMapping("/user/config")
+    public Result<UserConfigVO> getUserConfig() {
+        return Result.success(toUserConfigVO(userConfigService.getWithDefault(UserContextHolder.userId())));
+    }
+
+    @Operation(summary = "保存当前用户个人设置")
+    @PostMapping("/user/config/update")
+    public Result<UserConfigVO> updateUserConfig(@Valid @RequestBody UserConfigDTO dto) {
+        return Result.success(toUserConfigVO(userConfigService.save(dto)));
+    }
+
+    private UserConfigVO toUserConfigVO(UserConfigEntity config) {
+        UserConfigVO vo = new UserConfigVO();
+        vo.setLanguage(config.getLanguage());
+        vo.setTimezone(config.getTimezone());
+        vo.setDateFormat(config.getDateFormat());
+        vo.setAppendTimezoneStyle(config.getAppendTimezoneStyle());
+        return vo;
+    }
 
     @Operation(summary = "分页列表")
 //    @Authorized("sys:user:view")
