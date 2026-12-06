@@ -167,7 +167,7 @@ public class DepartmentServiceImpl
             if (CollUtil.isNotEmpty(userList)) {
                 LogHelp.error(logger, "exist data. {}", () ->
                         userList.stream().map(UserEntity::getLoginName).collect(Collectors.toList()));
-                throw new BusinessException("dept.has.user");
+                throw new BusinessException("system.dept.has.user");
             }
         }
         super.removeById(id);

@@ -19,7 +19,7 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface EnumsStrValid {
 
-    String message() default "{valid.enum.not.exist}";
+    String message() default "{framework.validation.enum.not.exist}";
 
     boolean required() default true;
 

@@ -158,7 +158,7 @@ public class TenantServiceImpl extends BasicCurdServiceImpl<TenantMapper, Tenant
             query.ne(TenantEntity::getId, excludeId);
         }
         if (baseMapper.selectCount(query) > 0) {
-            throw new BusinessException("system.tenant.name.duplicated");
+            throw new BusinessException("system.tenant.framework.name.duplicated");
         }
     }
 

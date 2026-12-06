@@ -373,7 +373,7 @@ public class UserServiceImpl
         UserEntity entity = super.mustGet(id);
         boolean isOk = this.passwordCheck(entity, dto.getOldPassword());
         if (!isOk) {
-            throw new BusinessException("user.password.incorrect");
+            throw new BusinessException("system.user.password.incorrect");
         }
         String password = this.buildPassword(dto.getNewPassword());
         this.update(id, password);

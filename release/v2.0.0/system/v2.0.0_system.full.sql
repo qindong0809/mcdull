@@ -146,6 +146,17 @@ INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `pe
 (30003, '角色读权限', 3, 302, 1, 1, 'administrator:role:read', 302, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator'),
 (30004, '角色写权限', 3, 302, 2, 1, 'administrator:role:write', 302, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator');
 
+INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES
+(303, '国际化文案管理', 2, 300, 3, NULL, 'administrator:i18n:page', 303, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator'),
+(30005, '国际化读权限', 3, 303, 1, 1, 'administrator:i18n:read', 303, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator'),
+(30006, '国际化新增权限', 3, 303, 2, 1, 'administrator:i18n:add', 303, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator'),
+(30007, '国际化编辑权限', 3, 303, 3, 1, 'administrator:i18n:edit', 303, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator'),
+(30008, '国际化删除权限', 3, 303, 4, 1, 'administrator:i18n:delete', 303, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator'),
+(30009, '国际化发布权限', 3, 303, 5, 1, 'administrator:i18n:publish', 303, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator'),
+(30010, '国际化缓存刷新权限', 3, 303, 6, 1, 'administrator:i18n:refresh', 303, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator'),
+(30011, '国际化导入权限', 3, 303, 7, 1, 'administrator:i18n:import', 303, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator'),
+(30012, '国际化导出权限', 3, 303, 8, 1, 'administrator:i18n:export', 303, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'administrator');
+
 create table `sys_role_menu`  (
 `id` int not null auto_increment comment '主键id',
 `role_id` int not null comment '角色id',
@@ -950,6 +961,15 @@ INSERT INTO `administrator_user_menu` (`user_id`, `menu_id`, `created_time`, `up
 (@normal_admin_id, 300, sysdate(), sysdate(), 0),
 (@normal_admin_id, 301, sysdate(), sysdate(), 0),
 (@normal_admin_id, 302, sysdate(), sysdate(), 0),
+(@normal_admin_id, 303, sysdate(), sysdate(), 0),
+(@normal_admin_id, 30005, sysdate(), sysdate(), 0),
+(@normal_admin_id, 30006, sysdate(), sysdate(), 0),
+(@normal_admin_id, 30007, sysdate(), sysdate(), 0),
+(@normal_admin_id, 30008, sysdate(), sysdate(), 0),
+(@normal_admin_id, 30009, sysdate(), sysdate(), 0),
+(@normal_admin_id, 30010, sysdate(), sysdate(), 0),
+(@normal_admin_id, 30011, sysdate(), sysdate(), 0),
+(@normal_admin_id, 30012, sysdate(), sysdate(), 0),
 (@normal_admin_id, 500, sysdate(), sysdate(), 0),
 (@normal_admin_id, 510, sysdate(), sysdate(), 0);
 INSERT INTO `administrator_role` (`id`, `name`, `code`, `description`, `sort`, `menu_join`, `created_time`, `updated_time`, `del_flag`) VALUES (1, '超级管理员', 'super_admin', '系统内置角色', 0, null, sysdate(), sysdate(), 0);
@@ -1272,5 +1292,59 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 40
 INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 405, sysdate());
 INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 406, sysdate());
 INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 407, sysdate());
+INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 303, sysdate());
+INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 30005, sysdate());
+INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 30006, sysdate());
+INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 30007, sysdate());
+INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 30008, sysdate());
+INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 30009, sysdate());
+INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 30010, sysdate());
+INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 30011, sysdate());
+INSERT INTO `sys_role_menu` (`role_id`, `menu_id`, `created_time`) VALUES (1, 30012, sysdate());
+
+create table `administrator_i18n_language` (
+`id` int not null auto_increment comment '主键',
+`language_code` varchar(30) not null comment '语言代码, 与前端 locale 一致: en_US, zh_CN',
+`language_name` varchar(30) not null comment '显示的名称',
+`sort` int not null comment '排序',
+`description` varchar(200) default null comment '描述',
+`is_default` tinyint(0) not null default 0 comment '是否默认语言（true/是 false/否）',
+`created_by` int not null comment '创建人',
+`created_time` datetime not null comment '创建时间',
+`updated_by` int default null comment '更新人',
+`updated_time` datetime default null comment '更新时间',
+`inactive` tinyint(0) not null default 0 comment '状态（true/已失活 false/未失活）',
+`del_flag` tinyint(0) not null default 0 comment '删除标识（true/已删除 false/未删除）',
+primary key (`id`),
+unique key `uk_language_code` (`language_code`)
+)  comment='管理端 国际化支持的语种';
+
+create table `administrator_i18n_message` (
+`id` int not null auto_increment comment '主键',
+`scope` varchar(16) not null comment '范围: frontend/backend/framework',
+`application_code` varchar(32) not null comment '应用编码: system/administrator/workflow/framework',
+`key_code` varchar(128) not null comment '键代码',
+`message_json` json not null comment '消息json: {"en_US":"English Text","zh_CN":"中文文本"}',
+`publish` tinyint(0) not null default 0 comment '是否发布',
+`created_by` int not null comment '创建人',
+`created_time` datetime not null comment '创建时间',
+`updated_by` int default null comment '更新人',
+`updated_time` datetime default null comment '更新时间',
+`inactive` tinyint(0) not null default 0 comment '状态（true/已失活 false/未失活）',
+`del_flag` tinyint(0) not null default 0 comment '删除标识（true/已删除 false/未删除）',
+primary key (`id`),
+unique key `uk_scope_app_key` (`scope`, `application_code`, `key_code`)
+)  comment='管理端 国际化对应翻译文本';
+
+INSERT IGNORE INTO `administrator_i18n_language` (`id`, `language_code`, `language_name`, `sort`, `description`, `is_default`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES
+(1, 'zh_CN', '简体中文', 1, '默认语言', 1, 1, sysdate(), NULL, NULL, 0, 0),
+(2, 'en_US', 'English', 2, '英文', 0, 1, sysdate(), NULL, NULL, 0, 0);
+
+INSERT IGNORE INTO `administrator_i18n_message` (`id`, `scope`, `application_code`, `key_code`, `message_json`, `publish`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES
+(1, 'frontend', 'administrator', 'administrator.menu.i18n.page', '{"zh_CN":"国际化文案管理","en_US":"I18n Management"}', 1, 1, sysdate(), NULL, NULL, 0, 0),
+(2, 'frontend', 'administrator', 'administrator.i18n.manage.title', '{"zh_CN":"国际化文案管理","en_US":"I18n Management"}', 1, 1, sysdate(), NULL, NULL, 0, 0),
+(3, 'frontend', 'administrator', 'administrator.i18n.manage.message.tab', '{"zh_CN":"文案管理","en_US":"Messages"}', 1, 1, sysdate(), NULL, NULL, 0, 0),
+(4, 'frontend', 'administrator', 'administrator.i18n.manage.language.tab', '{"zh_CN":"语言管理","en_US":"Languages"}', 1, 1, sysdate(), NULL, NULL, 0, 0),
+(5, 'frontend', 'administrator', 'administrator.i18n.manage.untranslated', '{"zh_CN":"未翻译","en_US":"Untranslated"}', 1, 1, sysdate(), NULL, NULL, 0, 0);
 
 INSERT IGNORE INTO sys_sql_log(`system`, `scope`, `version`, `script_name`, `applied_time`) VALUES ('system', 'master', 'v2.0.0', 'v2.0.0_system.full', NOW());

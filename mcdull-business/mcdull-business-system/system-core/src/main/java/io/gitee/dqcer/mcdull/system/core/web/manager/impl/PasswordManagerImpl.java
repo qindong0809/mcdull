@@ -94,7 +94,7 @@ public class PasswordManagerImpl implements IPasswordManager {
     public String encodeFromWeb(String webPassword) {
         String raw = this.decrypt(webPassword);
         if (StrUtil.isEmpty(raw)) {
-            throw new BusinessException("user.password.incorrect");
+            throw new BusinessException("system.user.password.incorrect");
         }
         return this.encode(raw);
     }

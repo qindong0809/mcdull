@@ -18,21 +18,21 @@ public class I18nConstants {
     }
 
 
-    public static final String DATA_NEED_REFRESH = "data.need.refresh";
-    public static final String DATA_NOT_EXIST = "data.not.exist";
-    public static final String DATA_EXISTS = "data.exists";
-    public static final String DATA_ASSOCIATED_NEED_DISASSOCIATE = "data.associated.need.disassociate";
-    public static final String NAME_DUPLICATED = "name.duplicated";
+    public static final String DATA_NEED_REFRESH = "framework.data.need.refresh";
+    public static final String DATA_NOT_EXIST = "framework.data.not.exist";
+    public static final String DATA_EXISTS = "framework.data.exists";
+    public static final String DATA_ASSOCIATED_NEED_DISASSOCIATE = "framework.data.associated.need.disassociate";
+    public static final String NAME_DUPLICATED = "framework.name.duplicated";
 
-    public static final String PERMISSION_DENIED = "system.permission.denied";
+    public static final String PERMISSION_DENIED = "framework.permission.denied";
 
-    public static final String SYSTEM_ERROR = "system.error";
+    public static final String SYSTEM_ERROR = "framework.error";
 
-    public static final String SYSTEM_BUSY = "system.busy";
-    public static final String SYSTEM_REQUEST_TOO_FREQUENT = "system.request.too.frequent";
+    public static final String SYSTEM_BUSY = "framework.busy";
+    public static final String SYSTEM_REQUEST_TOO_FREQUENT = "framework.request.too.frequent";
 
-    public static final String DB_OPERATION_FAILED = "db.operation.failed";
-    public static final String MISSING_PARAMETER = "missing.parameter";
+    public static final String DB_OPERATION_FAILED = "framework.db.operation.failed";
+    public static final String MISSING_PARAMETER = "framework.missing.parameter";
 
 
 }

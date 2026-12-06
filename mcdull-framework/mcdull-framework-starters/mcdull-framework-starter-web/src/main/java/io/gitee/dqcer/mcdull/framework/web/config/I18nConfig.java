@@ -2,6 +2,7 @@ package io.gitee.dqcer.mcdull.framework.web.config;
 
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
 import io.gitee.dqcer.mcdull.framework.spi.DynamicLocaleMessageSource;
+import io.gitee.dqcer.mcdull.framework.spi.I18nMessageProvider;
 import io.gitee.dqcer.mcdull.framework.web.enums.EnumVO;
 import io.gitee.dqcer.mcdull.framework.web.i18n.CustomizeLocaleResolver;
 import io.gitee.dqcer.mcdull.framework.web.transform.SpringContextHolder;
@@ -73,6 +74,12 @@ public class I18nConfig implements SmartInitializingSingleton {
     }
 
     private void reloadI18nFile() {
-        // todo
+        try {
+            I18nMessageProvider provider = SpringContextHolder.getBean(I18nMessageProvider.class);
+            provider.refresh();
+            LogHelp.info(log, "i18n database messages loaded");
+        } catch (Exception e) {
+            LogHelp.info(log, "i18n database messages not available, use properties fallback");
+        }
     }
 }

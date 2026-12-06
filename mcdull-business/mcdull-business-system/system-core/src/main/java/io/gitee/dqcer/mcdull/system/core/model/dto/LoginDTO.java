@@ -25,12 +25,12 @@ import jakarta.validation.constraints.NotBlank;
 public class LoginDTO implements DTO {
 
     @Schema(description = "登录账号", example = "admin")
-    @NotBlank(message = "{login.username.not-blank}")
+    @NotBlank(message = "{system.login.username.not.blank}")
     @Length(max = 30, message = "登录账号最多30字符")
     private String loginName;
 
     @Schema(description = "密码", example = "prtRvwLK8GXkHuWSGL50LQ==")
-    @NotBlank(message = "{login.password.not-blank}")
+    @NotBlank(message = "{system.login.password.not.blank}")
     private String password;
 
     @Schema(description = "验证码")

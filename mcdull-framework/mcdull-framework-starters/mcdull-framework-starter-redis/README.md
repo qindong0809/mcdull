@@ -124,8 +124,8 @@ public void doSomethingWithLock() {
 
 | 属性 | 默认值 | 说明 |
 |---|---|---|
-| `throwOnFailure` | `true` | 竞争锁失败时抛 `BusinessException`（`system.busy`），不再静默返回 `null` |
-| `messageCode` | 空 | 自定义失败 i18n code，为空时用 `system.busy` |
+| `throwOnFailure` | `true` | 竞争锁失败时抛 `BusinessException`（`framework.busy`），不再静默返回 `null` |
+| `messageCode` | 空 | 自定义失败 i18n code，为空时用 `framework.busy` |
 
 ```java
 // 幂等补偿场景可显式降级：竞争失败时返回 null

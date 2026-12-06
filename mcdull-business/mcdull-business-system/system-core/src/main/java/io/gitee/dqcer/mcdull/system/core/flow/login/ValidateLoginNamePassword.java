@@ -50,7 +50,7 @@ public class ValidateLoginNamePassword implements ProcessHandler<LoginContext> {
             boolean isOk = userService.passwordCheck(userEntity, passwordDTO);
             if (isOk) {
                 if (Boolean.TRUE.equals(userEntity.getInactive())) {
-                    throw new BusinessException("user.account.not.active");
+                    throw new BusinessException("system.user.account.not.active");
                 }
                 try {
                     userService.upgradePassword(userEntity, passwordDTO);
@@ -68,7 +68,7 @@ public class ValidateLoginNamePassword implements ProcessHandler<LoginContext> {
         Integer failedLoginMaximumTime = policyVO.getFailedLoginMaximumTime();
         loginLockedService.updateFailCount(username, failedLoginMaximumTime, failCount);
         this.checkOkCount(okCount, username);
-        throw new BusinessException("incorrect.username.or.password", new Object[]{okCount, failedLoginMaximumTime});
+        throw new BusinessException("system.incorrect.username.or.password", new Object[]{okCount, failedLoginMaximumTime});
     }
 
     private void checkOkCount(int okCount, String username) {
@@ -77,7 +77,7 @@ public class ValidateLoginNamePassword implements ProcessHandler<LoginContext> {
             Date loginLockEndTime = loginLocked.getLoginLockEndTime();
             if (DateUtil.compare(loginLockEndTime, new Date()) > 0) {
                 long between = DateUtil.between(new Date(), loginLockEndTime, DateUnit.MINUTE);
-                throw new BusinessException("user.account.locked", new Object[]{between});
+                throw new BusinessException("system.user.account.locked", new Object[]{between});
             }
         }
     }

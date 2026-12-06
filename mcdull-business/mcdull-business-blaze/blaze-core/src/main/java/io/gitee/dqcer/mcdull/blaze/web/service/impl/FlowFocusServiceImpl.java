@@ -39,7 +39,7 @@ public class FlowFocusServiceImpl implements IFlowFocusService {
                 .eq(AppUserEntity::getLoginPwd, Md5Util.getMd5(password));
         List<AppUserEntity> userList = appUserMapper.selectList(query);
         if (CollUtil.isEmpty(userList)) {
-            throw new BusinessException("system.authentication.failure");
+            throw new BusinessException("framework.authentication.failure");
         }
         return userList.get(0);
     }

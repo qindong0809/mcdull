@@ -224,7 +224,7 @@ public class FolderServiceImpl
 //            if (CollUtil.isNotEmpty(userList)) {
 //                LogHelp.error(log, "exist data. {}", () ->
 //                        userList.stream().map(UserEntity::getLoginName).collect(Collectors.toList()));
-//                throw new BusinessException("dept.has.user");
+//                throw new BusinessException("system.dept.has.user");
 //            }
         }
         super.removeById(id);

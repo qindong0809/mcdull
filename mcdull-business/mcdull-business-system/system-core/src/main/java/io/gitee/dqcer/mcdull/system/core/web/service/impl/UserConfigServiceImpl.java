@@ -72,16 +72,16 @@ public class UserConfigServiceImpl
     public UserConfigEntity save(UserConfigDTO dto) {
         Integer userId = UserContextHolder.userId();
         if (userId == null || userId <= 0) {
-            throw new BusinessException("user.config.not.login");
+            throw new BusinessException("system.user.config.not.login");
         }
         if (!SUPPORTED_LANGUAGES.contains(dto.getLanguage())) {
-            throw new BusinessException("user.config.language.invalid");
+            throw new BusinessException("system.user.config.language.invalid");
         }
         if (!isValidTimezone(dto.getTimezone())) {
-            throw new BusinessException("user.config.timezone.invalid");
+            throw new BusinessException("system.user.config.timezone.invalid");
         }
         if (!SUPPORTED_DATE_FORMATS.contains(dto.getDateFormat())) {
-            throw new BusinessException("user.config.dateFormat.invalid");
+            throw new BusinessException("system.user.config.date.format.invalid");
         }
 
         UserConfigEntity config = this.get(userId);

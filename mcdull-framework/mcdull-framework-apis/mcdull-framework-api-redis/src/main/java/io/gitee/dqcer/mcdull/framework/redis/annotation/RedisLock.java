@@ -36,7 +36,7 @@ public @interface RedisLock {
     boolean throwOnFailure() default true;
 
     /**
-     * 获取锁失败时使用的 i18n messageCode，为空时默认使用 system.busy。
+     * 获取锁失败时使用的 i18n messageCode，为空时默认使用 framework.busy。
      *
      * @return String
      */

@@ -34,4 +34,14 @@ public final class CacheConstants {
      */
     public static final String DICT_LIST = "mcdull:uac:dict_key:{}:dict_value";
     public static final Long DICT_EXPIRE = 60 * 60 * 24L;
+
+    /**
+     * 国际化文案 bundle 缓存 key 前缀：{scope}:{languageCode}
+     */
+    public static final String I18N_BUNDLE_PREFIX = "mcdull:i18n:bundle:";
+
+    /**
+     * 国际化文案 bundle 缓存过期时间（秒）
+     */
+    public static final Long I18N_BUNDLE_EXPIRE = 60 * 60 * 24L;
 }

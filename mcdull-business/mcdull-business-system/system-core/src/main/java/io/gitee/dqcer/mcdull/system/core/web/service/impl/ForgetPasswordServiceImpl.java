@@ -43,7 +43,7 @@ public class ForgetPasswordServiceImpl
         String userIdentity = dto.getUserIdentity();
         UserEntity user = userService.get(userIdentity);
         if (ObjectUtil.isNull(user)) {
-            throw new BusinessException("user.not.found", new Object[]{userIdentity});
+            throw new BusinessException("system.user.not.found", new Object[]{userIdentity});
         }
         String timeoutStr = commonManager.getConfig("forget-password-timeout");
         String domainName = commonManager.getConfig("domain-name");

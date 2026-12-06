@@ -97,6 +97,7 @@ public class AuthSessionFilter extends OncePerRequestFilter {
         GlobalConstant.ADMINISTRATOR_PATH + "/system/**",
         GlobalConstant.ADMINISTRATOR_PATH + "/tenant/**",
         GlobalConstant.ADMINISTRATOR_PATH + "/datasource/**",
+        GlobalConstant.ADMINISTRATOR_PATH + "/i18n/**",
     };
 
     private final GatewayProperties gatewayProperties;

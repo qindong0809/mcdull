@@ -45,7 +45,7 @@ public class BusinessException extends RuntimeException {
 
 	public BusinessException() {
 		super();
-		this.messageCode = "system.error";
+		this.messageCode = "framework.error";
 	}
 
 	public BusinessException(ICode codeEnum) {

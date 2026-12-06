@@ -16,39 +16,39 @@ public enum CodeEnum implements ICode {
 	/**
 	 * 服务异常
 	 */
-	INTERNAL_SERVER_ERROR(500, "system.internal.server.error"),
+	INTERNAL_SERVER_ERROR(500, "framework.internal.server.error"),
 
     /**
      * 服务不可用
      */
     SERVICE_UNAVAILABLE(503, "服务不可用: {0}"),
 
-    NOT_FOUND(404, "system.not.found"),
+    NOT_FOUND(404, "framework.not.found"),
 
 	/**
 	 * 权限不足，此接口需要具备相应的权限才能访问
 	 */
-	POWER_CHECK_MODULE(403, "system.permission.denied"),
+	POWER_CHECK_MODULE(403, "framework.permission.denied"),
 
 	/**
 	 * 无权限
 	 */
-	UN_AUTHORIZATION(401, "system.authentication.failure"),
+	UN_AUTHORIZATION(401, "framework.authentication.failure"),
 
 	/**
 	 * 认证过期
 	 */
-	TIMEOUT_LOGIN(403, "system.authentication.expired"),
+	TIMEOUT_LOGIN(403, "framework.authentication.expired"),
 
 	/**
 	 * 参数异常
 	 */
-	ERROR_PARAMETERS(999450, "system.validation.failed"),
+	ERROR_PARAMETERS(999450, "framework.validation.failed"),
 
     /**
      * 只读操作
      */
-    READ_ONLY(999451, "system.read.only"),
+    READ_ONLY(999451, "framework.read.only"),
 
 
     ;

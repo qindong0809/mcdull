@@ -111,11 +111,11 @@ public class CodeGeneratorServiceImpl
             Optional<TableColumnVO> any = tableColumns.stream()
                     .filter(e -> e.getColumnName().equals(CodeGeneratorConstant.DELETED_FLAG)).findAny();
             if (!any.isPresent()) {
-                throw new BusinessException("table.must.have.delFlag.field");
+                throw new BusinessException("system.table.must.have.del.flag.field");
             }
         }
         if(tableColumns.stream().noneMatch(e -> CodeGeneratorConstant.PRIMARY_KEY.equalsIgnoreCase(e.getColumnKey()))){
-            throw new BusinessException("table.must.have.primary.key");
+            throw new BusinessException("system.table.must.have.primary.key");
         }
     }
 
