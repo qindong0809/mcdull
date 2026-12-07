@@ -15,6 +15,4 @@ import java.util.Map;
 public interface WorkflowFacadeMapper {
 
     int insertEvent(@Param("row") Map<String, Object> row);
-
-    int insertHistory(@Param("row") Map<String, Object> row);
 }

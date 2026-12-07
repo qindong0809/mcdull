@@ -11,16 +11,4 @@
              'PENDING', 0, now(), now(), now(), '0')
     </insert>
 
-    <insert id="insertHistory">
-        INSERT INTO flow_his_task
-            (id, definition_id, instance_id, task_id, node_code, node_name, target_node_code,
-             approver, cooperate_type, skip_type, flow_status, message, variable, ext,
-             create_time, update_time, del_flag)
-        VALUES
-            (#{row.id}, #{row.definitionId}, #{row.instanceId}, #{row.taskId}, #{row.nodeCode},
-             #{row.nodeName}, #{row.targetNodeCode}, #{row.approver},
-             #{row.cooperateType}, #{row.skipType}, #{row.flowStatus}, #{row.message}, #{row.variable}, #{row.ext},
-             now(), now(), '0')
-    </insert>
-
 </mapper>

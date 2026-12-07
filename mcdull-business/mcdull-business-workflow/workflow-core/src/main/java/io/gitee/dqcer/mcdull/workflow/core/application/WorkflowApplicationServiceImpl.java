@@ -61,9 +61,11 @@ import io.gitee.dqcer.mcdull.workflow.api.model.vo.TodoCountVO;
 import io.gitee.dqcer.mcdull.workflow.web.mapper.WorkflowFacadeMapper;
 import jakarta.annotation.Resource;
 import org.dromara.warm.flow.core.service.DefService;
+import org.dromara.warm.flow.core.service.HisTaskService;
 import org.dromara.warm.flow.core.service.InsService;
 import org.dromara.warm.flow.core.service.TaskService;
 import org.dromara.warm.flow.core.service.UserService;
+import org.dromara.warm.flow.orm.entity.FlowHisTask;
 import org.dromara.warm.flow.orm.mapper.FlowDefinitionMapper;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -106,6 +108,8 @@ public class WorkflowApplicationServiceImpl implements WorkflowApplicationServic
     private TaskService taskService;
     @Resource
     private UserService userService;
+    @Resource
+    private HisTaskService hisTaskService;
 
 
     @Override
@@ -610,25 +614,25 @@ public class WorkflowApplicationServiceImpl implements WorkflowApplicationServic
         }
 
         Long historyId = IdUtil.getSnowflakeNextId();
-        Map<String, Object> history = new HashMap<>();
-        history.put("id", historyId);
-        history.put("definitionId", definitionId);
-        history.put("instanceId", instanceId);
-        history.put("taskId", taskId);
-        history.put("nodeCode", task.getNodeCode());
-        history.put("nodeName", task.getNodeName());
-        history.put("targetNodeCode", plan.nextCode);
-        history.put("approver", operator);
+        FlowHisTask history = new FlowHisTask();
+        history.setId(historyId);
+        history.setDefinitionId(definitionId);
+        history.setInstanceId(instanceId);
+        history.setTaskId(taskId);
+        history.setNodeCode(task.getNodeCode());
+        history.setNodeName(task.getNodeName());
+        history.setTargetNodeCode(plan.nextCode);
+        history.setApprover(operator);
         Map<String, Object> historyAttributes = dto.getAttributes() == null
                 ? new HashMap<>() : new HashMap<>(dto.getAttributes());
         historyAttributes.putIfAbsent("approverName", operatorName);
-        history.put("ext", json(historyAttributes));
-        history.put("cooperateType", plan.cooperateType);
-        history.put("skipType", plan.skipType);
-        history.put("flowStatus", plan.flowStatus);
-        history.put("message", dto.getComment());
-        history.put("variable", json(dto.getVariables()));
-        workflowFacadeMapper.insertHistory(history);
+        history.setExt(json(historyAttributes));
+        history.setCooperateType(plan.cooperateType);
+        history.setSkipType(plan.skipType);
+        history.setFlowStatus(plan.flowStatus);
+        history.setMessage(dto.getComment());
+        history.setVariable(json(dto.getVariables()));
+        hisTaskService.save(history);
 
         if (plan.insertUsers) {
             List<String> targets = dto.getTargetAssigneeIds() == null || dto.getTargetAssigneeIds().isEmpty()
