@@ -36,8 +36,10 @@ import java.util.List;
  * 审批场景契约。
  *
  * <p>规则：只暴露审批语义；不暴露 nodeCode/skipType/handlerPath 等引擎概念；
- * 幂等由业务服务控制，workflow 不保存幂等状态；租户由框架拦截器统一附加，业务调用方无感；
- * 批量读单批不超过 500，批量写单批不超过 100。</p>
+ * Feign 调用的 requestId 由框架自动生成并通过 HTTP 请求头透传，provider 适配层读取，传输层重试天然复用同一个键；
+ * 业务层重试须在 HTTP 请求头携带同一个 x-request-id，工作流在 24 小时内保存幂等记录并返回首次结果；
+ * 当前仅 startApproval 启用幂等，其余写端点仍由调用方自行保证；
+ * 租户由框架拦截器统一附加，业务调用方无感；批量读单批不超过 500，批量写单批不超过 100。</p>
  *
  * @author dqcer
  * @since 2026-11-27
@@ -75,7 +77,10 @@ public interface WorkflowApprovalApiDef {
     /**
      * 场景：业务单据提交审批。
      * 规则：flowCode/businessId/operatorId 必填；businessId 在同一租户同一 flowCode 下只能对应一个运行中实例；
-     * 幂等由调用方保证；业务属性放在 attributes，工作流不解释其含义；
+     * 幂等键由 Feign 框架自动生成并通过 HTTP 请求头透传，provider 适配层读取；业务层重试须在请求头携带同一个 x-request-id：
+     * 24 小时内相同键与相同请求体（忽略 traceId）只发起一次流程，重试返回首次成功结果；
+     * 同键不同请求体返回 999631，前一次仍在处理中返回 999633；
+     * 业务属性放在 attributes，工作流不解释其含义；
      * 成功返回 instanceId/status/currentNode；失败返回 999634 等业务错误码。
      */
     @PostMapping(WorkflowConstant.BASE_PATH + "/approvals/start")

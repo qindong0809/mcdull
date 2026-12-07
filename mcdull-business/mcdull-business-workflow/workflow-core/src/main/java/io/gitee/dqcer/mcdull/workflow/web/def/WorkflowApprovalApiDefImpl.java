@@ -1,5 +1,8 @@
 package io.gitee.dqcer.mcdull.workflow.web.def;
 
+import cn.hutool.core.util.StrUtil;
+import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
+import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.InnerResult;
 import io.gitee.dqcer.mcdull.workflow.api.enums.TaskActionEnum;
 import io.gitee.dqcer.mcdull.workflow.api.model.common.BatchQueryResult;
@@ -31,9 +34,12 @@ import io.gitee.dqcer.mcdull.workflow.api.model.vo.TaskVO;
 import io.gitee.dqcer.mcdull.workflow.api.service.WorkflowApprovalApi;
 import io.gitee.dqcer.mcdull.workflow.core.application.WorkflowApplicationService;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.BeanUtils;
 import org.springframework.context.annotation.Primary;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.util.List;
 
@@ -72,7 +78,7 @@ public class WorkflowApprovalApiDefImpl implements WorkflowApprovalApi {
     public InnerResult<StartProcessResult> startApproval(StartApprovalDTO dto) {
         StartProcessDTO target = new StartProcessDTO();
         BeanUtils.copyProperties(dto, target);
-        return InnerResult.success(workflowApplicationService.startProcess(target));
+        return InnerResult.success(workflowApplicationService.startProcess(target, this.feignRequestId()));
     }
 
     @Override
@@ -121,5 +127,17 @@ public class WorkflowApprovalApiDefImpl implements WorkflowApprovalApi {
         BeanUtils.copyProperties(dto, target);
         target.setAction(action);
         return InnerResult.success(workflowApplicationService.handleTask(target));
+    }
+
+    private String feignRequestId() {
+        ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        if (attributes != null) {
+            HttpServletRequest servletRequest = attributes.getRequest();
+            String feignRequestId = servletRequest.getHeader(HttpHeaderConstants.FEIGN_REQUEST_ID_HEADER);
+            if (feignRequestId != null) {
+                return feignRequestId;
+            }
+        }
+        throw new BusinessException("get header param [x-request-id] failed");
     }
 }

@@ -99,6 +99,9 @@ public class WorkflowApplicationServiceImpl implements WorkflowApplicationServic
     private WorkflowFacadeMapper workflowFacadeMapper;
 
     @Resource
+    private WorkflowIdempotencyExecutor idempotencyExecutor;
+
+    @Resource
     private ObjectMapper objectMapper;
     @Resource
     private DefService defService;
@@ -184,10 +187,9 @@ public class WorkflowApplicationServiceImpl implements WorkflowApplicationServic
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public StartProcessResult startProcess(StartProcessDTO dto) {
-        return doStart(dto);
+    public StartProcessResult startProcess(StartProcessDTO dto, String requestId) {
+        return idempotencyExecutor.execute(this::doStart, dto, requestId, StartProcessResult.class);
     }
-
 
     @Override
     public BatchQueryResult<ProcessBusinessKey, InstanceStatusVO> batchGetInstanceStatuses(BusinessKeyBatchQueryDTO dto) {

@@ -190,5 +190,22 @@ CREATE TABLE `flow_event_outbox`
   KEY `idx_flow_event_outbox_status` (`status`, `next_retry_time`, `id`) USING BTREE
 )  COMMENT ='工作流事件发件箱';
 
+CREATE TABLE `workflow_idempotency`
+(
+  `id`            bigint       NOT NULL COMMENT '主键id',
+  `tenant_id`     varchar(40)  NOT NULL COMMENT '租户id',
+  `biz_type`      varchar(32)  NOT NULL COMMENT '守卫类型：REQUEST 幂等请求',
+  `biz_key`       varchar(200) NOT NULL COMMENT '守卫键：requestId',
+  `request_hash`  varchar(64)  DEFAULT NULL COMMENT '去除requestId后的请求体摘要',
+  `status`        varchar(20)  NOT NULL DEFAULT 'PROCESSING' COMMENT 'PROCESSING/SUCCESS',
+  `response_json` text         COMMENT '成功响应缓存，仅REQUEST使用',
+  `expire_at`     datetime     DEFAULT NULL COMMENT '过期时间，由定时任务清理',
+  `create_time`   datetime     DEFAULT NULL,
+  `update_time`   datetime     DEFAULT NULL,
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE KEY `uk_workflow_idempotency` (`tenant_id`, `biz_type`, `biz_key`) USING BTREE,
+  KEY `idx_workflow_idempotency_expire` (`expire_at`) USING BTREE
+)  COMMENT ='工作流幂等与去重守卫表';
+
 INSERT IGNORE INTO sys_sql_log(system, scope, version, script_name, applied_time)
        VALUES ('workflow', 'master', 'v2.0.0', 'v2.0.0_workflow.full', NOW());

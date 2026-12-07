@@ -49,7 +49,10 @@ public interface WorkflowApplicationService {
 
     List<DiagramVO> batchGetDiagrams(DiagramQueryDTO dto);
 
-    StartProcessResult startProcess(StartProcessDTO dto);
+    /**
+     * @param requestId 幂等键，由入口适配层从请求头提取；无幂等诉求时传 null
+     */
+    StartProcessResult startProcess(StartProcessDTO dto, String requestId);
 
     BatchQueryResult<ProcessBusinessKey, InstanceStatusVO> batchGetInstanceStatuses(BusinessKeyBatchQueryDTO dto);
 
