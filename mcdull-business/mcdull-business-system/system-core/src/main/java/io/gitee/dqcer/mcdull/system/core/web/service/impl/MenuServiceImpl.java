@@ -310,6 +310,27 @@ public class MenuServiceImpl
     }
 
     @Override
+    public List<MenuVO> getListByRole(Integer roleId, boolean administratorFlag) {
+        if (administratorFlag) {
+            return this.getList(null, true);
+        }
+        if (roleId == null) {
+            return Collections.emptyList();
+        }
+        Set<MenuVO> list = new HashSet<>();
+        Map<Integer, List<MenuEntity>> menuListMap = this.getMenuListMap(ListUtil.of(roleId));
+        if (MapUtil.isNotEmpty(menuListMap)) {
+            List<MenuEntity> menuList = menuListMap.get(roleId);
+            if (CollUtil.isNotEmpty(menuList)) {
+                for (MenuEntity menuEntity : menuList) {
+                    list.add(MenuConvert.toVO(menuEntity));
+                }
+            }
+        }
+        return new ArrayList<>(list);
+    }
+
+    @Override
     public RoleMenuTreeVO getTreeRoleId(Integer roleId) {
         RoleVO vo = roleService.get(roleId);
         if (ObjUtil.isNotNull(vo)) {

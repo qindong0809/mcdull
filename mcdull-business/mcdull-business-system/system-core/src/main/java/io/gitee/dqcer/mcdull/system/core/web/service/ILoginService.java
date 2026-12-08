@@ -17,7 +17,13 @@ public interface ILoginService {
 
     void saveLoginLog(String loginName, LoginLogResultTypeEnum resultTypeEnum, String remark);
 
-    LogonVO buildLogonVo(UserEntity userEntity);
+    /**
+     * 构建登录信息
+     *
+     * @param userEntity 用户
+     * @param roleId     当前生效角色 id（多角色切换场景由请求头指定）
+     */
+    LogonVO buildLogonVo(UserEntity userEntity, Integer roleId);
 
     /**
      * 注销

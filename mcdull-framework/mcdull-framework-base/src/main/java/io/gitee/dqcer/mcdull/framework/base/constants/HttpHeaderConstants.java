@@ -34,6 +34,11 @@ public class HttpHeaderConstants {
     public static final String TENANT_ID_HEADER = "tid";
 
     /**
+     * 当前角色 id 头（多角色用户切换角色后由前端逐请求携带）
+     */
+    public static final String ROLE_ID_HEADER = "rid";
+
+    /**
      * 用户 id 头
      */
     public static final String UID_HEADER = "uid";

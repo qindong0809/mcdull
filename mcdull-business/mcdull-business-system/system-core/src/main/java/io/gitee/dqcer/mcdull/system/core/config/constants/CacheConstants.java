@@ -20,9 +20,9 @@ public final class CacheConstants {
     public static final String CACHE_KEY_PREFIX_SEPARATOR = "::";
 
     /**
-     * 当前用户信息（含菜单）缓存 key。key 名中的 role:list 为历史遗留命名。
+     * 当前用户信息（含菜单）缓存 key。按应用、租户、当前生效角色隔离，避免切换角色后命中旧菜单。
      */
-    public static final String CURRENT_USER_MENU_CACHE_KEY = "current:user:{}:app:{}:tenant:{}:v2:role:list";
+    public static final String CURRENT_USER_MENU_CACHE_KEY = "current:user:{}:app:{}:tenant:{}:selected-role:{}:v2:role:list";
 
     /**
      * 当前用户信息（含菜单）缓存 key 前缀，用于按用户批量清理所有 app/tenant 组合。

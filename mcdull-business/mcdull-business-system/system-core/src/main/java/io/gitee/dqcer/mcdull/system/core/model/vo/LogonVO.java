@@ -7,6 +7,7 @@ import io.gitee.dqcer.mcdull.framework.base.support.VO;
 import io.gitee.dqcer.mcdull.framework.json.deserialize.DynamicDateDeserialize;
 import io.gitee.dqcer.mcdull.framework.json.serialize.DynamicDateFormat;
 import io.gitee.dqcer.mcdull.framework.json.serialize.DynamicDateSerialize;
+import io.gitee.dqcer.mcdull.system.api.model.vo.RoleVO;
 import io.gitee.dqcer.mcdull.system.core.model.bo.UserSessionBO;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
@@ -32,6 +33,12 @@ public class LogonVO extends UserSessionBO implements VO {
 
     @Schema(description = "当前应用编码")
     private String currentAppCode;
+
+    @Schema(description = "当前用户可切换的角色列表")
+    private List<RoleVO> roleList;
+
+    @Schema(description = "当前生效角色 id")
+    private Integer currentRoleId;
 
     @Schema(description = "菜单列表")
     private List<MenuVO> menuList;

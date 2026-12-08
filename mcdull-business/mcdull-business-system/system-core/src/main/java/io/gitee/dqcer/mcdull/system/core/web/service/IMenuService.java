@@ -86,6 +86,15 @@ public interface IMenuService extends IRepository<MenuEntity> {
     List<MenuVO> getList(Integer userId, boolean administratorFlag);
 
     /**
+     * 按单个角色获取菜单（切换角色后使用）
+     *
+     * @param roleId            roleId
+     * @param administratorFlag administratorFlag
+     * @return {@link List }<{@link MenuVO }>
+     */
+    List<MenuVO> getListByRole(Integer roleId, boolean administratorFlag);
+
+    /**
      * get tree role id
      *
      * @param roleId roleId

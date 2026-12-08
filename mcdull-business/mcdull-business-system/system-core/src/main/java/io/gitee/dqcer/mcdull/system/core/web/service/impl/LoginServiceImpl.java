@@ -15,14 +15,17 @@ import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.redis.cache.ICache;
 import io.gitee.dqcer.mcdull.system.core.config.constants.CacheConstants;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.CodeEnum;
 import io.gitee.dqcer.mcdull.framework.mysql.basic.GenericLogic;
 import io.gitee.dqcer.mcdull.framework.web.util.IpUtil;
 import io.gitee.dqcer.mcdull.framework.web.util.ServletUtil;
 import io.gitee.dqcer.mcdull.system.api.model.enums.GenderEnum;
+import io.gitee.dqcer.mcdull.system.api.model.vo.RoleVO;
 import io.gitee.dqcer.mcdull.system.core.model.entity.DepartmentEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.LoginLogEntity;
+import io.gitee.dqcer.mcdull.system.core.model.entity.RoleEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.UserEntity;
 import io.gitee.dqcer.mcdull.system.core.model.enums.ApplicationEnum;
 import io.gitee.dqcer.mcdull.system.core.model.enums.LoginLogResultTypeEnum;
@@ -63,6 +66,8 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
     @Resource
     private IDepartmentService departmentService;
     @Resource
+    private IRoleService roleService;
+    @Resource
     private ICommonManager commonManager;
     @Resource
     private ITenantAuthService tenantAuthService;
@@ -95,7 +100,7 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
     }
 
     @Override
-    public LogonVO buildLogonVo(UserEntity userEntity) {
+    public LogonVO buildLogonVo(UserEntity userEntity, Integer roleId) {
         LogonVO vo = new LogonVO();
         vo.setToken(StpUtil.getTokenValue());
         vo.setEmployeeId(userEntity.getId());
@@ -103,6 +108,8 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
         vo.setActualName(userEntity.getActualName());
         vo.setDepartmentId(userEntity.getDepartmentId());
         vo.setAdministratorFlag(userEntity.getAdministratorFlag());
+        vo.setRoleList(this.buildRoleList(userEntity.getId()));
+        vo.setCurrentRoleId(roleId);
         vo.setGender(userEntity.getGender());
         vo.setGenderName(GenderEnum.textOf(userEntity.getGender()));
         vo.setPhone(userEntity.getPhone());
@@ -115,7 +122,7 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
                 vo.setDepartmentName(department.getName());
             }
         }
-        List<MenuVO> list = menuService.getList(userEntity.getId(), userEntity.getAdministratorFlag());
+        List<MenuVO> list = menuService.getListByRole(roleId, userEntity.getAdministratorFlag());
         // 排序
         list.sort((o1, o2) -> NumberUtil.compare(Convert.toInt(o1.getSort(),0), Convert.toInt(o2.getSort(), 0)));
         list.sort(Comparator.comparing(MenuVO::getMenuId));
@@ -123,7 +130,7 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
         if (Boolean.TRUE.equals(userEntity.getAdministratorFlag())) {
             vo.setPermissionList(ListUtil.of(GlobalConstant.ALL_CODE));
         } else {
-            vo.setPermissionList(this.getPermissionList(userEntity.getId()));
+            vo.setPermissionList(this.getPermissionList(userEntity.getId(), roleId));
         }
         vo.setTenantList(this.buildTenantList(userEntity));
         LoginLogEntity lastLoginLog = loginLogService.getLastLoginLog(userEntity.getLoginName());
@@ -150,6 +157,10 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
 
     @Override
     public List<String> getPermissionList(Integer userId) {
+        return this.getPermissionList(userId, null);
+    }
+
+    private List<String> getPermissionList(Integer userId, Integer roleId) {
         Set<String> permissionCodeSet = new HashSet<>();
         Map<Integer, UserEntity> entityMap = userService.getEntityMap(ListUtil.of(userId));
         if (MapUtil.isNotEmpty(entityMap)) {
@@ -160,7 +171,12 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
                     List<UserPowerVO> userPowerVOList = userService.getResourceModuleList(userId);
                     if (CollUtil.isNotEmpty(userPowerVOList)) {
                         for (UserPowerVO vo : userPowerVOList) {
-                            permissionCodeSet.addAll(vo.getModules());
+                            if (roleId != null && !roleId.equals(vo.getRoleId())) {
+                                continue;
+                            }
+                            if (CollUtil.isNotEmpty(vo.getModules())) {
+                                permissionCodeSet.addAll(vo.getModules());
+                            }
                         }
                     }
                 }
@@ -197,13 +213,70 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
         }
     }
 
+    private List<RoleVO> buildRoleList(Integer userId) {
+        Map<Integer, List<RoleEntity>> roleMap = roleService.getRoleMap(ListUtil.of(userId));
+        List<RoleEntity> roleList = MapUtil.isNotEmpty(roleMap) ? roleMap.get(userId) : null;
+        if (CollUtil.isEmpty(roleList)) {
+            return Collections.emptyList();
+        }
+        return roleList.stream().map(entity -> {
+            RoleVO vo = new RoleVO();
+            vo.setRoleId(entity.getId());
+            vo.setRoleName(entity.getRoleName());
+            vo.setRoleCode(entity.getRoleCode());
+            vo.setRemark(entity.getRemark());
+            return vo;
+        }).sorted(Comparator.comparing(RoleVO::getRoleId, Comparator.nullsLast(Comparator.naturalOrder())))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 解析当前生效角色：优先请求头 rid，其次会话角色，最后取最小角色 id。
+     * 非法或越权的 rid 一律回退，避免残留角色导致登录信息获取失败。
+     */
+    private Integer resolveCurrentRoleId(Integer userId, String headerRoleId) {
+        Map<Integer, List<RoleEntity>> roleMap = roleService.getRoleMap(ListUtil.of(userId));
+        List<RoleEntity> roleList = MapUtil.isNotEmpty(roleMap) ? roleMap.get(userId) : null;
+        if (CollUtil.isEmpty(roleList)) {
+            return null;
+        }
+        Set<Integer> roleIdSet = roleList.stream().map(RoleEntity::getId)
+                .filter(ObjUtil::isNotNull).collect(Collectors.toSet());
+        if (roleIdSet.isEmpty()) {
+            return null;
+        }
+        Integer headerRoleIdValue = Convert.toInt(headerRoleId, null);
+        if (headerRoleIdValue != null && roleIdSet.contains(headerRoleIdValue)) {
+            IMutableUserSession session = UserContextHolder.writable();
+            if (session != null) {
+                session.setRoleId(headerRoleIdValue);
+            }
+            return headerRoleIdValue;
+        }
+        IMutableUserSession session = UserContextHolder.writable();
+        Integer sessionRoleId = session == null ? null : session.getRoleId();
+        if (sessionRoleId != null && roleIdSet.contains(sessionRoleId)) {
+            return sessionRoleId;
+        }
+        return Collections.min(roleIdSet);
+    }
+
     @Override
     public LogonVO getCurrentUserInfo(String code) {
         Integer userId = UserContextHolder.userId();
         String appCode = StrUtil.blankToDefault(code, "all");
         Integer tenantId = this.currentTenantId();
+        String headerRoleId = ServletUtil.getRequest().getHeader(HttpHeaderConstants.ROLE_ID_HEADER);
+        UserEntity userEntity = userService.get(userId);
+        if (ObjUtil.isNull(userEntity)) {
+            // 用户不存在（会话残留/用户被删）：必须返回认证失效，不能 success(null)，
+            // 否则前端会把空数据当作正常登录信息，误报"登录信息缺少菜单数据"
+            LogHelp.error(log, "getCurrentUserInfo error, userId: {}, appCode: {}", userId, appCode);
+            throw new BusinessException(CodeEnum.UN_AUTHORIZATION);
+        }
+        Integer roleId = this.resolveCurrentRoleId(userId, headerRoleId);
         String key = StrUtil.format(CacheConstants.CURRENT_USER_MENU_CACHE_KEY, userId, appCode + ":pageperm",
-                tenantId == null ? 0 : tenantId);
+                tenantId == null ? 0 : tenantId, roleId == null ? 0 : roleId);
         Cache cache = cacheManager.getCache(CacheConstants.BUSINESS_CACHE);
         if (ObjUtil.isNotNull(cache)) {
             LogonVO vo = cache.get(key, LogonVO.class);
@@ -211,21 +284,14 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
                 return vo;
             }
         }
-        UserEntity userEntity = userService.get(userId);
-        if (ObjUtil.isNotNull(userEntity)) {
-            LogonVO vo = this.buildLogonVo(userEntity);
-            vo.setToken(StpUtil.getTokenValue());
-            vo.setCurrentAppCode(appCode);
-            vo.setMenuList(this.filterMenuByTenant(this.filterMenuByApp(vo.getMenuList(), code), tenantId, userEntity));
-            if (ObjUtil.isNotNull(cache)) {
-                cache.put(key, vo);
-            }
-            return vo;
+        LogonVO vo = this.buildLogonVo(userEntity, roleId);
+        vo.setToken(StpUtil.getTokenValue());
+        vo.setCurrentAppCode(appCode);
+        vo.setMenuList(this.filterMenuByTenant(this.filterMenuByApp(vo.getMenuList(), code), tenantId, userEntity));
+        if (ObjUtil.isNotNull(cache)) {
+            cache.put(key, vo);
         }
-        // 用户不存在（会话残留/用户被删）：必须返回认证失效，不能 success(null)，
-        // 否则前端会把空数据当作正常登录信息，误报"登录信息缺少菜单数据"
-        LogHelp.error(log, "getCurrentUserInfo error, userId: {}, appCode: {}", userId, appCode);
-        throw new BusinessException(CodeEnum.UN_AUTHORIZATION);
+        return vo;
     }
 
     private Integer currentTenantId() {

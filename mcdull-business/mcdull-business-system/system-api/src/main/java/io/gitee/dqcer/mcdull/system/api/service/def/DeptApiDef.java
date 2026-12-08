@@ -1,8 +1,6 @@
 package io.gitee.dqcer.mcdull.system.api.service.def;
 
 import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
-import io.gitee.dqcer.mcdull.framework.feign.rpc.RpcClient;
-import io.gitee.dqcer.mcdull.system.api.constants.SystemConstant;
 import io.gitee.dqcer.mcdull.system.api.model.dto.DepartmentInfoDTO;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,7 +15,6 @@ import java.util.Map;
  * @author dqcer
  * @since 2022/10/28
  */
-@RpcClient(value = SystemConstant.SERVICE_NAME, contextId = "DeptApi")
 public interface DeptApiDef {
 
     /**
