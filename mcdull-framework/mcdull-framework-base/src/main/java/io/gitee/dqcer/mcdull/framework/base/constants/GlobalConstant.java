@@ -49,11 +49,6 @@ public class GlobalConstant {
 
 
     /**
-     * 管理人员类型
-     */
-    public static final Integer SUPER_ADMIN_USER_TYPE = 2;
-
-    /**
      * 超级管理员角色
      */
     public static final String SUPER_ADMIN_ROLE = "admin";
