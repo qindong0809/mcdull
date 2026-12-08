@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -143,6 +144,45 @@ class DynamicDatasourceInterceptorTest {
 
         assertTrue(interceptor.preHandle(request, response, new Object()));
         assertEquals("tenant_42", DynamicContextHolder.peek());
+    }
+
+    @Test
+    void shouldPopTenantKeyWhenRequestCompletes() {
+        when(switchableDataSource.containsDataSource("tenant_42")).thenReturn(true);
+        session("1", Set.of(42));
+        request.addHeader(HttpHeaderConstants.T_ID, "42");
+        assertTrue(interceptor.preHandle(request, response, new Object()));
+
+        interceptor.afterCompletion(request, response, new Object(), null);
+
+        assertNull(DynamicContextHolder.peek(), "租户路由未出栈，后续请求会静默查到上个租户的库");
+    }
+
+    @Test
+    void shouldClearEntireStackWhenTopMismatch() {
+        when(switchableDataSource.containsDataSource("tenant_42")).thenReturn(true);
+        session("1", Set.of(42));
+        request.addHeader(HttpHeaderConstants.T_ID, "42");
+        assertTrue(interceptor.preHandle(request, response, new Object()));
+        DynamicContextHolder.push("unexpected");
+
+        interceptor.afterCompletion(request, response, new Object(), null);
+
+        assertNull(DynamicContextHolder.peek(), "栈顶被篡改时必须整体清空，不能留半截栈");
+    }
+
+    @Test
+    void shouldPreserveOuterStackWhenNested() {
+        when(switchableDataSource.containsDataSource("tenant_42")).thenReturn(true);
+        session("1", Set.of(42));
+        request.addHeader(HttpHeaderConstants.T_ID, "42");
+        DynamicContextHolder.push("outer");
+        assertTrue(interceptor.preHandle(request, response, new Object()));
+
+        interceptor.afterCompletion(request, response, new Object(), null);
+
+        assertEquals("outer", DynamicContextHolder.peek(), "外层路由被误弹，嵌套调用会查错库");
+        assertEquals(1, DynamicContextHolder.getAll().size());
     }
 
     private TenantDataSourceResolver enabledResolver(TenantRoutingDecision.DataSource ds) {

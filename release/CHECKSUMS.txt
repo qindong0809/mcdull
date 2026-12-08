@@ -1,5 +1,5 @@
-7318ede3dbdacf59bc045676678a7a9938fc6b029ebb3d3b9d17dfad13c9645b  v2.0.0/system/v2.0.0_system.full.sql
-cf5593a17884d5211336e60240c437e97c4e5bd1fe7406df6c00150827342d74  v2.0.0/system/v2.0.0_system_upgrade.sql
-d10373fc52b13390d4c62c4495c2f600e85da2b4d56d43e036b812f05f6dd28b  v2.0.0/system/v2.0.0_system_reset.sql
-0d032ab0d1355b0b262e426520239eef4cad41fdb2ca2c31d6d211f2efcac2cc  v2.0.0/workflow/v2.0.0_workflow.full.sql
+78edf076ca59c38c53022477d560f7a689788f0181be9f60cf5d72b93339f133  v2.0.0/system/v2.0.0_i18n_application_code.sql
+ac6aee70620c75311a6f0fd34e03f8bd6f55e87ba7e9d4de2207904d167a61f6  v2.0.0/system/v2.0.0_system.full.sql
+58e9f3dfd0bea2871ede63cc667e3b7398d11364e5464ca8632a8fff2e0f3d8f  v2.0.0/system/v2.0.0_system_reset.sql
+939fa850070a84a94728fd7898aa12003f4290d95fddc447aeb671e7b5f0ded4  v2.0.0/workflow/v2.0.0_workflow.full.sql
 e7ffc4fb5034373b9d236f4ff3e6c4437ed04756b1ab7594a2431cc559c08f04  v2.0.0/workflow/v2.0.0_workflow_upgrade.sql

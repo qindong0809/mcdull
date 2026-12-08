@@ -124,6 +124,8 @@ mvn -B -pl mcdull-business/mcdull-business-system/system-core test
 mvn -B -pl mcdull-business/mcdull-business-system/system-core test -Dtest=SystemArchitectureTest
 ```
 
+CI 与本地共用统一入口 `scripts/ci-verify.sh`（本质是 `mvn -B clean verify`，含单测、架构守护与 JaCoCo 覆盖率报告）。仓库内 `.github/workflows/ci.yml` 在 push / PR 时调用该脚本；Gitee Go 可直接复用同一脚本。覆盖率报告落在各模块 `target/site/jacoco/`，当前为**软门禁**（低于阈值告警但不阻断构建）。
+
 ### 🔐 多端点认证体系（Sa-Token）
 
 基于 Sa-Token 实现管理端、App 端、普通用户端三套独立的会话体系，通过 `StpKit` 统一管理。每次请求由 `HttpTraceLogFilter` 完成：

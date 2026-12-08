@@ -3,6 +3,7 @@ package io.gitee.dqcer.mcdull.workflow.web.def;
 import cn.hutool.core.util.StrUtil;
 import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
+import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.InnerResult;
 import io.gitee.dqcer.mcdull.workflow.api.enums.TaskActionEnum;
 import io.gitee.dqcer.mcdull.workflow.api.model.common.BatchQueryResult;
@@ -35,6 +36,7 @@ import io.gitee.dqcer.mcdull.workflow.api.service.WorkflowApprovalApi;
 import io.gitee.dqcer.mcdull.workflow.core.application.WorkflowApplicationService;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.context.annotation.Primary;
 import org.springframework.web.bind.annotation.RestController;
@@ -51,6 +53,7 @@ import java.util.List;
  * @author dqcer
  * @since 2026-11-27
  */
+@Slf4j
 @Primary
 @RestController
 public class WorkflowApprovalApiDefImpl implements WorkflowApprovalApi {
@@ -138,6 +141,7 @@ public class WorkflowApprovalApiDefImpl implements WorkflowApprovalApi {
                 return feignRequestId;
             }
         }
-        throw new BusinessException("get header param [x-request-id] failed");
+        LogHelp.error(log, "get header param [{}] failed", HttpHeaderConstants.FEIGN_REQUEST_ID_HEADER);
+        return null;
     }
 }
