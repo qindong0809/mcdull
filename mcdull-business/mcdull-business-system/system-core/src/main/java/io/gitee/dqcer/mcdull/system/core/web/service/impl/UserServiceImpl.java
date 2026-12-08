@@ -24,6 +24,7 @@ import io.gitee.dqcer.mcdull.common.excel.DataAnalysisListener;
 import io.gitee.dqcer.mcdull.common.excel.DynamicFieldTemplate;
 import io.gitee.dqcer.mcdull.common.pdf.ByteArrayInOutConvert;
 import io.gitee.dqcer.mcdull.common.pdf.HtmlConvertPdf;
+import io.gitee.dqcer.mcdull.system.core.config.constants.RoleConstants;
 import io.gitee.dqcer.mcdull.framework.base.bo.KeyValueBO;
 import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.constants.I18nConstants;
@@ -159,7 +160,7 @@ public class UserServiceImpl
             .getMenuCodeListMap(new ArrayList<>(roleSet));
         for (UserPowerVO vo : vos) {
             String code = vo.getCode();
-            if (ObjectUtil.equals(GlobalConstant.SUPER_ADMIN_ROLE, code)) {
+            if (ObjectUtil.equals(RoleConstants.SUPER_ADMIN_ROLE, code)) {
                 List<String> allCodeList = menuService.getAllCodeList();
                 vo.setModules(allCodeList);
                 continue;

@@ -49,12 +49,6 @@ public class GlobalConstant {
 
 
     /**
-     * 超级管理员角色
-     */
-    public static final String SUPER_ADMIN_ROLE = "admin";
-
-
-    /**
      * excel导出最大行
      */
     public static final Integer EXCEL_EXPORT_MAX_ROW = 1048576;
