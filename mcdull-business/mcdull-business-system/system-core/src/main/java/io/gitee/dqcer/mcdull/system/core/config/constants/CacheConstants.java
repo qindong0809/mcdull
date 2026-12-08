@@ -22,7 +22,7 @@ public final class CacheConstants {
     /**
      * 当前用户信息（含菜单）缓存 key。按应用、租户、当前生效角色隔离，避免切换角色后命中旧菜单。
      */
-    public static final String CURRENT_USER_MENU_CACHE_KEY = "current:user:{}:app:{}:tenant:{}:selected-role:{}:v2:role:list";
+    public static final String CURRENT_USER_MENU_CACHE_KEY = "current:user:{}:app:{}:tenant:{}:selected-role:{}:v3:role:list";
 
     /**
      * 当前用户信息（含菜单）缓存 key 前缀，用于按用户批量清理所有 app/tenant 组合。

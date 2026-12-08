@@ -317,17 +317,28 @@ public class MenuServiceImpl
         if (roleId == null) {
             return Collections.emptyList();
         }
-        Set<MenuVO> list = new HashSet<>();
-        Map<Integer, List<MenuEntity>> menuListMap = this.getMenuListMap(ListUtil.of(roleId));
-        if (MapUtil.isNotEmpty(menuListMap)) {
-            List<MenuEntity> menuList = menuListMap.get(roleId);
-            if (CollUtil.isNotEmpty(menuList)) {
-                for (MenuEntity menuEntity : menuList) {
-                    list.add(MenuConvert.toVO(menuEntity));
-                }
+        Map<Integer, List<Integer>> menuIdListMap = roleMenuService.getMenuIdListMap(ListUtil.of(roleId));
+        if (MapUtil.isEmpty(menuIdListMap)) {
+            return Collections.emptyList();
+        }
+        List<MenuEntity> grantedList = this.getMenuList(menuIdListMap);
+        if (CollUtil.isEmpty(grantedList)) {
+            return Collections.emptyList();
+        }
+        // 角色通常只授权到页面/按钮，父级目录不在授权列表中；
+        // 需要补齐祖先节点，否则前端构建菜单树时找不到 parentId=0 的顶级目录，切换角色后菜单为空。
+        Map<Integer, MenuEntity> allMenuMap = this.allList().stream()
+                .collect(Collectors.toMap(MenuEntity::getId, Function.identity(), (a, b) -> a));
+        Map<Integer, MenuEntity> resultMap = new LinkedHashMap<>();
+        for (MenuEntity menu : grantedList) {
+            Integer currentId = menu.getId();
+            while (currentId != null && allMenuMap.containsKey(currentId) && !resultMap.containsKey(currentId)) {
+                MenuEntity current = allMenuMap.get(currentId);
+                resultMap.put(currentId, current);
+                currentId = current.getParentId();
             }
         }
-        return new ArrayList<>(list);
+        return resultMap.values().stream().map(MenuConvert::toVO).collect(Collectors.toList());
     }
 
     @Override
