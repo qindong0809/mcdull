@@ -57,15 +57,15 @@ class HttpTraceLogFilterTest {
         filter.doFilter(request("0123456789abcdef0123456789abcdef"),
                 new MockHttpServletResponse(), new MockFilterChain());
 
-        assertNull(UserContextHolder.getSession());
+        assertNull(UserContextHolder.current());
         assertNull(MDC.get(HttpHeaderConstants.LOG_TRACE_ID));
     }
 
     private String[] capture(MockHttpServletRequest request) throws Exception {
         String[] captured = new String[2];
         FilterChain chain = (req, res) -> {
-            if (UserContextHolder.getSession() != null) {
-                captured[0] = UserContextHolder.getSession().getTraceId();
+            if (UserContextHolder.current() != null) {
+                captured[0] = UserContextHolder.writable().getTraceId();
             }
             captured[1] = MDC.get(HttpHeaderConstants.LOG_TRACE_ID);
         };

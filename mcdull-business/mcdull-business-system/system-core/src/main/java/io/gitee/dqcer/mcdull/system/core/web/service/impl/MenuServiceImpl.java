@@ -25,7 +25,7 @@ import io.gitee.dqcer.mcdull.framework.base.entity.BaseEntity;
 import io.gitee.dqcer.mcdull.framework.base.entity.IdEntity;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.vo.LabelValueVO;
 import io.gitee.dqcer.mcdull.framework.mysql.basic.BasicCurdServiceImpl;
@@ -404,7 +404,7 @@ public class MenuServiceImpl
 
     @Override
     public List<String> getCurrentMenuName() {
-        UnifySession session = UserContextHolder.getSession();
+        IMutableUserSession session = UserContextHolder.writable();
         String permissionCode = session.getPermissionCode();
         if (StrUtil.isBlank(permissionCode)) {
             throw new BusinessException(I18nConstants.MISSING_PARAMETER);

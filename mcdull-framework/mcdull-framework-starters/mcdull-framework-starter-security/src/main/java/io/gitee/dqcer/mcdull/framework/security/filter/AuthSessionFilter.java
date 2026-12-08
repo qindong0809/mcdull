@@ -7,7 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
 import io.gitee.dqcer.mcdull.framework.base.storage.CacheUserSession;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.security.StpKit;
 import io.gitee.dqcer.mcdull.framework.security.advice.SaTokenExceptionAdvice;
@@ -133,7 +133,7 @@ public class AuthSessionFilter extends OncePerRequestFilter {
                 return;
             }
             CacheUserSession cacheUser = this.validateAndGetUser(requestUrl);
-            UnifySession unifySession = UserContextHolder.getSession();
+            IMutableUserSession unifySession = UserContextHolder.writable();
             if (unifySession != null) {
                 unifySession.copyCommon(cacheUser);
             }

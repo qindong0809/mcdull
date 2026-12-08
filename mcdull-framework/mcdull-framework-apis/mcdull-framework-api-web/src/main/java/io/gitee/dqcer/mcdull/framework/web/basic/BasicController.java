@@ -6,7 +6,7 @@ import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.constants.I18nConstants;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.redis.ratelimit.ConcurrentRateLimiter;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import org.springframework.beans.factory.annotation.Value;
 import io.gitee.dqcer.mcdull.framework.spi.DynamicLocaleMessageSource;
@@ -94,13 +94,13 @@ public abstract class BasicController {
     }
 
     protected <T> T locker1(String key, Supplier<T> function) {
-        UserContextHolder.getSession();
+        UserContextHolder.current();
         return concurrentRateLimiter.locker(key, 0L, function);
     }
 
     protected <T> T locker(String key, Supplier<T> function) {
         key = Convert.toStr(key, "blank");
-        UnifySession session = UserContextHolder.getSession();
+        IMutableUserSession session = UserContextHolder.writable();
         String permissionCode = session.getPermissionCode();
         String loginName = session.getLoginName();
         String bizKey = StrUtil.format("{}_{}_{}", loginName, permissionCode, key);

@@ -10,18 +10,41 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * 用户上下文
+ * 用户上下文。
+ *
+ * <p>双入口设计：{@link #current()} 返回只读契约，普通业务与 framework starter 使用；
+ * {@link #writable()} 返回可写契约，仅登录流程、审计切面与异步传播器使用。
  *
  * @author dqcer
  * @since 2021/08/19
  */
-public class UserContextHolder {
+public final class UserContextHolder {
 
-    static InheritableThreadLocal<UnifySession> UNIFY_SESSION = new InheritableThreadLocal<>();
+    static InheritableThreadLocal<IMutableUserSession> SESSION = new InheritableThreadLocal<>();
 
+    private UserContextHolder() {
+    }
+
+    /** 只读视图：framework starter 与普通业务一律用这个 */
+    public static IUserSession current() {
+        return SESSION.get();
+    }
+
+    /** 可写视图：仅登录流程、审计切面与异步传播器使用 */
+    public static IMutableUserSession writable() {
+        return SESSION.get();
+    }
+
+    public static void setSession(IMutableUserSession session) {
+        SESSION.set(session);
+    }
+
+    public static void clearSession() {
+        SESSION.remove();
+    }
 
     public static void setDefaultSession() {
-        UnifySession session = new UnifySession();
+        IMutableUserSession session = new UnifySession();
         session.setTraceId(RandomUtil.uuid());
         session.setNow(new Date());
         session.setDateFormat(DatePattern.NORM_DATETIME_PATTERN);
@@ -34,48 +57,13 @@ public class UserContextHolder {
         UserContextHolder.setSession(session);
     }
 
-    /**
-     * 获取会话
-     *
-     * @return {@link UnifySession}
-     */
-    public static UnifySession getSession() {
-        return UNIFY_SESSION.get();
-    }
-
-    /**
-     * 设置会话
-     *
-     * @param box 盒子
-     */
-    public static void setSession(UnifySession box) {
-        UNIFY_SESSION.set(box);
-    }
-
-    /**
-     * 清除会话
-     */
-    public static void clearSession() {
-        UNIFY_SESSION.remove();
-    }
-
-    /**
-     * 是否为管理人员
-     *
-     * @return boolean
-     */
     public static boolean isAdmin() {
-        UnifySession session = UNIFY_SESSION.get();
+        IUserSession session = current();
         return session != null && Boolean.TRUE.equals(session.getAdministratorFlag());
     }
 
-    /**
-     * 当前用户id
-     *
-     * @return {@link Long}
-     */
     public static Object currentUserId() {
-        UnifySession session = UNIFY_SESSION.get();
+        IUserSession session = current();
         return session != null ? session.getUserId() : null;
     }
 
@@ -91,22 +79,22 @@ public class UserContextHolder {
     }
 
     public static Long userIdLong() {
-        UnifySession session = UNIFY_SESSION.get();
+        IUserSession session = current();
         return session != null ? Convert.toLong(session.getUserId()) : null;
     }
 
     public static Integer userId() {
-        UnifySession session = UNIFY_SESSION.get();
+        IUserSession session = current();
         return session != null ? Convert.toInt(session.getUserId()) : null;
     }
 
     public static String userIdStr() {
-        UnifySession session = UNIFY_SESSION.get();
+        IUserSession session = current();
         return session != null ? Convert.toStr(session.getUserId()) : null;
     }
 
     public static String print() {
-        UnifySession session = getSession();
+        IMutableUserSession session = SESSION.get();
         if (ObjUtil.isNotNull(session)) {
             return StrUtil.format("url: {}. userId: {}", session.getRequestUrl(), session.getUserId());
         }

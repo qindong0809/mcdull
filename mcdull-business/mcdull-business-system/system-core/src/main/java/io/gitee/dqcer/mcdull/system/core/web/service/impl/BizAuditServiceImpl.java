@@ -7,7 +7,7 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import io.gitee.dqcer.mcdull.common.audit.Audit;
 import io.gitee.dqcer.mcdull.common.audit.AuditUtil;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.mysql.basic.BasicCurdServiceImpl;
 import io.gitee.dqcer.mcdull.system.core.model.entity.BizAuditEntity;
@@ -49,7 +49,7 @@ public class BizAuditServiceImpl extends BasicCurdServiceImpl<BizAuditMapper, Bi
         entity.setBizId(bizId);
         entity.setBizIndex(bizIndex);
         entity.setExt(ext);
-        entity.setTraceId(UserContextHolder.getSession().getTraceId());
+        entity.setTraceId(UserContextHolder.writable().getTraceId());
         super.save(entity);
         return entity.getId();
     }
@@ -79,7 +79,7 @@ public class BizAuditServiceImpl extends BasicCurdServiceImpl<BizAuditMapper, Bi
         if (ObjectUtil.isNull(bizId) || CharSequenceUtil.isBlank(bizIndex)) {
             throw new IllegalArgumentException();
         }
-        UnifySession session = UserContextHolder.getSession();
+        IMutableUserSession session = UserContextHolder.writable();
         if (ObjUtil.isNull(session)) {
             return;
         }

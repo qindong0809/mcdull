@@ -65,7 +65,7 @@ class ThreadPoolDecoratorTest {
 
         decorator.decorate(() -> {
             traceInTask.set(MDC.get(TRACE_ID));
-            loginInTask.set(UserContextHolder.getSession().getLoginName());
+            loginInTask.set(UserContextHolder.current().getLoginName());
             dataSourceInTask.set(dataSourcePropagator.peek());
         }).run();
 
@@ -74,7 +74,7 @@ class ThreadPoolDecoratorTest {
         assertEquals("ds-owner", dataSourceInTask.get(), "任务内应看到提交线程的数据源");
 
         assertEquals("trace-owner", MDC.get(TRACE_ID), "任务结束后提交线程的 traceId 被清掉了");
-        assertNotNull(UserContextHolder.getSession(), "任务结束后提交线程的登录态被清掉了");
+        assertNotNull(UserContextHolder.current(), "任务结束后提交线程的登录态被清掉了");
         assertEquals("ds-owner", dataSourcePropagator.peek(),
                 "任务结束后提交线程的数据源路由被清掉了，后续查询会静默回落默认库");
     }

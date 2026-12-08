@@ -3,7 +3,7 @@ package io.gitee.dqcer.mcdull.framework.mysql.interceptor;
 import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
 import io.gitee.dqcer.mcdull.framework.base.exception.TenantRoutingException;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.TenantCode;
 import io.gitee.dqcer.mcdull.framework.mysql.Database;
@@ -87,7 +87,7 @@ public class DynamicDatasourceInterceptor implements HandlerInterceptor {
         Integer tenantId = parseTenantId(request.getHeader(HttpHeaderConstants.T_ID));
 
         // ⑤ 一次完成授权校验与数据源解析
-        UnifySession session = UserContextHolder.getSession();
+        IUserSession session = UserContextHolder.current();
         if (session == null || session.getUserId() == null) {
             throw new TenantRoutingException(TenantCode.TENANT_FORBIDDEN);
         }

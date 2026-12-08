@@ -23,6 +23,9 @@ public class CacheUserSession implements IUserSession, Serializable {
 
     private Boolean administratorFlag;
 
+    /** 当前生效角色 ID，登录时按确定性规则选取并写入 */
+    private Integer roleId;
+
     private String language;
 
     private String zoneIdStr;
@@ -36,7 +39,6 @@ public class CacheUserSession implements IUserSession, Serializable {
         return userId;
     }
 
-    @Override
     public void setUserId(String userId) {
         this.userId = userId;
     }
@@ -46,7 +48,6 @@ public class CacheUserSession implements IUserSession, Serializable {
         return appendTimezoneStyle;
     }
 
-    @Override
     public void setAppendTimezoneStyle(Boolean appendTimezoneStyle) {
         this.appendTimezoneStyle = appendTimezoneStyle;
     }
@@ -56,19 +57,17 @@ public class CacheUserSession implements IUserSession, Serializable {
         return loginName;
     }
 
-    @Override
     public void setLoginName(String loginName) {
         this.loginName = loginName;
     }
 
     @Override
-    public Integer getUserType() {
-        return 0;
+    public Integer getRoleId() {
+        return roleId;
     }
 
-    @Override
-    public void setUserType(Integer userType) {
-
+    public void setRoleId(Integer roleId) {
+        this.roleId = roleId;
     }
 
     @Override
@@ -76,7 +75,6 @@ public class CacheUserSession implements IUserSession, Serializable {
         return tenantId;
     }
 
-    @Override
     public void setTenantId(Integer tenantId) {
         this.tenantId = tenantId;
     }
@@ -86,7 +84,6 @@ public class CacheUserSession implements IUserSession, Serializable {
         return tenantIds;
     }
 
-    @Override
     public void setTenantIds(java.util.Set<Integer> tenantIds) {
         this.tenantIds = tenantIds;
     }
@@ -96,7 +93,6 @@ public class CacheUserSession implements IUserSession, Serializable {
         return administratorFlag;
     }
 
-    @Override
     public void setAdministratorFlag(Boolean administratorFlag) {
         this.administratorFlag = administratorFlag;
     }
@@ -106,7 +102,6 @@ public class CacheUserSession implements IUserSession, Serializable {
         return language;
     }
 
-    @Override
     public void setLanguage(String language) {
         this.language = language;
     }
@@ -116,7 +111,6 @@ public class CacheUserSession implements IUserSession, Serializable {
         return zoneIdStr;
     }
 
-    @Override
     public void setZoneIdStr(String zoneIdStr) {
         this.zoneIdStr = zoneIdStr;
     }
@@ -126,7 +120,6 @@ public class CacheUserSession implements IUserSession, Serializable {
         return dateFormat;
     }
 
-    @Override
     public void setDateFormat(String dateFormat) {
         this.dateFormat = dateFormat;
     }

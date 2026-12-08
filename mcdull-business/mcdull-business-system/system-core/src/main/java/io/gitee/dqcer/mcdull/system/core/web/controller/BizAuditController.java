@@ -45,7 +45,7 @@ public class BizAuditController extends BasicController {
     @Operation(summary = "分页查询")
     @PostMapping("/system/user-biz-audit/query")
     public Result<PagedVO<BizAuditVO>> queryPageByLoginUser(@RequestBody @Valid BizAuditQueryDTO dto) {
-        dto.setOperator(UserContextHolder.getSession().getLoginName());
+        dto.setOperator(UserContextHolder.current().getLoginName());
         return Result.success(bizAuditQueryService.queryPage(dto));
     }
 }

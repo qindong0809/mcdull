@@ -8,7 +8,7 @@ import cn.hutool.core.util.ZipUtil;
 import io.gitee.dqcer.mcdull.common.dump.SqlDumper;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.util.RandomUtil;
 import io.gitee.dqcer.mcdull.framework.mysql.routing.SwitchableDataSource;
@@ -94,10 +94,6 @@ public class DatabaseBackupTaskExecutor implements McdullScheduledTask<Void> {
             File zipFile = null;
             try (Connection connection = globalDataRoutingDataSource.getConnection()) {
                 UserContextHolder.setDefaultSession();
-                UnifySession session = UserContextHolder.getSession();
-                if (session.getTraceId() == null) {
-                    session.setTraceId(RandomUtil.uuid());
-                }
                 String schema = connection.getCatalog();
                 LogHelp.info(log, "start backup database. schema:{}", schema);
                 String tmpDirPath = FileUtil.getTmpDirPath();

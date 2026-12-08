@@ -69,7 +69,7 @@ public class SerialNumberServiceImpl
         SerialNumberEntity entity = super.mustGet(dto.getSerialNumberId());
         Integer count = dto.getCount();
         String format = entity.getFormat();
-        Date now = UserContextHolder.getSession().getNow();
+        Date now = UserContextHolder.writable().getNow();
         if (StrUtil.contains(format, SerialNumberFormatTypeEnum.YYYY.getCode())) {
             int year = DateUtil.year(now);
             format = StrUtil.replace(format, SerialNumberFormatTypeEnum.YYYY.getCode(), Convert.toStr(year));

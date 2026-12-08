@@ -11,7 +11,7 @@ import io.gitee.dqcer.mcdull.blaze.model.vo.BlazeOrderDetailListVO;
 import io.gitee.dqcer.mcdull.blaze.model.vo.BlazeOrderDetailVO;
 import io.gitee.dqcer.mcdull.blaze.web.service.IBlazeOrderDetailService;
 import io.gitee.dqcer.mcdull.framework.base.dto.ApproveDTO;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.util.PageUtil;
 import io.gitee.dqcer.mcdull.framework.base.vo.LabelValueVO;
@@ -78,7 +78,7 @@ public class BlazeOrderDetailController extends BlazeBasicController {
     }
 
     private void setUnifySession(boolean isTalent) {
-        UnifySession session = UserContextHolder.getSession();
+        IMutableUserSession session = UserContextHolder.writable();
         session.setPermissionCode(isTalent ? "system:blaze:order_detail_talent:export" : "system:blaze:order_detail_customer:export");
         UserContextHolder.setSession(session);
     }

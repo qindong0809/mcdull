@@ -11,7 +11,7 @@ import io.gitee.dqcer.mcdull.blaze.model.entity.AppUserFocusTimeEntity;
 import io.gitee.dqcer.mcdull.blaze.web.service.IFlowFocusService;
 import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.storage.CacheUserSession;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.framework.security.StpKit;
@@ -45,7 +45,7 @@ public class FlowFocusController extends BasicController {
         StpKit.APP_USER.login(user.getId());
 
         CacheUserSession cache = this.getCacheUserSession(user);
-        UnifySession session = UserContextHolder.getSession();
+        IMutableUserSession session = UserContextHolder.writable();
         session.copyCommon(cache);
         UserContextHolder.setSession(session);
         StpKit.APP_USER.getSessionByLoginId(user.getId(), true)

@@ -116,7 +116,7 @@ public class WorkflowIdempotencyExecutor {
     }
 
     private String currentTenant() {
-        var session = UserContextHolder.getSession();
+        var session = UserContextHolder.current();
         return session == null || session.getTenantId() == null
                 ? "0" : String.valueOf(session.getTenantId());
     }

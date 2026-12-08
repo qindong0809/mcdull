@@ -18,7 +18,7 @@ import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerIntercept
 import com.baomidou.mybatisplus.extension.plugins.inner.TenantLineInnerInterceptor;
 import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.mysql.aspect.DataSourceAspect;
 import io.gitee.dqcer.mcdull.framework.mysql.context.DataSourceContextPropagator;
@@ -154,7 +154,7 @@ public class MysqlAutoConfiguration {
         return new TenantLineHandler() {
             @Override
             public Expression getTenantId() {
-                UnifySession session = UserContextHolder.getSession();
+                IUserSession session = UserContextHolder.current();
                 Integer tenantId = session == null ? null : session.getTenantId();
                 return new LongValue(tenantId == null ? 0L : tenantId.longValue());
             }

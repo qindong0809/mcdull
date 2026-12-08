@@ -6,7 +6,7 @@ import cn.hutool.core.text.CharSequenceUtil;
 import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import org.springframework.context.i18n.LocaleContextHolder;
 
@@ -60,7 +60,7 @@ public class TimeZoneUtil {
                                        String zoneIdStr,
                                        Boolean splicingTimezone, Boolean showTime) {
         DateTime dateTime = DateTime.of(date);
-        UnifySession session = UserContextHolder.getSession();
+        IUserSession session = UserContextHolder.current();
         if (StrUtil.isBlank(zoneIdStr)) {
             zoneIdStr = session.getZoneIdStr();
         }

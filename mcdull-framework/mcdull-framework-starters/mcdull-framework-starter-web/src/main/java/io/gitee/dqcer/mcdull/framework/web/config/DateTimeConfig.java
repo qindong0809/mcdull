@@ -9,7 +9,7 @@ import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateSerializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalTimeSerializer;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
@@ -60,7 +60,7 @@ public class DateTimeConfig {
 
         @Override
         public void serialize(LocalDateTime value, JsonGenerator generator, SerializerProvider provider) throws IOException {
-            UnifySession session = UserContextHolder.getSession();
+            IUserSession session = UserContextHolder.current();
             String pattern = DATETIME_FORMAT;
             String zoneIdStr = null;
             Boolean appendTimezoneStyle = false;

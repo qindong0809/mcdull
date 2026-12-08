@@ -5,7 +5,7 @@ import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.system.core.model.entity.TenantEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.TenantMenuEntity;
@@ -191,7 +191,7 @@ public class TenantAuthServiceImpl implements ITenantAuthService {
         if (tenantId == null || tenantId <= 0) {
             throw new BusinessException("system.tenant.required");
         }
-        UnifySession session = UserContextHolder.getSession();
+        IMutableUserSession session = UserContextHolder.writable();
         if (session == null || StrUtil.isBlank(session.getUserId())) {
             throw new BusinessException("system.tenant.forbidden");
         }

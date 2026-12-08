@@ -94,7 +94,7 @@ public class CommonManagerImpl implements ICommonManager {
         }
         StrJoiner joiner = new StrJoiner(StrUtil.UNDERLINE);
         joiner.append(args);
-        Date now = UserContextHolder.getSession().getNow();
+        Date now = UserContextHolder.writable().getNow();
         String dateStr = TimeZoneUtil.serializeDate(now, DatePattern.PURE_DATETIME_PATTERN, false);
         return StrUtil.format("{}_{}{}", joiner, dateStr, fileExtension.getCode());
     }

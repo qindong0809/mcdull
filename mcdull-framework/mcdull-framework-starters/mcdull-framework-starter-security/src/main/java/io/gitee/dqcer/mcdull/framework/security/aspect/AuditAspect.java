@@ -3,7 +3,7 @@ package io.gitee.dqcer.mcdull.framework.security.aspect;
 import cn.dev33.satoken.annotation.SaCheckEL;
 import cn.hutool.core.util.ObjectUtil;
 import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.Aspect;
@@ -50,7 +50,7 @@ public class AuditAspect {
             if (elAnno != null) {
                 String code = extractPermCode(elAnno.value());
                 if (code != null) {
-                    UnifySession session = UserContextHolder.getSession();
+                    IMutableUserSession session = UserContextHolder.writable();
                     if (ObjectUtil.isNotNull(session)) {
                         session.setPermissionCode(code);
                     }

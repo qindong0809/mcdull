@@ -633,7 +633,7 @@ public class UserServiceImpl
     @Override
     public void updateLoginTime(Integer id) {
         UserEntity entity = this.mustGet(id);
-        entity.setLastLoginTime(UserContextHolder.getSession().getNow());
+        entity.setLastLoginTime(UserContextHolder.writable().getNow());
         super.updateById(entity);
     }
 
@@ -897,7 +897,7 @@ public class UserServiceImpl
             passwordList.add(password);
         }
         entity.setUsedPassword(JSON.toJSONString(passwordList));
-        entity.setLastPasswordModifiedDate(UserContextHolder.getSession().getNow());
+        entity.setLastPasswordModifiedDate(UserContextHolder.writable().getNow());
         return this.update(entity);
     }
 

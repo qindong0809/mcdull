@@ -34,10 +34,10 @@ public class MybatisMetaObjectHandlerConfig implements MetaObjectHandler {
             RelEntity<?> relEntity = (RelEntity<?>) originalObject;
             if (ObjUtil.isNotNull(relEntity)) {
                 if (relEntity.getCreatedTime() == null) {
-                    relEntity.setCreatedTime(UserContextHolder.getSession().getNow());
+                    relEntity.setCreatedTime(UserContextHolder.writable().getNow());
                 }
                 if (relEntity.getUpdatedTime() == null) {
-                    relEntity.setUpdatedTime(UserContextHolder.getSession().getNow());
+                    relEntity.setUpdatedTime(UserContextHolder.writable().getNow());
                 }
                 if (relEntity.getDelFlag() == null) {
                     relEntity.setDelFlag(Boolean.FALSE);
@@ -47,13 +47,13 @@ public class MybatisMetaObjectHandlerConfig implements MetaObjectHandler {
         if (originalObject instanceof BaseEntity<?> baseEntity) {
             if (ObjUtil.isNotNull(baseEntity)) {
                 if (baseEntity.getCreatedTime() == null) {
-                    baseEntity.setCreatedTime(UserContextHolder.getSession().getNow());
+                    baseEntity.setCreatedTime(UserContextHolder.writable().getNow());
                 }
                 if (baseEntity.getCreatedBy() == null) {
                     baseEntity.setCreatedBy(UserContextHolder.userId());
                 }
                 if (baseEntity.getUpdatedTime() == null) {
-                    baseEntity.setUpdatedTime(UserContextHolder.getSession().getNow());
+                    baseEntity.setUpdatedTime(UserContextHolder.writable().getNow());
                 }
                 if (baseEntity.getUpdatedBy() == null) {
                     baseEntity.setUpdatedBy(UserContextHolder.userId());
@@ -69,7 +69,7 @@ public class MybatisMetaObjectHandlerConfig implements MetaObjectHandler {
         if (originalObject instanceof TimestampEntity<?> timestampEntity) {
             if (ObjUtil.isNotNull(timestampEntity)) {
                 if (timestampEntity.getCreatedTime() == null) {
-                    timestampEntity.setCreatedTime(UserContextHolder.getSession().getNow());
+                    timestampEntity.setCreatedTime(UserContextHolder.writable().getNow());
                 }
                 if (timestampEntity.getDelFlag() == null) {
                     timestampEntity.setDelFlag(Boolean.FALSE);
@@ -86,7 +86,7 @@ public class MybatisMetaObjectHandlerConfig implements MetaObjectHandler {
             RelEntity<?> relEntity = (RelEntity<?>) originalObject;
             if (ObjUtil.isNotNull(relEntity)) {
                 if (relEntity.getUpdatedTime() == null) {
-                    relEntity.setUpdatedTime(UserContextHolder.getSession().getNow());
+                    relEntity.setUpdatedTime(UserContextHolder.writable().getNow());
                 }
             }
         }
@@ -94,7 +94,7 @@ public class MybatisMetaObjectHandlerConfig implements MetaObjectHandler {
             BaseEntity<?> baseEntity = (BaseEntity<?>) originalObject;
             if (ObjUtil.isNotNull(baseEntity)) {
                 if (baseEntity.getUpdatedTime() == null) {
-                    baseEntity.setUpdatedTime(UserContextHolder.getSession().getNow());
+                    baseEntity.setUpdatedTime(UserContextHolder.writable().getNow());
                 }
                 if (baseEntity.getUpdatedBy() == null) {
                     baseEntity.setUpdatedBy(UserContextHolder.userId());

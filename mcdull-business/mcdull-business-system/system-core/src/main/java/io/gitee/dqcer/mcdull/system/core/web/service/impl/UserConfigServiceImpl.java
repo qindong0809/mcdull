@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.base.storage.CacheUserSession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.mysql.basic.BasicCurdServiceImpl;
@@ -120,7 +121,7 @@ public class UserConfigServiceImpl
         cache.setAppendTimezoneStyle(config.getAppendTimezoneStyle());
         StpUtil.getSession().set(GlobalConstant.CACHE_CURRENT_USER, cache);
 
-        UnifySession session = UserContextHolder.getSession();
+        IMutableUserSession session = UserContextHolder.writable();
         if (session == null) {
             session = new UnifySession();
         }

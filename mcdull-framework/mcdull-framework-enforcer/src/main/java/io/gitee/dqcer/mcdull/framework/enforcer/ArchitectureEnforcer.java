@@ -376,6 +376,4 @@ public final class ArchitectureEnforcer {
                 .because("业务取值已迁至 business-common，framework 不得再容纳业务枚举");
     }
 
-
-
 }

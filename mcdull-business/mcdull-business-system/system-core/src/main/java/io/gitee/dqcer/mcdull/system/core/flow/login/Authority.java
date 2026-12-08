@@ -6,7 +6,7 @@ import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.storage.CacheUserSession;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.flow.node.ProcessHandler;
 import io.gitee.dqcer.mcdull.framework.flow.node.TreeNode;
@@ -19,8 +19,13 @@ import io.gitee.dqcer.mcdull.system.core.model.enums.LoginLogResultTypeEnum;
 import io.gitee.dqcer.mcdull.system.core.web.service.ILoginService;
 import io.gitee.dqcer.mcdull.system.core.web.service.ITenantAuthService;
 import io.gitee.dqcer.mcdull.system.core.web.service.IUserConfigService;
+import io.gitee.dqcer.mcdull.system.core.web.service.IUserRoleService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
 @Component(value = "Authority")
 @TreeNode(code = "Authority")
@@ -32,6 +37,8 @@ public class Authority implements ProcessHandler<LoginContext> {
     private IUserConfigService userConfigService;
     @Resource
     private ITenantAuthService tenantAuthService;
+    @Resource
+    private IUserRoleService userRoleService;
 
     @Override
     public void execute(LoginContext context) {
@@ -54,7 +61,7 @@ public class Authority implements ProcessHandler<LoginContext> {
     }
 
     private static void updateUserSession(CacheUserSession cacheUser) {
-        UnifySession session = UserContextHolder.getSession();
+        IMutableUserSession session = UserContextHolder.writable();
         session.copyCommon(cacheUser);
         UserContextHolder.setSession(session);
     }
@@ -68,6 +75,12 @@ public class Authority implements ProcessHandler<LoginContext> {
                 : tenantAuthService.authorizedTenantIds(entity.getId()));
         cache.setAdministratorFlag(entity.getAdministratorFlag());
         cache.setLoginName(entity.getLoginName());
+        // 多角色时按 roleId 升序取最小值，保证缓存 key 稳定不漂移
+        Map<Integer, List<Integer>> roleMap = userRoleService.getRoleIdListMap(Collections.singletonList(entity.getId()));
+        List<Integer> userRoleIds = roleMap.get(entity.getId());
+        if (userRoleIds != null && !userRoleIds.isEmpty()) {
+            cache.setRoleId(Collections.min(userRoleIds));
+        }
         UserConfigEntity userConfig = userConfigService.getWithDefault(entity.getId());
         cache.setLanguage(userConfig.getLanguage());
         cache.setDateFormat(userConfig.getDateFormat());

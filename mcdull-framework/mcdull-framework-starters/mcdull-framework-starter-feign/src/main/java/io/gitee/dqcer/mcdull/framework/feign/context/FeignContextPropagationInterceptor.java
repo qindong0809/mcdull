@@ -4,7 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import feign.RequestInterceptor;
 import feign.RequestTemplate;
 import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
@@ -35,7 +35,7 @@ public class FeignContextPropagationInterceptor implements RequestInterceptor {
         }
 
         // 1. 优先从 UserContextHolder 获取会话（兼容异步线程池、定时任务等无 Web Request 场景）
-        UnifySession session = UserContextHolder.getSession();
+        IMutableUserSession session = UserContextHolder.writable();
         if (session != null) {
             setHeaderIfNotBlank(requestTemplate, HttpHeaderConstants.UID_HEADER, session.getUserId());
             if (session.getTenantId() != null) {

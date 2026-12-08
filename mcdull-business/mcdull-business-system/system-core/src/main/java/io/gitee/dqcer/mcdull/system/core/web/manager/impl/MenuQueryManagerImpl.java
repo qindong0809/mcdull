@@ -10,7 +10,7 @@ import io.gitee.dqcer.mcdull.framework.base.constants.I18nConstants;
 import io.gitee.dqcer.mcdull.framework.base.entity.BaseEntity;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.system.core.model.entity.MenuEntity;
 import io.gitee.dqcer.mcdull.common.enums.InactiveEnum;
@@ -36,7 +36,7 @@ public class MenuQueryManagerImpl implements IMenuQueryManager {
 
     @Override
     public List<String> getCurrentMenuName() {
-        UnifySession session = UserContextHolder.getSession();
+        IMutableUserSession session = UserContextHolder.writable();
         String permissionCode = session.getPermissionCode();
         if (StrUtil.isBlank(permissionCode)) {
             throw new BusinessException(I18nConstants.MISSING_PARAMETER);

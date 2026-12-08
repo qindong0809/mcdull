@@ -1,7 +1,7 @@
 package io.gitee.dqcer.mcdull.framework.web.i18n;
 
 import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -25,7 +25,7 @@ public class CustomizeLocaleResolver extends AbstractLocaleContextResolver {
                 if (localeStr != null) {
                     return StringUtils.parseLocale(localeStr);
                 }
-                UnifySession session = UserContextHolder.getSession();
+                IUserSession session = UserContextHolder.current();
                 if (session != null) {
                     String language = session.getLanguage();
                     if (language != null) {
@@ -41,7 +41,7 @@ public class CustomizeLocaleResolver extends AbstractLocaleContextResolver {
 
             @Override
             public TimeZone getTimeZone() {
-                UnifySession session = UserContextHolder.getSession();
+                IUserSession session = UserContextHolder.current();
                 if (session != null) {
                     return session.getTimeZone();
                 }

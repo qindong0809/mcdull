@@ -1,7 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.hutool.core.text.CharSequenceUtil;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
+import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.framework.web.basic.BasicController;
@@ -33,13 +33,13 @@ public class UserFilterController extends BasicController {
     @GetMapping("user/filter/list")
     public Result<List<UserFilterVO>> getList(@RequestParam(value = "categoryCode") String categoryCode,
                                               @RequestParam(value = "subCategoryCode", required = false) String subCategoryCode) {
-        return Result.success(userFilterService.getList(UserContextHolder.userId(), UserContextHolder.getSession().getRoleId(), categoryCode, subCategoryCode));
+        return Result.success(userFilterService.getList(UserContextHolder.userId(), UserContextHolder.writable().getRoleId(), categoryCode, subCategoryCode));
     }
 
     @Operation(summary = "save user filter")
     @PostMapping("user/filter/save")
     public Result<Boolean> save(@RequestBody @Validated UserFilterDTO dto) {
-        UnifySession session = UserContextHolder.getSession();
+        IMutableUserSession session = UserContextHolder.writable();
         String lockKey = CharSequenceUtil.format("user_filter_save:{}:{}", session.getUserId(), session.getRoleId());
         return Result.success(super.locker(lockKey, () -> userFilterService.save(UserContextHolder.userId(), session.getRoleId(), dto)));
     }

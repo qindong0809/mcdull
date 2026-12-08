@@ -1,10 +1,8 @@
 package io.gitee.dqcer.mcdull.framework.base.wrapper;
 
 
-import cn.hutool.core.util.ObjUtil;
-import cn.hutool.core.util.StrUtil;
-import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
-import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
+import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
+import org.slf4j.MDC;
 
 import java.io.Serializable;
 import java.text.MessageFormat;
@@ -207,11 +205,8 @@ public class Result<T> implements Serializable {
     }
 
     public String getTraceId() {
-        UnifySession session = UserContextHolder.getSession();
-        if (ObjUtil.isNotNull(session)) {
-            return session.getTraceId();
-        }
-        return StrUtil.EMPTY;
+        String traceId = MDC.get(HttpHeaderConstants.LOG_TRACE_ID);
+        return traceId == null ? "" : traceId;
     }
 
     public void setTraceId(String traceId) {
