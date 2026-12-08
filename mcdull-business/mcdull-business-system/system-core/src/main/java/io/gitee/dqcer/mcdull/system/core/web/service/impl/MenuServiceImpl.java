@@ -30,7 +30,7 @@ import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.vo.LabelValueVO;
 import io.gitee.dqcer.mcdull.framework.mysql.basic.BasicCurdServiceImpl;
 import io.gitee.dqcer.mcdull.framework.web.enums.IEnum;
-import io.gitee.dqcer.mcdull.framework.web.enums.InactiveEnum;
+import io.gitee.dqcer.mcdull.common.enums.InactiveEnum;
 import io.gitee.dqcer.mcdull.framework.mysql.util.LogicCheckUtil;
 import io.gitee.dqcer.mcdull.system.core.model.audit.MenuAudit;
 import io.gitee.dqcer.mcdull.system.core.model.convert.MenuConvert;

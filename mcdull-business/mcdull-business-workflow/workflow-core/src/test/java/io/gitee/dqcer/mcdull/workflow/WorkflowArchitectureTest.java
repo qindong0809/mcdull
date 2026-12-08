@@ -69,4 +69,8 @@ class WorkflowArchitectureTest {
 
     @ArchTest
     static final ArchRule NO_GENERIC_EXCEPTIONS = ArchitectureEnforcer.noGenericExceptionsRule();
+
+    @ArchTest
+    static final ArchRule NO_DEPRECATED_FRAMEWORK_ENUMS =
+            ArchitectureEnforcer.businessMustNotDependOnFrameworkValueEnumsRule();
 }

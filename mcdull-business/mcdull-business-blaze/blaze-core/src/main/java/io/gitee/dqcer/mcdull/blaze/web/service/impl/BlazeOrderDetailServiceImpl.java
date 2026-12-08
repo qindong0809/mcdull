@@ -33,7 +33,7 @@ import io.gitee.dqcer.mcdull.common.CustomMultipartFile;
 import io.gitee.dqcer.mcdull.common.excel.ExcelExportUtil;
 import io.gitee.dqcer.mcdull.common.user.UserRefUtil;
 import io.gitee.dqcer.mcdull.blaze.util.TableNameUtil;
-import io.gitee.dqcer.mcdull.framework.web.enums.InactiveEnum;
+import io.gitee.dqcer.mcdull.common.enums.InactiveEnum;
 import io.gitee.dqcer.mcdull.framework.web.util.ServletUtil;
 import io.gitee.dqcer.mcdull.system.api.model.dto.ApproveDeptQueryDTO;
 import io.gitee.dqcer.mcdull.system.api.model.dto.FileBizDTO;

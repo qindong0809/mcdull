@@ -13,7 +13,7 @@ import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
 import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.system.core.model.entity.MenuEntity;
-import io.gitee.dqcer.mcdull.framework.web.enums.InactiveEnum;
+import io.gitee.dqcer.mcdull.common.enums.InactiveEnum;
 import io.gitee.dqcer.mcdull.system.core.web.manager.IMenuQueryManager;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.MenuMapper;
 import jakarta.annotation.Resource;

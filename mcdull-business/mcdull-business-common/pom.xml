@@ -42,6 +42,12 @@
             <artifactId>mcdull-framework-json</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- 跨业务共享的字典枚举需要实现 IEnum；方向为 business → framework，合法 -->
+        <dependency>
+            <groupId>io.gitee.dqcer</groupId>
+            <artifactId>mcdull-framework-api-web</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>com.alibaba</groupId>
             <artifactId>easyexcel</artifactId>

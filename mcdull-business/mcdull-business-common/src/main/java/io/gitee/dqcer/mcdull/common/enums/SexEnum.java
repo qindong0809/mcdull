@@ -1,35 +1,25 @@
-package io.gitee.dqcer.mcdull.framework.web.enums;
+package io.gitee.dqcer.mcdull.common.enums;
+
+import io.gitee.dqcer.mcdull.framework.web.enums.IEnum;
 
 /**
- * 性别枚举
+ * 性别枚举（跨业务共享取值）。
+ *
+ * <p>从 {@code framework-api-web} 迁入业务公共层：性别取值属于业务字典，
+ * 不是框架技术契约。旧类保留为 {@code @Deprecated} 兼容壳。
  *
  * @author dqcer
  * @since 2022/07/26
  */
-@SuppressWarnings("unused")
 public enum SexEnum implements IEnum<Integer> {
 
-    /**
-     * 未知
-     */
     UNKNOWN(0, "未知"),
-    /**
-     * 男
-     */
     MALE(1, "男"),
-
-    /**
-     * 女
-     */
     FEMALE(2, "女"),
-
-    /**
-     * 未说明
-     */
     UNSPECIFIED(9, "未说明");
 
     SexEnum(Integer code, String text) {
-        init(code, text);
+        this.init(code, text);
     }
 
     public static SexEnum toEnum(int code) {

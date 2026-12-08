@@ -347,6 +347,35 @@ public final class ArchitectureEnforcer {
                 .allowEmptyShould(false);
     }
 
+    /**
+     * 业务代码不得依赖 framework 中的取值枚举。
+     * <p>
+     * InactiveEnum / SexEnum 已从 framework 删除并迁至 business-common。本规则守住边界：
+     * 未来若有人把业务取值枚举加回 framework 并被业务引用，立即失败。
+     * 零引用是目标状态，因此 {@code allowEmptyShould(true)}。
+     *
+     * @return {@link ArchRule}
+     */
+    public static ArchRule businessMustNotDependOnFrameworkValueEnumsRule() {
+        return noClasses()
+                .that().resideInAPackage("io.gitee.dqcer.mcdull..")
+                .should(new ArchCondition<JavaClass>("not depend on framework value enums") {
+                    @Override
+                    public void check(JavaClass javaClass, ConditionEvents events) {
+                        javaClass.getDirectDependenciesFromSelf().stream()
+                                .filter(d -> d.getTargetClass().getPackageName()
+                                        .equals("io.gitee.dqcer.mcdull.framework.web.enums"))
+                                .filter(d -> d.getTargetClass().getSimpleName().matches("(InactiveEnum|SexEnum)"))
+                                .forEach(d -> events.add(SimpleConditionEvent.violated(javaClass,
+                                        javaClass.getDescription() + " depends on "
+                                                + d.getTargetClass().getDescription())));
+                    }
+                })
+                .allowEmptyShould(true)
+                .as("业务代码不得依赖 framework 中的取值枚举")
+                .because("业务取值已迁至 business-common，framework 不得再容纳业务枚举");
+    }
+
 
 
 }
