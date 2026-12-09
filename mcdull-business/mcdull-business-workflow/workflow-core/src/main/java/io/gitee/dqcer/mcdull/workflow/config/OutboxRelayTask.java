@@ -41,6 +41,7 @@ public class OutboxRelayTask implements McdullScheduledTask<Void> {
 
     @Override
     public void execute(TaskContext<Void> context) {
+        LogHelp.info(log, "outbox relay starting");
         int delivered = outboxRelayService.runOnce();
         if (delivered > 0) {
             LogHelp.info(log, "outbox relay delivered {} event(s)", delivered);

@@ -81,6 +81,12 @@
             <artifactId>mcdull-framework-api-scheduler</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- system-core 提供本地调度库数据源解析实现 -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>mcdull-framework-spi</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

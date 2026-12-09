@@ -106,6 +106,7 @@ BO 的错位（如 `MenuInfoBO` 曾放在 `..vo..`）由 `boNamingRules()` 与 `
 - `io.gitee.dqcer.mcdull.*.api..` 不得依赖 `*.core..` 与 `*.starter..`
 - api 包内不得出现 `@Component` 及其派生注解（`@Configuration` / `@AutoConfiguration` 等）
 - `*.starter..` 只能由 bootstrap 引用
+- 所有数据源连接信息由 system 服务提供：业务 bootstrap 禁止配置 `spring.datasource.url` / `mcdull.scheduler.data-source-url` 等本地连接串；framework starter 通过 SPI 消费，不直接依赖 `system-api`
 - 禁止 `System.out` / `System.err` / `e.printStackTrace()`
 - 禁止直接抛出 `Exception` / `RuntimeException` / `Throwable`
 

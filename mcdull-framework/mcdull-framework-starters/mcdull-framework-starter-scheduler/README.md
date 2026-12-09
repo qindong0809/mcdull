@@ -35,7 +35,8 @@ mcdull-framework-starter-scheduler 为 McDull 框架提供统一的定时任务�
 db-scheduler 要求所有调度器实例读写同一张 `scheduled_tasks` 表才能保证集群锁正确。因此：
 - `scheduled_tasks` 表建在 system 模块的业务库（`mcdull-cloud-3`）
 - 所有模块的 Scheduler 都连这个库，不管各模块自己的业务库是什么
-- Starter 自动创建指向统一库的 DataSource Bean（可通过 `mcdull.scheduler.data-source-url` 覆盖）
+- 连接信息由 system 通过 `PlatformDatasourceApi` 下发，starter 经 `SchedulerDataSourceResolver` 获取
+- 表结构由 release SQL 发布物维护，starter 只做存在性校验，不执行 DDL
 
 ### 3. API 形态：三层暴露
 
@@ -80,7 +81,7 @@ db-scheduler 要求所有调度器实例读写同一张 `scheduled_tasks` 表才
 - 状态持久化：StatefulTask 每次执行后可更新持久化状态
 - 运行时管理：SchedulerManager 提供 pause / resume / trigger 手动触发
 - 执行历史：scheduler_task_execution 流水（默认开启），记录每次执行的耗时、状态、traceId
-- 自动建表：启动时自动执行 scheduled_tasks / scheduler_task_execution DDL
+- 表校验：表结构由 release SQL 维护，启动时只校验 scheduled_tasks / scheduler_task_execution 是否存在
 - 拦截器扩展：ExecutionInterceptor 支持 TraceId 关联、耗时统计、失败告警
 - 配置动态化：cron 表达式支持 SpEL 和 Nacos 配置中心
 
@@ -166,10 +167,8 @@ bootstrap 模块依赖 starter 提供运行时装配（自动配置、任务扫�
 mcdull:
   scheduler:
     enabled: true
-    # 统一调度表库的 DataSource（不填则 fallback 到 @Primary DataSource）
-    data-source-url: jdbc:mysql://mcdull.io:3306/mcdull-cloud-3
-    data-source-username: root
-    data-source-password: ${DB_PASSWORD}
+    # 统一调度库连接信息由 system 服务通过 PlatformDatasourceApi 下发，禁止在本地配置 URL/账号/密码
+    datasource-code: platform-scheduler
     # 调度线程数
     thread-count: 10
     # 轮询间隔（毫秒）—— 多久扫一次 scheduled_tasks 表
@@ -522,49 +521,11 @@ public void execute(TaskContext<DataSyncState> context) {
 - 任务失败时自动调用 `SchedulerAlarmService.onFailure()`
 - 默认实现打日志，业务方可以 override 接钉钉/企微告警
 
-### 6. 自动建表
+### 6. 表结构维护
 
-Starter 启动时自动执行 db-scheduler 官方 DDL：
+`scheduled_tasks` 与 `scheduler_task_execution` 的 DDL 统一维护在 `release/v2.0.0/system/v2.0.0_system.full.sql` 中，由发布脚本创建。
 
-```sql
-CREATE TABLE IF NOT EXISTS scheduled_tasks (
-    task_name            VARCHAR(100)  NOT NULL,
-    task_instance        VARCHAR(100)  NOT NULL,
-    task_data            BLOB,
-    execution_time       DATETIME(6)   NULL,
-    picked               TINYINT(1)    NOT NULL DEFAULT 0,
-    picked_by            VARCHAR(100)  NULL,
-    last_success         DATETIME(6)   NULL,
-    last_failure         DATETIME(6)   NULL,
-    consecutive_failures INT           NOT NULL DEFAULT 0,
-    last_heartbeat       DATETIME(6)   NULL,
-    version              INT           NOT NULL,
-    PRIMARY KEY (task_name, task_instance)
-);
-```
-
-默认开启，自动创建执行历史表（`mcdull.scheduler.history.enabled=false` 可关闭）：
-
-```sql
-CREATE TABLE IF NOT EXISTS scheduler_task_execution (
-    id              BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
-    task_name       VARCHAR(100)  NOT NULL COMMENT '任务名称，对应 scheduled_tasks.task_name',
-    task_instance   VARCHAR(100)  NOT NULL COMMENT '任务实例，对应 scheduled_tasks.task_instance',
-    scheduled_at    DATETIME(6)   NULL COMMENT '计划执行时间',
-    started_at      DATETIME(6)   NOT NULL COMMENT '实际开始时间',
-    completed_at    DATETIME(6)   NULL COMMENT '完成时间',
-    status          VARCHAR(16)   NOT NULL COMMENT '执行状态：RUNNING/SUCCESS/FAILED/LOST',
-    executor_node   VARCHAR(128)  NULL COMMENT '执行节点（主机名）',
-    failure_message VARCHAR(2000) NULL COMMENT '失败信息（异常类名 + message）',
-    attempt_number  INT           NOT NULL DEFAULT 1 COMMENT '尝试次数',
-    trace_id        VARCHAR(128)  NULL COMMENT '链路追踪ID',
-    created_time    DATETIME(6)   NOT NULL COMMENT '创建时间',
-    PRIMARY KEY (id),
-    KEY idx_task_started (task_name, started_at),
-    KEY idx_status_started (status, started_at),
-    KEY idx_started (started_at)
-) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '定时任务执行历史';
-```
+Starter 启动时只做只读存在性校验：缺表时直接失败并提示执行发布脚本，不再执行 `CREATE TABLE`。
 
 ### 7. 执行历史
 
@@ -629,12 +590,11 @@ public class HistoryCleanupTask implements McdullScheduledTask<Void> {
 
 ### 1. 统一 DataSource
 
-`SchedulerDataSourceProvider` 按以下顺序解析调度表库数据源：
+`SchedulerDataSourceProvider` 只通过 `SchedulerDataSourceResolver` 获取统一调度库连接描述符：
 
-1. `mcdull.scheduler.data-source-url`（显式指定）
-2. 容器中名为 `dataSource` 的普通数据源
-3. 基于 `spring.datasource.*` 自建独立连接池（推荐，默认走这里）
-4. 容器中唯一的数据源
+- system-bootstrap 由 system-core 注册本地实现（唯一本地例外）
+- 业务服务由 system-starter 注册 Feign 适配器，启动期调用 `PlatformDatasourceApi`
+- 无实现、接口失败或描述符不完整时 fail-fast，禁止 master 兜底、禁止扫描容器数据源
 
 **为什么自建连接池**：业务模块的数据源是 `GlobalDataRoutingDataSource`（`AbstractRoutingDataSource`），依赖 `DynamicContextHolder` 的 ThreadLocal 选择目标库。db-scheduler 的调度线程不会经过业务请求链路，ThreadLocal 为空会导致拿不到连接，因此调度器必须使用独立连接池。
 

@@ -34,6 +34,14 @@
             <scope>provided</scope>
         </dependency>
 
+        <!-- 统一调度库解析 SPI：连接信息由 system 提供 -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>mcdull-framework-spi</artifactId>
+            <version>${project.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
         <!-- Spring Boot auto-configuration -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

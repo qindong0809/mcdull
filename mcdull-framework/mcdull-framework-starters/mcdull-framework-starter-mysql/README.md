@@ -172,7 +172,7 @@ spring:
     tenant-routing-enabled: true
 ```
 
-**当前状态：拦截器只做租户身份校验，不做租户级切库**。租户数据源的读取逻辑（从缓存获取，未命中则经 `system-feign` 查询 master 库并回填缓存）尚未实现，`resolve()` 暂返回 `null`，沿用上层数据源。
+**当前状态：租户切库由 `TenantDataSourceResolver` SPI 实现，system-starter 提供基于 system-api 的远程适配器**。租户数据源连接信息统一由 system 服务提供，业务服务禁止本地持有；未解析到租户数据源时一律 fail-closed，禁止沿用上层数据源或 master 兜底。
 
 租户身份只取服务端会话 `UnifySession.tenantId`，请求头 `tid` 仅做一致性校验，不一致抛 `system.tenant.mismatch`。
 
@@ -182,15 +182,15 @@ spring:
 
 **启用顺序**（从请求进入到 Controller）：
 
-1. `HttpTraceLogFilter`（order=2）：建会话、设置 traceId、切换 `master` 并入栈；
+1. `HttpTraceLogFilter`（order=2）：建会话、设置 traceId；OFF / METADATA 模式切换 `master` 并入栈，TENANT 模式不 push；
 2. `AuthSessionFilter`（order=3）：回填已认证用户的 `userId` / `tenantId` / `tenantIds`；
 3. `DynamicDatasourceInterceptor`（MVC 层，唯一切库点）：
-   - 本地配了 master（system 服务、登录接口）→ 用 master，不切租户库；
+   - 从 system 服务获取管理库配置（仅 system 自身合法；业务服务禁止本地持有 master 连接）→ 用管理库，不切租户库；
    - 否则取请求头 `tid`（空 → `system.tenant.required`），校验属于服务端授权租户集合（否则 `system.tenant.forbidden`）；
-   - 经 SPI 解析数据源（缓存 + system-feign），注册物理池并 `push(tenantKey)`；
+   - 经 SPI 解析数据源（缓存 + system-api），注册物理池并 `push(tenantKey)`；
 4. 退出时：`afterCompletion` 按入栈时记录的 key 精确移除。
 
-**降级行为**：SPI 未配置实现、system 不可用或租户无独立数据源时，沿用当前数据源。
+**降级行为**：SPI 未配置实现、system 不可用或租户无独立数据源时，直接抛出异常并拒绝请求，禁止静默降级。
 
 > 遗留类 `TenantDataRoutingDataSource` 尚未实现（未注册为 Bean），请勿注入使用。
 

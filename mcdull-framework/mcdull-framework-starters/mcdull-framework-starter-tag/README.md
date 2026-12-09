@@ -82,6 +82,9 @@ mcdull:
     clean-header: false
 ```
 
+> `enabled` 只控制路由、透传、清洗与异步传播能力，不影响只读契约 `EnvTagContext`。
+> 关闭时 `EnvTagContext` 仍可注入，`getTag()` 返回 `null`。
+
 ---
 
 ## 四、 路由选址漏斗规则

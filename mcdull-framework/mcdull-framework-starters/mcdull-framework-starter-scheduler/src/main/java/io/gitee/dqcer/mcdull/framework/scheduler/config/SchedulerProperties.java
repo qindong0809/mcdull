@@ -22,25 +22,11 @@ public class SchedulerProperties {
     private boolean enabled = true;
 
     /**
-     * 统一调度表库 JDBC URL。
-     * <p>不填则 fallback 到 {@code @Primary DataSource}。
+     * 统一调度库在 system 侧的稳定编码。
+     * <p>连接 URL / 账号 / 密码一律由 system 通过 {@code SchedulerDataSourceResolver} 提供，
+     * 业务服务禁止本地配置。</p>
      */
-    private String dataSourceUrl;
-
-    /**
-     * 统一调度表库用户名。
-     */
-    private String dataSourceUsername;
-
-    /**
-     * 统一调度表库密码。
-     */
-    private String dataSourcePassword;
-
-    /**
-     * 统一调度表库驱动类。默认 MySQL。
-     */
-    private String dataSourceDriverClassName = "com.mysql.cj.jdbc.Driver";
+    private String datasourceCode = "platform-scheduler";
 
     /**
      * 调度线程数。

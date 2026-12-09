@@ -6,7 +6,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class TagProperties {
 
     /**
-     * 是否开启全链路标签路由（默认开启）
+     * 是否开启全链路标签路由能力（默认开启）。
+     * 关闭时仅停用路由、透传、清洗与异步传播；只读契约 {@code EnvTagContext} 仍然可用。
      */
     private boolean enabled = true;
 

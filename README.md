@@ -320,7 +320,7 @@ schedulerManager.resumeTask("db-backup");    // 恢复
 
 核心特性：
 - **集群安全**：所有调度器实例读写同一张 `scheduled_tasks` 表，数据库行锁保证多实例下单次执行
-- **自动建表**：启动时 `CREATE TABLE IF NOT EXISTS`，业务方无需手动建表
+- **表校验**：表结构由 release SQL 发布物维护，启动时只校验表存在，不执行 DDL
 - **失败重试**：支持 FIXED / EXPONENTIAL 退避策略
 - **状态持久化**：有状态任务由底层调度器维护 data，下次执行可通过 `TaskContext.data()` 读取
 - **运行时管理**：`SchedulerManager` 提供手动触发/暂停/恢复，`TaskQueryService` 提供任务列表和执行历史查询
@@ -377,6 +377,8 @@ mcdull:
     strict: false        # true = 找不到标签实例直接阻断，绝不回流基准池（生产强隔离）
     clean-header: false  # true = 网关剥离外部传入的 X-Env-Tag，防伪造染色
 ```
+
+> `mcdull.tag.enabled` 只关闭路由等主动能力，不会移除只读契约 `EnvTagContext`：关闭时它仍可注入，`getTag()` 返回 `null`。
 
 选址按三级漏斗降级，兼顾隔离精度与调用链可用性：
 
@@ -733,7 +735,7 @@ mvn -B -pl mcdull-business/mcdull-business-demo/demo-core test -Dtest=DemoTaskEn
 - IDE：IntelliJ IDEA（推荐）
 - 激活 profile：`SPRING_PROFILES_ACTIVE=local`
 - 配置文件：各 `*-bootstrap/src/main/resources/application-local.yml`（仅本地默认值）
-- 数据库：仅 system 使用 `SYSTEM_DB_HOST` / `SYSTEM_DB_USER` / `SYSTEM_DB_PASSWORD` 指向本地管理库（`*_DB_HOST` 只写主机名，端口与库名在 yml 中写死）；blaze / focus / workflow / demo 是多租户业务服务，禁止配置本地 `spring.datasource.url`，租户数据源由 system 按请求 `tid` 下发
+- 数据库：**所有数据源连接信息统一由 system 服务提供**。仅 system-bootstrap 通过 `SYSTEM_DB_HOST` / `SYSTEM_DB_USER` / `SYSTEM_DB_PASSWORD` 持有本地管理库连接；blaze / focus / workflow / demo 禁止配置任何本地数据源连接串（包括 `spring.datasource.url` 与 `mcdull.scheduler.data-source-url`），租户库与统一调度库的连接信息均通过 system-api 获取，详见 `doc/架构分层与依赖治理规范.md` 第九节
 - Redis：默认本机实例，可用 `*_REDIS_HOST` 等环境变量覆盖
 - Nacos：全环境默认启用，需保证 `NACOS_ADDR` 可达
 

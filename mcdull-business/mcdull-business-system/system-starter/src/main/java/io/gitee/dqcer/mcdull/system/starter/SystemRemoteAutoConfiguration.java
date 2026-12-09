@@ -1,16 +1,20 @@
 package io.gitee.dqcer.mcdull.system.starter;
 
+import io.gitee.dqcer.mcdull.framework.spi.datasource.SchedulerDataSourceResolver;
 import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceResolver;
 import io.gitee.dqcer.mcdull.framework.spi.permission.UserPermissionResolver;
 import io.gitee.dqcer.mcdull.system.api.crypto.DataSourceCipher;
 import io.gitee.dqcer.mcdull.system.api.crypto.DataSourceKeyProvider;
+import io.gitee.dqcer.mcdull.system.api.service.PlatformDatasourceApi;
 import io.gitee.dqcer.mcdull.system.api.service.TenantDataSourceApi;
 import io.gitee.dqcer.mcdull.system.api.service.fallback.AuthApiFallback;
 import io.gitee.dqcer.mcdull.system.api.service.fallback.ConfigApiFallback;
 import io.gitee.dqcer.mcdull.system.api.service.fallback.IpRegionApiFallback;
+import io.gitee.dqcer.mcdull.system.api.service.fallback.PlatformDatasourceApiFallback;
 import io.gitee.dqcer.mcdull.system.api.service.fallback.TenantApiFallback;
 import io.gitee.dqcer.mcdull.system.api.service.fallback.TenantDataSourceApiFallback;
 import io.gitee.dqcer.mcdull.system.starter.permission.UserPermissionFeignResolver;
+import io.gitee.dqcer.mcdull.system.starter.scheduler.SchedulerDataSourceFeignResolver;
 import io.gitee.dqcer.mcdull.system.starter.tenant.RemoteDataSourceKeyProvider;
 import io.gitee.dqcer.mcdull.system.starter.tenant.TenantDataSourceFeignResolver;
 import org.springframework.beans.factory.ObjectProvider;
@@ -53,6 +57,13 @@ public class SystemRemoteAutoConfiguration {
     }
 
     @Bean
+    @ConditionalOnMissingBean(SchedulerDataSourceResolver.class)
+    public SchedulerDataSourceResolver schedulerDataSourceResolver(PlatformDatasourceApi platformDatasourceApi,
+                                                                   DataSourceCipher dataSourceCipher) {
+        return new SchedulerDataSourceFeignResolver(platformDatasourceApi, dataSourceCipher);
+    }
+
+    @Bean
     @ConditionalOnMissingBean(UserPermissionResolver.class)
     public UserPermissionResolver userPermissionResolver() {
         return new UserPermissionFeignResolver();
@@ -90,5 +101,11 @@ public class SystemRemoteAutoConfiguration {
     @ConditionalOnMissingBean(TenantApiFallback.class)
     public TenantApiFallback tenantApiFallback() {
         return new TenantApiFallback();
+    }
+
+    @Bean(autowireCandidate = false)
+    @ConditionalOnMissingBean(PlatformDatasourceApiFallback.class)
+    public PlatformDatasourceApiFallback platformDatasourceApiFallback() {
+        return new PlatformDatasourceApiFallback();
     }
 }
