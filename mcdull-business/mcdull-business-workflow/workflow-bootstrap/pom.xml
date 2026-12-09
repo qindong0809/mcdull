@@ -95,5 +95,11 @@
             <artifactId>mcdull-framework-starter-monitor</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- outbox relay 运行时装配：db-scheduler 集群安全调度 -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>mcdull-framework-starter-scheduler</artifactId>
+            <version>${project.version}</version>
+        </dependency>
     </dependencies>
 </project>

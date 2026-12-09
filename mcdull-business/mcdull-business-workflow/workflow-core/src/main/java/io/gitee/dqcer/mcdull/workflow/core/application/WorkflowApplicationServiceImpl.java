@@ -5,6 +5,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.workflow.web.service.IFlowDefinitionService;
 import org.dromara.warm.flow.core.FlowEngine;
 import org.dromara.warm.flow.core.dto.FlowCombine;
@@ -763,6 +764,7 @@ public class WorkflowApplicationServiceImpl implements WorkflowApplicationServic
     private void insertEvent(String eventType, String aggregateId, Object payload) {
         Map<String, Object> row = new HashMap<>();
         row.put("id", IdUtil.getSnowflakeNextId());
+        row.put("tenantId", UserContextHolder.current().getTenantId());
         row.put("eventType", eventType);
         row.put("aggregateId", aggregateId);
         row.put("payloadJson", json(payload));

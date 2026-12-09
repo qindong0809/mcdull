@@ -8,6 +8,7 @@ import io.gitee.dqcer.mcdull.system.api.service.TenantDataSourceApi;
 import io.gitee.dqcer.mcdull.system.api.service.fallback.AuthApiFallback;
 import io.gitee.dqcer.mcdull.system.api.service.fallback.ConfigApiFallback;
 import io.gitee.dqcer.mcdull.system.api.service.fallback.IpRegionApiFallback;
+import io.gitee.dqcer.mcdull.system.api.service.fallback.TenantApiFallback;
 import io.gitee.dqcer.mcdull.system.api.service.fallback.TenantDataSourceApiFallback;
 import io.gitee.dqcer.mcdull.system.starter.permission.UserPermissionFeignResolver;
 import io.gitee.dqcer.mcdull.system.starter.tenant.RemoteDataSourceKeyProvider;
@@ -83,5 +84,11 @@ public class SystemRemoteAutoConfiguration {
     @ConditionalOnMissingBean(TenantDataSourceApiFallback.class)
     public TenantDataSourceApiFallback tenantDataSourceApiFallback() {
         return new TenantDataSourceApiFallback();
+    }
+
+    @Bean(autowireCandidate = false)
+    @ConditionalOnMissingBean(TenantApiFallback.class)
+    public TenantApiFallback tenantApiFallback() {
+        return new TenantApiFallback();
     }
 }

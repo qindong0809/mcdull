@@ -18,6 +18,11 @@ public final class WorkflowConstant {
     public static final String SERVICE_NAME = "workflow-bootstrap";
 
     /**
+     * 租户开通应用编码：与租户初始化脚本目录名 init/{app}/schema.sql 对齐。
+     */
+    public static final String APPLICATION_CODE = "workflow";
+
+    /**
      * Feign 客户端扫描包。
      */
     public static final String CLIENT_BASE_PACKAGE = "io.gitee.dqcer.mcdull.workflow.api.service";

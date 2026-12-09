@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.gitee.dqcer.mcdull.workflow.web.mapper.OutboxMapper">
+
+    <sql id="eventColumns">
+        id, event_type, aggregate_id, payload_json, retry_count, next_retry_time
+    </sql>
+
+    <select id="lockPending" resultType="io.gitee.dqcer.mcdull.workflow.model.bo.OutboxEventBO">
+        SELECT <include refid="eventColumns"/>
+        FROM flow_event_outbox
+        WHERE del_flag = '0'
+          AND status IN ('PENDING', 'FAILED')
+          AND next_retry_time &lt;= #{now}
+        ORDER BY next_retry_time ASC, id ASC
+        LIMIT #{limit}
+        FOR UPDATE SKIP LOCKED
+    </select>
+
+    <update id="markProcessing">
+        UPDATE flow_event_outbox
+        SET status = 'PROCESSING',
+            locked_at = DATE_ADD(#{now}, INTERVAL #{leaseSeconds} SECOND),
+            update_time = #{now}
+        WHERE del_flag = '0' AND status IN ('PENDING', 'FAILED')
+        <if test="ids != null and ids.size() > 0">
+          AND id IN
+          <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        </if>
+    </update>
+
+    <update id="markSent">
+        UPDATE flow_event_outbox
+        SET status = 'SENT', update_time = NOW(), locked_at = NULL
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+
+    <update id="markRetry">
+        UPDATE flow_event_outbox
+        SET status = <choose><when test="terminal">'FAILED'</when><otherwise>'PENDING'</otherwise></choose>,
+            retry_count = #{retryCount},
+            next_retry_time = #{nextRetryTime},
+            update_time = NOW(),
+            locked_at = NULL
+        WHERE id = #{id} AND del_flag = '0'
+    </update>
+
+    <update id="recycleExpired">
+        UPDATE flow_event_outbox
+        SET status = 'PENDING', locked_at = NULL, update_time = NOW()
+        WHERE del_flag = '0'
+          AND status = 'PROCESSING'
+          AND locked_at &lt; #{now}
+    </update>
+
+</mapper>

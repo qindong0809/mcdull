@@ -45,6 +45,12 @@
             <artifactId>mcdull-framework-starter-mysql</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- 业务只依赖调度契约；运行时装配由 workflow-bootstrap 的 starter-scheduler 提供 -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>mcdull-framework-api-scheduler</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
             <dependency>
             <groupId>${project.groupId}</groupId>

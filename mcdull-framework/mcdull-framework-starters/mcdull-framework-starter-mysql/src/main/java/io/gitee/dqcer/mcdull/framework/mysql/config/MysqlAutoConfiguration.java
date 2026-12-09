@@ -29,6 +29,7 @@ import io.gitee.dqcer.mcdull.framework.mysql.properties.DruidConsoleProperties;
 import io.gitee.dqcer.mcdull.framework.mysql.properties.TenantRoutingMode;
 import io.gitee.dqcer.mcdull.framework.mysql.properties.TenantRoutingProperties;
 import io.gitee.dqcer.mcdull.framework.mysql.routing.SwitchableDataSource;
+import io.gitee.dqcer.mcdull.framework.mysql.service.TenantTaskExecutor;
 import io.gitee.dqcer.mcdull.framework.spi.AsyncContextPropagator;
 import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceResolver;
 import jakarta.annotation.Resource;
@@ -309,6 +310,19 @@ public class MysqlAutoConfiguration {
     @Bean
     public PlatformTransactionManager transactionManager() {
         return new DataSourceTransactionManager(dataSource);
+    }
+
+    /**
+     * 后台任务的受控切库执行器。与请求侧拦截器共同构成两个合法切库入口，
+     * 业务批量任务不直接接触 DynamicContextHolder。
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public TenantTaskExecutor tenantTaskExecutor(
+            ObjectProvider<TenantDataSourceResolver> resolverProvider,
+            SwitchableDataSource switchableDataSource,
+            DataSourceProperties dataSourceProperties) {
+        return new TenantTaskExecutor(resolverProvider, switchableDataSource, dataSourceProperties);
     }
 
     /**

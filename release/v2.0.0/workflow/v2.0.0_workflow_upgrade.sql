@@ -9,8 +9,17 @@
 --   ALTER TABLE ... ADD COLUMN IF NOT EXISTS ...（MySQL 5.7 需用 information_schema 守卫）
 --   INSERT IGNORE INTO ... / INSERT ... ON DUPLICATE KEY UPDATE ...
 
--- 示例（取消注释后按实际改写）：
--- ALTER TABLE `flow_definition` ADD COLUMN `new_col` varchar(64) default null comment '新字段';
+-- outbox relay：租约字段（PROCESSING 状态的崩溃回收依据）
+SET @col_exists = (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_event_outbox' AND COLUMN_NAME = 'locked_at'
+);
+SET @ddl = IF(@col_exists = 0,
+  'ALTER TABLE `flow_event_outbox` ADD COLUMN `locked_at` datetime DEFAULT NULL COMMENT ''投递租约到期时间'' AFTER `next_retry_time`',
+  'SELECT 1');
+PREPARE stmt FROM @ddl;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 INSERT IGNORE INTO sys_sql_log(system, scope, version, script_name, applied_time)
 VALUES ('workflow', 'master', 'v2.0.0', 'v2.0.0_workflow_upgrade', NOW());

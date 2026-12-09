@@ -7,6 +7,7 @@ import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.base.util.PageUtil;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
 import io.gitee.dqcer.mcdull.framework.mysql.basic.BasicCurdServiceImpl;
+import io.gitee.dqcer.mcdull.system.api.vo.EnabledTenantVO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.TenantAddDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.TenantQueryDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.TenantUpdateDTO;
@@ -14,6 +15,7 @@ import io.gitee.dqcer.mcdull.system.core.model.entity.DatasourceEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.TenantEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.TenantMenuEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.TenantUserEntity;
+import io.gitee.dqcer.mcdull.system.core.model.enums.TenantInitStatusEnum;
 import io.gitee.dqcer.mcdull.system.core.model.enums.TenantIsolationModeEnum;
 import io.gitee.dqcer.mcdull.system.core.model.enums.TenantOwnerTypeEnum;
 import io.gitee.dqcer.mcdull.system.core.model.vo.DatasourceOptionVO;
@@ -143,6 +145,25 @@ public class TenantServiceImpl extends BasicCurdServiceImpl<TenantMapper, Tenant
     @Override
     public Set<Integer> authorizedTenantIds(Integer userId) {
         return tenantUserMapper.selectTenantIdsByUserId(userId);
+    }
+
+    @Override
+    public List<EnabledTenantVO> listEnabled() {
+        LambdaQueryWrapper<TenantEntity> query = new LambdaQueryWrapper<>();
+        query.eq(TenantEntity::getDelFlag, false)
+                .eq(TenantEntity::getInactive, false)
+                .eq(TenantEntity::getInitStatus, TenantInitStatusEnum.SUCCESS.getCode());
+        return baseMapper.selectList(query).stream()
+                .filter(tenant -> tenant.getExpireTime() == null || !tenant.getExpireTime().before(new Date()))
+                .map(tenant -> {
+                    EnabledTenantVO vo = new EnabledTenantVO();
+                    vo.setTenantId(tenant.getId());
+                    vo.setDatabaseName(tenant.getDatabaseName());
+                    vo.setApplicationCode(tenant.getApplicationCode() == null ? Collections.emptyList()
+                            : JSON.parseArray(tenant.getApplicationCode(), String.class));
+                    return vo;
+                })
+                .collect(Collectors.toList());
     }
 
     private void validate(TenantAddDTO dto, Integer excludeId) {
