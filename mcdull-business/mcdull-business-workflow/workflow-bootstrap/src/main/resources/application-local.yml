@@ -38,6 +38,9 @@ mcdull:
 logging:
   level:
     io.gitee.dqcer.mcdull.workflow: debug
+    io.gitee.dqcer.mcdull.system.api.service: debug
+    io.gitee.dqcer.mcdull.framework.feign: debug
+
 
 springdoc:
   api-docs:
