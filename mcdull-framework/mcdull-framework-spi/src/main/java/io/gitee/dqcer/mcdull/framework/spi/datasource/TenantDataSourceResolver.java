@@ -1,5 +1,7 @@
 package io.gitee.dqcer.mcdull.framework.spi.datasource;
 
+import java.util.Map;
+
 /**
  * 租户路由解析 SPI。
  * <p>
@@ -34,6 +36,11 @@ public interface TenantDataSourceResolver {
                                                     Boolean administratorFlag) {
             throw new IllegalStateException("NOOP resolver must not be used");
         }
+
+        @Override
+        public     Map<Integer, TenantRoutingDecision> resolveForTasks(String applicationCode) {
+            throw new IllegalStateException("NOOP resolver must not be used");
+            }
     };
 
     /**
@@ -47,4 +54,18 @@ public interface TenantDataSourceResolver {
     TenantRoutingDecision resolveRouting(String userId,
                                          Integer tenantId,
                                          Boolean administratorFlag);
+
+    /**
+     * 后台任务批量解析：按应用编码发现租户并返回可用数据源。
+     *
+     * <p>与请求侧 {@link #resolveRouting} 分离：任务无用户身份，不做用户-租户授权判断；
+     * 租户发现、appCode 过滤、数据源解析由 provider 一次完成。
+     * 返回的 Map 中只包含可用租户，调用方按 tenantId 遍历执行。</p>
+     *
+     * @param applicationCode 调用方应用编码；为空表示不过滤
+     * @return tenantId → 路由决策（仅含可用租户）
+     */
+    default Map<Integer, TenantRoutingDecision> resolveForTasks(String applicationCode) {
+        throw new UnsupportedOperationException("batch task datasource resolution not supported by this resolver");
+    }
 }

@@ -23,5 +23,6 @@
         <module>mcdull-framework-api-flow</module>
         <module>mcdull-framework-api-scheduler</module>
         <module>mcdull-framework-api-security</module>
+        <module>mcdull-framework-api-tag</module>
     </modules>
 </project>

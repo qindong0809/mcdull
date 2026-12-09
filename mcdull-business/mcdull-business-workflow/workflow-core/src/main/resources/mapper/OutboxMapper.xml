@@ -3,7 +3,7 @@
 <mapper namespace="io.gitee.dqcer.mcdull.workflow.web.mapper.OutboxMapper">
 
     <sql id="eventColumns">
-        id, event_type, aggregate_id, payload_json, retry_count, next_retry_time
+        id, event_type, flow_code, aggregate_id, payload_json, retry_count, next_retry_time
     </sql>
 
     <select id="lockPending" resultType="io.gitee.dqcer.mcdull.workflow.model.bo.OutboxEventBO">

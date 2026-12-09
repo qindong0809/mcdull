@@ -13,6 +13,7 @@ public enum WorkflowCodeEnum implements ICode {
     DEFINITION_NOT_FOUND(999600, "流程定义不存在"),
     DEFINITION_NOT_PUBLISHED(999601, "流程定义未发布"),
     DEFINITION_DISABLED(999602, "流程定义已挂起"),
+    FLOW_CODE_PREFIX_INVALID(999603, "flowCode 前缀必须是合法的应用编码"),
     INSTANCE_NOT_FOUND(999610, "流程实例不存在"),
     INSTANCE_STATUS_INVALID(999611, "流程实例状态不允许当前操作"),
     TASK_NOT_FOUND(999620, "流程任务不存在"),

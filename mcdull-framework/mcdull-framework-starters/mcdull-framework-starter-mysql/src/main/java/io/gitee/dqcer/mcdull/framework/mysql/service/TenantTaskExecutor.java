@@ -12,7 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 
-import java.util.List;
+import java.util.Map;
 import java.util.function.IntConsumer;
 
 /**
@@ -30,6 +30,12 @@ public class TenantTaskExecutor {
 
     private static final Logger log = LoggerFactory.getLogger(TenantTaskExecutor.class);
 
+    /** MySQL ER_NO_SUCH_TABLE：表不存在 */
+    private static final int ER_NO_SUCH_TABLE = 1146;
+
+    /** JDBC SQLState：base table or view not found */
+    private static final String SQL_STATE_TABLE_NOT_FOUND = "42S02";
+
     private final ObjectProvider<TenantDataSourceResolver> resolverProvider;
 
     private final SwitchableDataSource switchableDataSource;
@@ -45,27 +51,44 @@ public class TenantTaskExecutor {
     }
 
     /**
-     * 在每个租户库上下文中执行一次 action，单租户失败不影响其余租户。
+     * 在每个开通该应用的租户库上下文中执行一次 action，单租户失败不影响其余租户。
      *
-     * @param tenantIds 租户 ID 列表（由调用方过滤后传入）
-     * @param action    在租户库上下文中执行的动作，入参为 tenantId
+     * <p>租户发现、appCode 过滤、数据源解析由 resolver 一次完成；调用方只提供应用编码与动作。</p>
+     *
+     * @param applicationCode 调用方应用编码（如 workflow），为空表示不过滤
+     * @param action          在租户库上下文中执行的动作，入参为 tenantId
      * @return 成功/失败汇总
      */
-    public TenantTaskResult execute(List<Integer> tenantIds, IntConsumer action) {
-        TenantDataSourceResolver resolver = resolverProvider.orderedStream().findFirst()
-                .orElse(TenantDataSourceResolver.NOOP);
+    public TenantTaskResult execute(String applicationCode, IntConsumer action) {
+        TenantDataSourceResolver resolver = resolverProvider.orderedStream().findFirst().orElse(TenantDataSourceResolver.NOOP);
         if (!resolver.enabled()) {
             LogHelp.info(log, "tenant task skipped: tenant routing disabled");
             return new TenantTaskResult(0, 0);
         }
-        if (tenantIds == null || tenantIds.isEmpty()) {
+
+        Map<Integer, TenantRoutingDecision> decisions;
+        try {
+            decisions = resolver.resolveForTasks(applicationCode);
+        } catch (RuntimeException ex) {
+            LogHelp.error(log, "resolve tenant data sources failed, skip this round. app={}, cause={}",
+                    applicationCode, ex.getMessage(), ex);
+            return new TenantTaskResult(0, 0);
+        }
+        if (decisions == null || decisions.isEmpty()) {
             return new TenantTaskResult(0, 0);
         }
 
         int succeeded = 0;
         int failed = 0;
-        for (Integer tenantId : tenantIds) {
-            if (this.runOne(resolver, tenantId, action)) {
+        for (Map.Entry<Integer, TenantRoutingDecision> entry : decisions.entrySet()) {
+            Integer tenantId = entry.getKey();
+            TenantRoutingDecision decision = entry.getValue();
+            if (decision == null || !decision.authorized() || decision.dataSource() == null) {
+                LogHelp.warn(log, "tenant task skipped, no available datasource. tenantId={}", tenantId);
+                failed++;
+                continue;
+            }
+            if (runOne(decision, tenantId, action)) {
                 succeeded++;
             } else {
                 failed++;
@@ -74,13 +97,7 @@ public class TenantTaskExecutor {
         return new TenantTaskResult(succeeded, failed);
     }
 
-    private boolean runOne(TenantDataSourceResolver resolver, Integer tenantId, IntConsumer action) {
-        TenantRoutingDecision decision = resolver.resolveRouting("", tenantId, Boolean.TRUE);
-        if (decision == null || !decision.authorized() || decision.dataSource() == null) {
-            LogHelp.warn(log, "tenant task skipped, not authorized. tenantId={}", tenantId);
-            return false;
-        }
-
+    private boolean runOne(TenantRoutingDecision decision, Integer tenantId, IntConsumer action) {
         TenantRoutingDecision.DataSource ds = decision.dataSource();
         ensureDataSource(ds);
 
@@ -91,7 +108,13 @@ public class TenantTaskExecutor {
             action.accept(tenantId);
             return true;
         } catch (RuntimeException ex) {
-            LogHelp.error(log, "tenant task failed. tenantId={}, cause={}", tenantId, ex.getMessage());
+            if (isTableMissing(ex)) {
+                // 表缺失属于租户库 schema 未就绪/被删，跳过本租户；不重试、不上报，由 error 日志暴露
+                LogHelp.error(log, "tenant task skipped: table missing in tenant schema. tenantId={}, cause={}",
+                        tenantId, ex.getMessage());
+            } else {
+                LogHelp.error(log, "tenant task failed. tenantId={}, cause={}", tenantId, ex.getMessage());
+            }
             return false;
         } finally {
             if (pushedKey != null) {
@@ -104,6 +127,26 @@ public class TenantTaskExecutor {
                 }
             }
         }
+    }
+
+    /**
+     * 沿异常链识别 MySQL 表不存在错误。MyBatis/Druid 会包装 SQLException，故需遍历 cause 链。
+     */
+    private static boolean isTableMissing(Throwable ex) {
+        Throwable cursor = ex;
+        while (cursor != null) {
+            if (cursor instanceof java.sql.SQLException sqlEx) {
+                if (sqlEx.getErrorCode() == ER_NO_SUCH_TABLE
+                        || SQL_STATE_TABLE_NOT_FOUND.equals(sqlEx.getSQLState())) {
+                    return true;
+                }
+            }
+            if (cursor.getCause() == cursor) {
+                break;
+            }
+            cursor = cursor.getCause();
+        }
+        return false;
     }
 
     private void ensureDataSource(TenantRoutingDecision.DataSource ds) {

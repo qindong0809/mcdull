@@ -21,5 +21,17 @@ PREPARE stmt FROM @ddl;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
 
+-- outbox 回调路由：flow_code 字段（回调下游的路由键）
+SET @col_exists = (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'flow_event_outbox' AND COLUMN_NAME = 'flow_code'
+);
+SET @ddl = IF(@col_exists = 0,
+  'ALTER TABLE `flow_event_outbox` ADD COLUMN `flow_code` varchar(100) DEFAULT NULL COMMENT ''流程编码，回调路由键'' AFTER `event_type`',
+  'SELECT 1');
+PREPARE stmt FROM @ddl;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
 INSERT IGNORE INTO sys_sql_log(system, scope, version, script_name, applied_time)
 VALUES ('workflow', 'master', 'v2.0.0', 'v2.0.0_workflow_upgrade', NOW());

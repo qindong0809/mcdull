@@ -39,6 +39,18 @@
             <artifactId>workflow-api</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- 跨业务应用身份：flowCode 前缀校验 -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>mcdull-business-common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- 环境标签读取契约：不依赖 starter-tag 实现 -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>mcdull-framework-api-tag</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- MyBatis-Plus 的 LambdaQueryWrapper/Wrappers/Page 由本模块直接使用 -->
         <dependency>
             <groupId>${project.groupId}</groupId>

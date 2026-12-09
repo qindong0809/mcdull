@@ -18,9 +18,14 @@
   <dependencies>
     <!-- 跨 starter 的线程上下文传播契约 -->
     <dependency>
-      <groupId>${project.groupId}</groupId>
-      <artifactId>mcdull-framework-spi</artifactId>
-      <version>${project.version}</version>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>mcdull-framework-spi</artifactId>
+        <version>${project.version}</version>
+    </dependency>
+    <dependency>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>mcdull-framework-api-tag</artifactId>
+        <version>${project.version}</version>
     </dependency>
 
     <!-- 核心依赖：Spring Cloud LoadBalancer -->

@@ -4,10 +4,10 @@
 
     <insert id="insertEvent">
         INSERT INTO flow_event_outbox
-            (id, tenant_id, event_type, aggregate_id, payload_json, status, retry_count,
+            (id, tenant_id, event_type, flow_code, aggregate_id, payload_json, status, retry_count,
              next_retry_time, create_time, update_time, del_flag)
         VALUES
-            (#{row.id}, #{row.tenantId}, #{row.eventType}, #{row.aggregateId}, #{row.payloadJson},
+            (#{row.id}, #{row.tenantId}, #{row.eventType}, #{row.flowCode}, #{row.aggregateId}, #{row.payloadJson},
              'PENDING', 0, now(), now(), now(), '0')
     </insert>
 

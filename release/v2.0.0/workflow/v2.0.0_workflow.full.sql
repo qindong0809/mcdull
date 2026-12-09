@@ -178,6 +178,7 @@ CREATE TABLE `flow_event_outbox`
   `id`             bigint       NOT NULL COMMENT '主键id',
   `tenant_id`      varchar(40)  DEFAULT NULL COMMENT '租户id',
   `event_type`     varchar(64)  NOT NULL COMMENT '事件类型',
+  `flow_code`      varchar(100) DEFAULT NULL COMMENT '流程编码，回调路由键',
   `aggregate_id`   varchar(100) DEFAULT NULL COMMENT '聚合根id',
   `payload_json`   text         COMMENT '事件载荷，只含工作流数据',
   `status`         varchar(20)  NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/PROCESSING/SENT/FAILED',

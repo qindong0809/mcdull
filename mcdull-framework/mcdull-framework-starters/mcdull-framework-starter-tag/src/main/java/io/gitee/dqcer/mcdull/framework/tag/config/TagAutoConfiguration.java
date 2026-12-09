@@ -2,6 +2,7 @@ package io.gitee.dqcer.mcdull.framework.tag.config;
 
 import feign.RequestInterceptor;
 import io.gitee.dqcer.mcdull.framework.spi.AsyncContextPropagator;
+import io.gitee.dqcer.mcdull.framework.tag.EnvTagContext;
 import io.gitee.dqcer.mcdull.framework.tag.context.EnvTagContextPropagator;
 import io.gitee.dqcer.mcdull.framework.tag.context.EnvTagContextHolder;
 import jakarta.servlet.FilterChain;
@@ -43,6 +44,14 @@ public class TagAutoConfiguration {
     @Bean
     public AsyncContextPropagator envTagContextPropagator() {
         return new EnvTagContextPropagator();
+    }
+
+    /**
+     * 只读上下文契约：业务模块只依赖 api-tag，不依赖本 starter。
+     */
+    @Bean
+    public EnvTagContext envTagContext() {
+        return EnvTagContextHolder::getTag;
     }
 
     /**

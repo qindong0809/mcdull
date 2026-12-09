@@ -6,8 +6,11 @@ import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import io.gitee.dqcer.mcdull.common.enums.ApplicationCode;
+import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.base.util.PageUtil;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
+import io.gitee.dqcer.mcdull.workflow.api.enums.WorkflowCodeEnum;
 import io.gitee.dqcer.mcdull.workflow.model.dto.FlowDefinitionDTO;
 import io.gitee.dqcer.mcdull.workflow.model.vo.FlowDefinitionVO;
 import io.gitee.dqcer.mcdull.workflow.web.service.IFlowDefinitionService;
@@ -59,8 +62,19 @@ public class FlowDefinitionServiceImpl implements IFlowDefinitionService {
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Boolean add(FlowDefinitionDTO flowDefinition) {
+        validateFlowCode(flowDefinition.getFlowCode());
         flowDefinition.setDelFlag("0");
         return defService.checkAndSave(flowDefinition);
+    }
+
+    /**
+     * 约定 flowCode = {applicationCode}_{flowName}，前缀必须是已知应用编码。
+     */
+    private void validateFlowCode(String flowCode) {
+        String prefix = ApplicationCode.prefixOf(flowCode);
+        if (prefix == null || !ApplicationCode.contains(prefix)) {
+            throw new BusinessException(WorkflowCodeEnum.FLOW_CODE_PREFIX_INVALID);
+        }
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -78,6 +92,9 @@ public class FlowDefinitionServiceImpl implements IFlowDefinitionService {
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Boolean updateById(FlowDefinitionDTO flowDefinition) {
+        if (StrUtil.isNotBlank(flowDefinition.getFlowCode())) {
+            validateFlowCode(flowDefinition.getFlowCode());
+        }
         return defService.updateById(flowDefinition);
     }
 

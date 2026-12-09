@@ -33,6 +33,11 @@ public final class WorkflowConstant {
     public static final String BASE_PATH = GlobalConstant.INNER_API + "/workflow/v1";
 
     /**
+     * 业务服务必须实现的回调端点（由 workflow 主动调用）。
+     */
+    public static final String CALLBACK_PATH = GlobalConstant.INNER_API + "/workflow/callback";
+
+    /**
      * 批量读上限。
      */
     public static final int MAX_BATCH_READ_SIZE = 500;

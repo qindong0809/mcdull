@@ -13,9 +13,15 @@ import io.gitee.dqcer.mcdull.system.api.crypto.DataSourceCipher;
 import io.gitee.dqcer.mcdull.system.api.service.TenantDataSourceApi;
 import io.gitee.dqcer.mcdull.system.api.vo.RemoteTenantDataSourceInfoVO;
 import io.gitee.dqcer.mcdull.system.api.vo.TenantRoutingDecisionVO;
+import io.gitee.dqcer.mcdull.system.api.vo.TenantTaskDataSourceVO;
 import jakarta.annotation.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 租户路由 SPI 适配器：缓存 + system-feign 回源。
@@ -81,6 +87,64 @@ public class TenantDataSourceFeignResolver implements TenantDataSourceResolver {
 
         TenantRoutingDecision.DataSource ds = decryptAndValidate(cached.getDataSource(), tenantId);
         return new TenantRoutingDecision(true, ds);
+    }
+
+    @Override
+    public Map<Integer, TenantRoutingDecision> resolveForTasks(String applicationCode) {
+        InnerResult<List<TenantTaskDataSourceVO>> result;
+        try {
+            result = tenantDataSourceApi.getDataSourceForTasks(applicationCode);
+        } catch (RuntimeException ex) {
+            LogHelp.error(log, "批量解析租户数据源失败，本轮跳过. app={}, cause={}", applicationCode, ex.getMessage(), ex);
+            throw new TenantRoutingException(TenantCode.DS_UNAVAILABLE, ex);
+        }
+        if (result == null || !result.isOk()) {
+            throw new TenantRoutingException(TenantCode.DS_UNAVAILABLE);
+        }
+        List<TenantTaskDataSourceVO> sources = result.unwrapOrNull();
+        if (sources == null || sources.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        Map<Integer, TenantRoutingDecision> decisions = new LinkedHashMap<>();
+        for (TenantTaskDataSourceVO source : sources) {
+            if (source == null || source.getTenantId() == null) {
+                continue;
+            }
+            try {
+                TenantRoutingDecision.DataSource ds = decryptAndValidate(source);
+                decisions.put(source.getTenantId(), new TenantRoutingDecision(true, ds));
+            } catch (TenantRoutingException ex) {
+                // 单租户数据源异常不影响同批其余租户
+                LogHelp.error(log, "租户数据源校验失败，跳过该租户. tenantId={}, cause={}",
+                        source.getTenantId(), ex.getMessage());
+            }
+        }
+        return decisions;
+    }
+
+    private TenantRoutingDecision.DataSource decryptAndValidate(TenantTaskDataSourceVO source) {
+        Integer tenantId = source.getTenantId();
+        String expectedKey = "tenant_" + tenantId;
+        if (!expectedKey.equals(source.getKey())
+                || isBlank(source.getUrl())
+                || isBlank(source.getUsername())
+                || isBlank(source.getPassword())) {
+            throw new TenantRoutingException(TenantCode.DS_INVALID);
+        }
+
+        String plainPassword;
+        try {
+            plainPassword = dataSourceCipher.decrypt(source.getPassword());
+        } catch (Exception ex) {
+            LogHelp.error(log, "任务数据源密码解密失败. tenantId={}", tenantId, ex);
+            throw new TenantRoutingException(TenantCode.DS_DECRYPT_FAILED, ex);
+        }
+        if (isBlank(plainPassword)) {
+            throw new TenantRoutingException(TenantCode.DS_DECRYPT_FAILED);
+        }
+        return new TenantRoutingDecision.DataSource(
+                expectedKey, tenantId, source.getUrl(), source.getUsername(), plainPassword);
     }
 
     private TenantRoutingDecisionVO loadRoutingFromRemote(String userId, Integer tenantId, boolean admin) {

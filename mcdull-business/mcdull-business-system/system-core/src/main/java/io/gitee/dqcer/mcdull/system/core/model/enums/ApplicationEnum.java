@@ -1,5 +1,6 @@
 package io.gitee.dqcer.mcdull.system.core.model.enums;
 
+import io.gitee.dqcer.mcdull.common.enums.ApplicationCode;
 import io.gitee.dqcer.mcdull.framework.web.enums.IEnum;
 import lombok.Getter;
 
@@ -125,6 +126,19 @@ public enum ApplicationEnum implements IEnum<String> {
      */
     public boolean isApplication() {
         return application;
+    }
+
+    /**
+     * 对应的跨业务应用身份编码；门户元数据仍由本枚举承载。
+     * 公共枚举未收录的应用（如 form/monitor）依赖此桥接保持一致。
+     */
+    public ApplicationCode identity() {
+        for (ApplicationCode code : ApplicationCode.values()) {
+            if (code.getCode().equals(getCode())) {
+                return code;
+            }
+        }
+        return null;
     }
 
     /**

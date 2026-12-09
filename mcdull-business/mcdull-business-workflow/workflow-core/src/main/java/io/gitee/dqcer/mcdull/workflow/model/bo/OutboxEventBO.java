@@ -17,6 +17,8 @@ public class OutboxEventBO implements BO {
 
     private String eventType;
 
+    private String flowCode;
+
     private String aggregateId;
 
     private String payloadJson;

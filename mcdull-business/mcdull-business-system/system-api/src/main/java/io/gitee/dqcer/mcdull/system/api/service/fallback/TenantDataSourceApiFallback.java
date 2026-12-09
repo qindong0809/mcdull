@@ -5,7 +5,10 @@ import io.gitee.dqcer.mcdull.framework.base.wrapper.InnerResult;
 import io.gitee.dqcer.mcdull.system.api.service.TenantDataSourceApi;
 import io.gitee.dqcer.mcdull.system.api.vo.RemoteDataSourceKeyVO;
 import io.gitee.dqcer.mcdull.system.api.vo.TenantRoutingDecisionVO;
+import io.gitee.dqcer.mcdull.system.api.vo.TenantTaskDataSourceVO;
 import lombok.extern.slf4j.Slf4j;
+
+import java.util.List;
 
 /**
  * 租户数据源 Feign 降级：system 不可用或接口未实现时返回失败，
@@ -31,6 +34,12 @@ public class TenantDataSourceApiFallback implements TenantDataSourceApi {
     @Override
     public InnerResult<RemoteDataSourceKeyVO> getDataSourceKey() {
         LogHelp.error(log, "TenantDataSourceApiFallback#getDataSourceKey");
+        return InnerResult.hystrixFallBack();
+    }
+
+    @Override
+    public InnerResult<List<TenantTaskDataSourceVO>> getDataSourceForTasks(String applicationCode) {
+        LogHelp.error(log, "TenantDataSourceApiFallback#getDataSourceForTasks: app={}", applicationCode);
         return InnerResult.hystrixFallBack();
     }
 }

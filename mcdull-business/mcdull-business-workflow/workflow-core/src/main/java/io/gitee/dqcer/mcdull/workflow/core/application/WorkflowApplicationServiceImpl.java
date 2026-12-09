@@ -321,7 +321,7 @@ public class WorkflowApplicationServiceImpl implements WorkflowApplicationServic
                 .flowStatus(withdrawn)
                 .ignore(true);
         FlowEngine.taskService().terminationByInsId(instanceId, params);
-        insertEvent("PROCESS_WITHDRAWN", str(instanceId), instance);
+        insertEvent("PROCESS_WITHDRAWN", str(instanceId), instance.getDefinitionId(), instance);
         return ApprovalStatusVO.builder()
                 .instanceId(instanceId)
                 .flowCode(dto.getCode())
@@ -536,7 +536,7 @@ public class WorkflowApplicationServiceImpl implements WorkflowApplicationServic
         payload.put("variable", instance.getVariable());
         payload.put("flowStatus", instance.getFlowStatus());
         payload.put("createBy", instance.getCreateBy());
-        insertEvent("PROCESS_STARTED", str(instance.getId()), payload);
+        insertEvent("PROCESS_STARTED", str(instance.getId()), instance.getDefinitionId(), payload);
 
         List<Task> tasks = FlowEngine.taskService().getByInsId(instance.getId());
         if (tasks != null) {
@@ -549,7 +549,7 @@ public class WorkflowApplicationServiceImpl implements WorkflowApplicationServic
                 taskPayload.put("nodeName", task.getNodeName());
                 taskPayload.put("nodeType", task.getNodeType());
                 taskPayload.put("flowStatus", task.getFlowStatus());
-                insertEvent("TASK_CREATED", str(task.getId()), taskPayload);
+                insertEvent("TASK_CREATED", str(task.getId()), task.getDefinitionId(), taskPayload);
             }
         }
         return StartProcessResult.builder()
@@ -606,7 +606,7 @@ public class WorkflowApplicationServiceImpl implements WorkflowApplicationServic
             payload.put("taskStatus", task.getFlowStatus());
             payload.put("businessId", task.getBusinessId());
             payload.put("instanceStatus", instanceStatus);
-            insertEvent("TASK_URGED", str(taskId), payload);
+            insertEvent("TASK_URGED", str(taskId), definitionId, payload);
             return TaskHandleResult.builder()
                     .taskId(taskId)
                     .instanceId(instanceId)
@@ -669,9 +669,9 @@ public class WorkflowApplicationServiceImpl implements WorkflowApplicationServic
                 insService.updateById(instance1);
             }
         }
-        insertEvent("TASK_COMPLETED", str(historyId), history);
+        insertEvent("TASK_COMPLETED", str(historyId), definitionId, history);
         if (WorkflowStatusEnum.isFinal(plan.flowStatus)) {
-            insertEvent("PROCESS_COMPLETED", str(instanceId), history);
+            insertEvent("PROCESS_COMPLETED", str(instanceId), definitionId, history);
         }
         return TaskHandleResult.builder()
                 .taskId(taskId)
@@ -711,9 +711,9 @@ public class WorkflowApplicationServiceImpl implements WorkflowApplicationServic
         payload.put("comment", dto.getComment());
         payload.put("variables", dto.getVariables());
         payload.put("flowStatus", instance.getFlowStatus());
-        insertEvent("TASK_COMPLETED", str(historyId), payload);
+        insertEvent("TASK_COMPLETED", str(historyId), instance.getDefinitionId(), payload);
         if (WorkflowStatusEnum.isFinal(instance.getFlowStatus())) {
-            insertEvent("PROCESS_COMPLETED", str(instanceId), payload);
+            insertEvent("PROCESS_COMPLETED", str(instanceId), instance.getDefinitionId(), payload);
         }
         return TaskHandleResult.builder()
                 .taskId(taskId)
@@ -761,14 +761,23 @@ public class WorkflowApplicationServiceImpl implements WorkflowApplicationServic
         return plan;
     }
 
-    private void insertEvent(String eventType, String aggregateId, Object payload) {
+    private void insertEvent(String eventType, String aggregateId, Long definitionId, Object payload) {
         Map<String, Object> row = new HashMap<>();
         row.put("id", IdUtil.getSnowflakeNextId());
         row.put("tenantId", UserContextHolder.current().getTenantId());
         row.put("eventType", eventType);
         row.put("aggregateId", aggregateId);
+        row.put("flowCode", resolveFlowCode(definitionId));
         row.put("payloadJson", json(payload));
         workflowFacadeMapper.insertEvent(row);
+    }
+
+    private String resolveFlowCode(Long definitionId) {
+        if (definitionId == null || definitionId <= 0) {
+            return null;
+        }
+        Definition definition = defService.getById(definitionId);
+        return definition == null ? null : definition.getFlowCode();
     }
 
     private List<String> resolveAssignees(StartProcessDTO dto, String handlerPath, String starterId) {

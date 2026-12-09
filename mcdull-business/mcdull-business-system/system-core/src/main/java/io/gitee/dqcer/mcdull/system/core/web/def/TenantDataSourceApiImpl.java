@@ -5,8 +5,10 @@ import io.gitee.dqcer.mcdull.framework.base.wrapper.TenantCode;
 import io.gitee.dqcer.mcdull.system.api.service.TenantDataSourceApi;
 import io.gitee.dqcer.mcdull.system.api.util.Base32Codec;
 import io.gitee.dqcer.mcdull.system.api.vo.RemoteDataSourceKeyVO;
+import io.gitee.dqcer.mcdull.system.api.vo.EnabledTenantVO;
 import io.gitee.dqcer.mcdull.system.api.vo.RemoteTenantDataSourceInfoVO;
 import io.gitee.dqcer.mcdull.system.api.vo.TenantRoutingDecisionVO;
+import io.gitee.dqcer.mcdull.system.api.vo.TenantTaskDataSourceVO;
 import io.gitee.dqcer.mcdull.system.core.model.entity.DatasourceEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.TenantEntity;
 import io.gitee.dqcer.mcdull.system.core.model.enums.TenantInitStatusEnum;
@@ -19,7 +21,9 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -88,6 +92,31 @@ public class TenantDataSourceApiImpl implements TenantDataSourceApi {
         decision.setAuthorized(true);
         decision.setDataSource(dsResult.unwrap());
         return InnerResult.success(decision);
+    }
+
+    @Override
+    public InnerResult<List<TenantTaskDataSourceVO>> getDataSourceForTasks(String applicationCode) {
+        List<TenantTaskDataSourceVO> result = new ArrayList<>();
+        // system 侧一次完成租户发现 + appCode 过滤 + 数据源解析
+        for (EnabledTenantVO tenant : tenantService.listEnabled()) {
+            if (applicationCode != null && !applicationCode.isBlank()
+                    && (tenant.getApplicationCode() == null || !tenant.getApplicationCode().contains(applicationCode))) {
+                continue;
+            }
+            InnerResult<RemoteTenantDataSourceInfoVO> dsResult = buildTenantDataSource(tenant.getTenantId());
+            if (!dsResult.isOk()) {
+                continue;
+            }
+            RemoteTenantDataSourceInfoVO source = dsResult.unwrap();
+            TenantTaskDataSourceVO vo = new TenantTaskDataSourceVO();
+            vo.setTenantId(source.getTenantId());
+            vo.setKey(source.getKey());
+            vo.setUrl(source.getUrl());
+            vo.setUsername(source.getUsername());
+            vo.setPassword(source.getPassword());
+            result.add(vo);
+        }
+        return InnerResult.success(result);
     }
 
     private InnerResult<RemoteTenantDataSourceInfoVO> buildTenantDataSource(Integer tenantId) {
