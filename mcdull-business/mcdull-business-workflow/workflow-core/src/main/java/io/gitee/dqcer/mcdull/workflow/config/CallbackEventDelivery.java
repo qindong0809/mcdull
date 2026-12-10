@@ -13,6 +13,7 @@ import jakarta.annotation.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Primary;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
@@ -22,6 +23,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.net.URI;
 
 /**
  * 事件投递适配器：按 flowCode 前缀发现目标业务服务并回调统一端点。
@@ -47,6 +51,8 @@ public class CallbackEventDelivery implements EventDeliveryPort {
     private EnvTagContext envTagContext;
     @Resource
     private ObjectProvider<InternalCredentialProvider> credentialProvider;
+    @Value("${mcdull.workflow.callback.scheme}")
+    private String callbackScheme;
 
     @Override
     public boolean deliver(String eventType, String flowCode, String aggregateId, String payloadJson) {
@@ -62,11 +68,17 @@ public class CallbackEventDelivery implements EventDeliveryPort {
         dto.setAggregateId(aggregateId);
         dto.setPayloadJson(payloadJson);
 
-        // 服务名 URL 由 @LoadBalanced RestTemplate 解析，TagLoadBalancer 按 X-Env-Tag/TTL 选址
-        String url = "http://" + appCode + "-bootstrap" + WorkflowConstant.CALLBACK_PATH;
+        // 服务名 URI 由 @LoadBalanced RestTemplate 解析，TagLoadBalancer 按 X-Env-Tag/TTL 选址；协议由组装根注入
+        URI uri = UriComponentsBuilder.newInstance()
+                .scheme(callbackScheme)
+                .host(appCode + "-bootstrap")
+                .path(WorkflowConstant.CALLBACK_PATH)
+                .build()
+                .toUri();
         try {
+            LogHelp.info(log, "outbox deliver sending. app={}, flowCode={}, uri={}, event={}", appCode, flowCode, uri, dto);
             ResponseEntity<InnerResult<Boolean>> response = restTemplate.exchange(
-                    url, HttpMethod.POST, new HttpEntity<>(dto, buildHeaders()), RESPONSE_TYPE);
+                    uri, HttpMethod.POST, new HttpEntity<>(dto, buildHeaders()), RESPONSE_TYPE);
             InnerResult<Boolean> body = response.getBody();
             boolean accepted = body != null && body.isOk() && Boolean.TRUE.equals(body.unwrapOrNull());
             if (!accepted) {

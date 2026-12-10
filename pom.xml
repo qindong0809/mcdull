@@ -149,6 +149,33 @@
           <artifactId>maven-resources-plugin</artifactId>
           <version>${maven-resources-plugin.version}</version>
         </plugin>
+        <!-- POM 层架构门禁：core 模块禁止直接依赖 framework-starter-*，防止 ArchUnit 只看 import 的盲区 -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-enforcer-plugin</artifactId>
+          <version>3.5.0</version>
+          <executions>
+            <execution>
+              <id>core-must-not-depend-on-framework-starter</id>
+              <phase>validate</phase>
+              <goals>
+                <goal>enforce</goal>
+              </goals>
+              <configuration>
+                <rules>
+                  <bannedDependencies>
+                    <searchTransitive>false</searchTransitive>
+                    <excludes>
+                      <exclude>io.gitee.dqcer:mcdull-framework-starter-*:*</exclude>
+                    </excludes>
+                    <message>架构铁律：core 模块不得直接依赖 framework-starter-*；starter 只由 bootstrap 引入，core 请改用 api-* / core-* 契约层。</message>
+                  </bannedDependencies>
+                </rules>
+                <fail>true</fail>
+              </configuration>
+            </execution>
+          </executions>
+        </plugin>
         <plugin>
           <groupId>io.github.git-commit-id</groupId>
           <artifactId>git-commit-id-maven-plugin</artifactId>

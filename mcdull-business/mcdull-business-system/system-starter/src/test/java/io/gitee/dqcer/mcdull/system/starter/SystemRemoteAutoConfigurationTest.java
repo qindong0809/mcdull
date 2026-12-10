@@ -8,6 +8,7 @@ import io.gitee.dqcer.mcdull.framework.spi.permission.UserPermissionResolver;
 import io.gitee.dqcer.mcdull.system.api.crypto.DataSourceCipher;
 import io.gitee.dqcer.mcdull.system.api.crypto.DataSourceKey;
 import io.gitee.dqcer.mcdull.system.api.crypto.DataSourceKeyProvider;
+import io.gitee.dqcer.mcdull.system.api.service.PlatformDatasourceApi;
 import io.gitee.dqcer.mcdull.system.api.service.TenantDataSourceApi;
 import io.gitee.dqcer.mcdull.system.api.service.def.AuthApiDef;
 import io.gitee.dqcer.mcdull.system.api.util.Base32Codec;
@@ -30,6 +31,8 @@ class SystemRemoteAutoConfigurationTest {
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(SystemRemoteAutoConfiguration.class))
             .withBean("tenantDataSourceApi", TenantDataSourceApi.class, this::remoteApi)
+            .withBean("platformDatasourceApi", PlatformDatasourceApi.class,
+                    () -> mock(PlatformDatasourceApi.class))
             .withBean("authApi", AuthApiDef.class, () -> mock(AuthApiDef.class))
             .withBean("cache", ICache.class, () -> mock(ICache.class));
 

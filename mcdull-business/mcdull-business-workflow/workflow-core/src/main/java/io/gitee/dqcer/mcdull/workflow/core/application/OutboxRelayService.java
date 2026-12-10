@@ -1,7 +1,7 @@
 package io.gitee.dqcer.mcdull.workflow.core.application;
 
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
-import io.gitee.dqcer.mcdull.framework.mysql.service.TenantTaskExecutor;
+import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantTaskExecutorPort;
 import io.gitee.dqcer.mcdull.workflow.api.constants.WorkflowConstant;
 import io.gitee.dqcer.mcdull.workflow.model.bo.OutboxEventBO;
 import io.gitee.dqcer.mcdull.workflow.web.manager.OutboxManager;
@@ -18,7 +18,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * 发件箱 relay 编排：借平台执行器切库后，领取 → 投递 → 结算。
  *
- * <p>租户发现、appCode 过滤、切库与异常隔离均由 {@link TenantTaskExecutor} 提供，
+ * <p>租户发现、appCode 过滤、切库与异常隔离均由 {@link TenantTaskExecutorPort} 提供，
  * 本类只保留 outbox 特有逻辑。投递在事务外执行（{@link EventDeliveryPort}），
  * 领取与结算由 {@link OutboxManager} 的独立事务承载。</p>
  *
@@ -41,7 +41,7 @@ public class OutboxRelayService {
     private static final long BACKOFF_MAX_SECONDS = 3600L;
 
     @Resource
-    private TenantTaskExecutor tenantTaskExecutor;
+    private TenantTaskExecutorPort tenantTaskExecutor;
     @Resource
     private OutboxManager outboxManager;
     @Resource

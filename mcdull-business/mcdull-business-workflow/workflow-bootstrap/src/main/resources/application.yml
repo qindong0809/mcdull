@@ -66,6 +66,9 @@ mcdull:
   oss:
     max-file-size: 10000
     max-request-size: 10000
+  workflow:
+    callback:
+      scheme: ${WORKFLOW_CALLBACK_SCHEME}
 
 springdoc:
   api-docs:

@@ -37,12 +37,6 @@
         </dependency>
         <!-- 获取系统信息 -->
         <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>mcdull-framework-starter-monitor</artifactId>
-            <version>${project.version}</version>
-            <scope>provided</scope>
-        </dependency>
-        <dependency>
             <groupId>org.lionsoul</groupId>
             <artifactId>ip2region</artifactId>
         </dependency>
@@ -126,10 +120,10 @@
             <artifactId>mcdull-framework-api-redis</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- @Operation / @Tag 来自 swagger-annotations-jakarta；@SchemaEnum 来自 base，无需 starter-doc -->
         <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>mcdull-framework-starter-doc</artifactId>
-            <version>${project.version}</version>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations-jakarta</artifactId>
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
@@ -156,6 +150,11 @@
 </dependencies>
     <build>
         <plugins>
+            <!-- 启用根 POM 定义的 core → starter 依赖门禁 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-resources-plugin</artifactId>

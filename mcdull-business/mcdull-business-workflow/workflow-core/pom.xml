@@ -21,9 +21,16 @@
             <groupId>org.dromara.warm</groupId>
             <artifactId>warm-flow-plugin-ui-sb-web</artifactId>
         </dependency>
+        <!-- Controller 基类与字典枚举来自 api-web；Web 自动装配由 bootstrap 的 starter-web 提供 -->
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>mcdull-framework-starter-web</artifactId>
+            <artifactId>mcdull-framework-api-web</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- InternalCredentialProvider 等 SPI 契约在解除 starter 传递后需显式声明 -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>mcdull-framework-spi</artifactId>
             <version>${project.version}</version>
         </dependency>
         <!-- 编译期只依赖 facade（SPI 接口 + 共享 Model 类） -->
@@ -51,10 +58,10 @@
             <artifactId>mcdull-framework-api-tag</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- MyBatis-Plus 的 LambdaQueryWrapper/Wrappers/Page 由本模块直接使用 -->
+        <!-- MyBatis-Plus 的 LambdaQueryWrapper/Wrappers/Page 由本模块直接使用；自动装配由 bootstrap 的 starter-mysql 提供 -->
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>mcdull-framework-starter-mysql</artifactId>
+            <artifactId>mcdull-framework-core-mysql</artifactId>
             <version>${project.version}</version>
         </dependency>
         <!-- 业务只依赖调度契约；运行时装配由 workflow-bootstrap 的 starter-scheduler 提供 -->
@@ -64,10 +71,10 @@
             <version>${project.version}</version>
         </dependency>
 
+            <!-- @Operation / @Tag 来自 swagger-annotations-jakarta；@SchemaEnum 来自 base，无需 starter-doc -->
             <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>mcdull-framework-starter-doc</artifactId>
-            <version>${project.version}</version>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations-jakarta</artifactId>
         </dependency>
 <dependency>
       <groupId>${project.groupId}</groupId>
@@ -81,5 +88,15 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <!-- 启用根 POM 定义的 core → starter 依赖门禁 -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
 
 </project>

@@ -17,10 +17,21 @@
   </properties>
 
   <dependencies>
+    <!-- Controller 基类与字典枚举来自 api-web；fastjson2 原由 starter-web 传递，现显式声明 -->
     <dependency>
       <groupId>${project.groupId}</groupId>
-      <artifactId>mcdull-framework-starter-web</artifactId>
+      <artifactId>mcdull-framework-api-web</artifactId>
       <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.alibaba.fastjson2</groupId>
+      <artifactId>fastjson2</artifactId>
+    </dependency>
+    <!-- Lombok 原由 starter-web 传递，解除依赖后需显式声明 -->
+    <dependency>
+      <groupId>org.projectlombok</groupId>
+      <artifactId>lombok</artifactId>
+      <scope>provided</scope>
     </dependency>
     <dependency>
       <groupId>org.dromara</groupId>
@@ -49,10 +60,10 @@
           <groupId>cn.hutool</groupId>
           <artifactId>hutool-core</artifactId>
       </dependency>
+          <!-- @Operation / @Tag 来自 swagger-annotations-jakarta，无需 starter-doc -->
           <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>mcdull-framework-starter-doc</artifactId>
-            <version>${project.version}</version>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations-jakarta</artifactId>
         </dependency>
         <!-- 业务只依赖安全契约；鉴权闸门等运行时装配由各 bootstrap 的 starter-security 提供 -->
         <dependency>
@@ -72,4 +83,14 @@
       <scope>test</scope>
     </dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <!-- 启用根 POM 定义的 core → starter 依赖门禁 -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
 </project>

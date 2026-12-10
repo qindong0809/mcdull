@@ -7,6 +7,8 @@ import io.gitee.dqcer.mcdull.framework.mysql.config.DynamicContextHolder;
 import io.gitee.dqcer.mcdull.framework.mysql.properties.DataSourceProperties;
 import io.gitee.dqcer.mcdull.framework.mysql.routing.SwitchableDataSource;
 import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceResolver;
+import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantTaskExecutorPort;
+import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantTaskResult;
 import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantRoutingDecision;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,7 +28,7 @@ import java.util.function.IntConsumer;
  *
  * @author dqcer
  */
-public class TenantTaskExecutor {
+public class TenantTaskExecutor implements TenantTaskExecutorPort {
 
     private static final Logger log = LoggerFactory.getLogger(TenantTaskExecutor.class);
 
@@ -59,6 +61,7 @@ public class TenantTaskExecutor {
      * @param action          在租户库上下文中执行的动作，入参为 tenantId
      * @return 成功/失败汇总
      */
+    @Override
     public TenantTaskResult execute(String applicationCode, IntConsumer action) {
         TenantDataSourceResolver resolver = resolverProvider.orderedStream().findFirst().orElse(TenantDataSourceResolver.NOOP);
         if (!resolver.enabled()) {

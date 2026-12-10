@@ -118,8 +118,14 @@ public class InnerResult<T> implements Serializable {
             .build();
     }
 
+    /**
+     * Feign fallback 专用错误响应。
+     * <p>不走 {@link #error(String)} 的模板格式化（INTERNAL_SERVER_ERROR 的 message 是国际化 key
+     * {@code framework.internal.server.error}，没有 {@code {0}} 占位符，会丢弃调用方传入的详情），
+     * 直接把 fallback 原因作为 message 透传给消费方，便于快速诊断。</p>
+     */
     public static <T> InnerResult<T> hystrixFallBack() {
-        return error("hystrix fall back");
+        return error(CodeEnum.INTERNAL_SERVER_ERROR.getCode(), "hystrix fall back");
     }
 
     // ==================== 客户端拆包与异常还原（核心业务方法） ====================

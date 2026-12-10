@@ -31,7 +31,7 @@ public class ThreadPoolProperties {
     /**
      * 线程池中的队列最大数量
      */
-    private int queueCapacity = 10000;
+    private int queueCapacity = 100;
 
     @Override
     public String toString() {

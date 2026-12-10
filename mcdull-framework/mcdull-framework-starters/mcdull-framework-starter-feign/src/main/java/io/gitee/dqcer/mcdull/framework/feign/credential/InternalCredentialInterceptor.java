@@ -64,7 +64,7 @@ public class InternalCredentialInterceptor implements RequestInterceptor {
      *
      * <p>注意 {@code RequestTemplate.path()} 的真实行为：未设置 target 时返回纯路径
      * （{@code /inner/...}），设置 target 后返回完整 URL
-     * （{@code http://system-bootstrap/inner/...}）。拦截器执行时 target 通常已设置，
+     * （{@code 服务名/inner/...}，例如 {@code system-bootstrap/inner/...}）。拦截器执行时 target 通常已设置，
      * 因此必须先把 scheme + authority 剥掉再判断前缀，否则线上所有内部调用都会漏注入。
      *
      * @param rawPath {@code template.path()} 的原始值
