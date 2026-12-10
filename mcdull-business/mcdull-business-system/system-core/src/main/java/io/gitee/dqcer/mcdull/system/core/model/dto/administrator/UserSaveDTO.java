@@ -30,7 +30,7 @@ public class UserSaveDTO implements DTO {
     private Integer status;
 
     /**
-     * 直接分配的用户菜单
+     * 分配的用户角色
      */
-    private List<Integer> menuIds;
+    private List<Integer> roleIds;
 }

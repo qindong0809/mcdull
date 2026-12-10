@@ -27,6 +27,9 @@ mcdull:
       aes-key: ${MCDULL_PASSWORD_AES_KEY:1024abcd1024abcd1024abcd1024abcd}
       # 本地存量库可能仍有 SHA1 账号，保留兼容以便开发登录；test/prod 默认关闭
       legacy-enabled: ${MCDULL_PASSWORD_LEGACY_ENABLED:true}
+    # 管理端密钥无内置默认值，必须由 MCDULL_ADMINISTRATOR_PASSWORD_AES_KEY 注入（32 字节）
+    administrator-password:
+      aes-key: ${MCDULL_ADMINISTRATOR_PASSWORD_AES_KEY:}
     # 仅本地：放行监控面板，避免被登录态与 Same-Token 拦截（生产不配置）
     permit-paths:
       - /druid/**
@@ -40,6 +43,8 @@ mcdull:
     no-auth:
       - /administrator/auth/login
       - /administrator/captcha/image
+      - /administrator/i18n/bundle
+      - /administrator/i18n/public/language/options
       - /doc.html
       - /swagger-ui/**
       - /swagger-ui.html

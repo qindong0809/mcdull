@@ -93,11 +93,11 @@ mcdull:
       - /api/system/login/enabled-captcha
       - /api/system/login
       # 管理端登录与验证码：使用 ADMIN 会话签发 token，必须在网关放行
-      - /api/system/administrator/auth/login
-      - /api/system/administrator/auth/captcha/image
-      # /api/administrator/auth/** 走管理员专用网关路由，保持后端 /administrator 前缀
       - /api/administrator/auth/login
-      - /api/administrator/auth/captcha/image
+      - /api/administrator/captcha/image
+      # 业务端启动阶段读取国际化文案，保持 /login 现有行为
+      - /api/administrator/i18n/bundle
+      - /api/administrator/i18n/public/language/options
 
 # 监控端点安全规范收归本地
 management:

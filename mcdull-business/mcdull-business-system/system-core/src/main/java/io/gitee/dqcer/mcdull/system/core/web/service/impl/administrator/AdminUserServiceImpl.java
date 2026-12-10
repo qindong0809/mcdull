@@ -16,7 +16,6 @@ import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.util.PageUtil;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
-import io.gitee.dqcer.mcdull.framework.security.PasswordUtil;
 import io.gitee.dqcer.mcdull.framework.security.StpKit;
 import io.gitee.dqcer.mcdull.system.core.model.bo.MenuInfoBO;
 import io.gitee.dqcer.mcdull.system.core.model.bo.PermissionBO;
@@ -28,9 +27,11 @@ import io.gitee.dqcer.mcdull.system.core.model.vo.administrator.AdminUserSimpleV
 import io.gitee.dqcer.mcdull.system.core.model.vo.administrator.AdminUserVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.administrator.AdminVO;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.administrator.AdminUserMapper;
+import io.gitee.dqcer.mcdull.system.core.web.manager.IAdministratorPasswordManager;
 import io.gitee.dqcer.mcdull.system.core.web.service.ICaptchaService;
 import io.gitee.dqcer.mcdull.system.core.web.service.administrator.IAdminMenuService;
-import io.gitee.dqcer.mcdull.system.core.web.service.administrator.IAdminUserMenuService;
+import io.gitee.dqcer.mcdull.system.core.web.service.administrator.IAdminRoleMenuService;
+import io.gitee.dqcer.mcdull.system.core.web.service.administrator.IAdminUserRoleService;
 import io.gitee.dqcer.mcdull.system.core.web.service.administrator.IAdminUserService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -47,7 +48,11 @@ public class AdminUserServiceImpl extends ServiceImpl<AdminUserMapper, AdminUser
     @Resource
     private IAdminMenuService adminMenuService;
     @Resource
-    private IAdminUserMenuService adminUserMenuService;
+    private IAdminUserRoleService adminUserRoleService;
+    @Resource
+    private IAdminRoleMenuService adminRoleMenuService;
+    @Resource
+    private IAdministratorPasswordManager administratorPasswordManager;
 
     @Transactional(rollbackFor = Exception.class)
     @Override
@@ -96,13 +101,14 @@ public class AdminUserServiceImpl extends ServiceImpl<AdminUserMapper, AdminUser
     @Override
     public List<AdminMenuVO> getUserRoute(Integer userId) {
         List<MenuInfoBO> allMenuList = adminMenuService.menuList();
-        if (!UserContextHolder.isAdmin()) {
-            List<Integer> userMenuIds = adminUserMenuService.getUserMenuIds(userId);
-            if (CollUtil.isEmpty(userMenuIds)) {
+        AdminUserEntity user = super.getById(userId);
+        if (user == null || BooleanUtil.isFalse(user.getAdministratorFlag())) {
+            List<Integer> menuIds = this.getMenuIdsByUser(userId);
+            if (CollUtil.isEmpty(menuIds)) {
                 return Collections.emptyList();
             }
             allMenuList = allMenuList.stream()
-                    .filter(menu -> userMenuIds.contains(menu.getId()))
+                    .filter(menu -> menuIds.contains(menu.getId()))
                     .collect(Collectors.toList());
         }
         List<AdminMenuVO> voList = new ArrayList<>();
@@ -120,24 +126,21 @@ public class AdminUserServiceImpl extends ServiceImpl<AdminUserMapper, AdminUser
 
     @Override
     public PagedVO<AdminUserVO> getUserList(Integer pageNum, Integer pageSize, String keyword, Integer status, String createTime) {
-        LambdaQueryWrapper<AdminUserEntity> queryWrapper = new LambdaQueryWrapper<>();
+        LambdaQueryWrapper<AdminUserEntity> wrapper = new LambdaQueryWrapper<>();
         if (StrUtil.isNotBlank(keyword)) {
-            queryWrapper.and(wrapper -> wrapper.like(AdminUserEntity::getLoginName, keyword)
-                    .or().like(AdminUserEntity::getActualName, keyword)
-                    .or().like(AdminUserEntity::getEmail, keyword));
+            wrapper.and(w -> w.like(AdminUserEntity::getLoginName, keyword)
+                    .or().like(AdminUserEntity::getActualName, keyword));
         }
-        if (ObjectUtil.isNotNull(status)) {
-            queryWrapper.eq(AdminUserEntity::getInactive, ObjectUtil.equal(status, 2));
+        if (status != null) {
+            wrapper.eq(AdminUserEntity::getInactive, ObjectUtil.equal(status, 2));
         }
         if (StrUtil.isNotBlank(createTime)) {
-            String[] range = createTime.split(",");
-            if (range.length == 2 && StrUtil.isNotBlank(range[0]) && StrUtil.isNotBlank(range[1])) {
-                queryWrapper.between(AdminUserEntity::getCreatedTime, range[0], range[1]);
-            }
+            wrapper.ge(AdminUserEntity::getCreatedTime, createTime);
         }
-        List<AdminUserEntity> list = baseMapper.selectList(queryWrapper);
+        wrapper.orderByDesc(AdminUserEntity::getId);
+        List<AdminUserEntity> list = baseMapper.selectList(wrapper);
         Map<Integer, String> userNameMap = this.getUserNameMap();
-        Map<Integer, List<Integer>> userMenuMap = adminUserMenuService.getUserMenu();
+        Map<Integer, List<Integer>> userRoleMap = adminUserRoleService.getUserRole();
         List<AdminUserVO> voList = new ArrayList<>();
         for (AdminUserEntity entity : list) {
             AdminUserVO vo = new AdminUserVO();
@@ -152,7 +155,7 @@ public class AdminUserServiceImpl extends ServiceImpl<AdminUserMapper, AdminUser
             vo.setUpdateTime(entity.getUpdatedTime());
             vo.setCreateUserString(userNameMap.get(entity.getCreatedBy()));
             vo.setUpdateUserString(userNameMap.get(entity.getUpdatedBy()));
-            vo.setMenuIds(userMenuMap.getOrDefault(entity.getId(), Collections.emptyList()));
+            vo.setRoleIds(userRoleMap.getOrDefault(entity.getId(), Collections.emptyList()));
             voList.add(vo);
         }
         return PageUtil.of(voList, pageSize, pageNum);
@@ -177,7 +180,7 @@ public class AdminUserServiceImpl extends ServiceImpl<AdminUserMapper, AdminUser
         Map<Integer, String> userNameMap = this.getUserNameMap();
         vo.setCreateUserString(userNameMap.get(entity.getCreatedBy()));
         vo.setUpdateUserString(userNameMap.get(entity.getUpdatedBy()));
-        vo.setMenuIds(adminUserMenuService.getUserMenuIds(id));
+        vo.setRoleIds(adminUserRoleService.getRoleIdsByUserId(id));
         return vo;
     }
 
@@ -193,13 +196,13 @@ public class AdminUserServiceImpl extends ServiceImpl<AdminUserMapper, AdminUser
         AdminUserEntity entity = new AdminUserEntity();
         entity.setLoginName(dto.getUsername());
         entity.setActualName(dto.getNickname());
-        entity.setLoginPwd(PasswordUtil.encode(dto.getPassword()));
+        entity.setLoginPwd(administratorPasswordManager.encodeFromWeb(dto.getPassword()));
         entity.setEmail(dto.getEmail());
         entity.setDescription(dto.getDescription());
         entity.setInactive(ObjectUtil.equal(dto.getStatus(), 2));
         entity.setAdministratorFlag(false);
         super.save(entity);
-        adminUserMenuService.saveUserMenu(entity.getId(), dto.getMenuIds());
+        adminUserRoleService.saveUserRoles(entity.getId(), dto.getRoleIds());
         return entity.getId();
     }
 
@@ -217,13 +220,13 @@ public class AdminUserServiceImpl extends ServiceImpl<AdminUserMapper, AdminUser
         entity.setLoginName(dto.getUsername());
         entity.setActualName(dto.getNickname());
         if (StrUtil.isNotBlank(dto.getPassword())) {
-            entity.setLoginPwd(PasswordUtil.encode(dto.getPassword()));
+            entity.setLoginPwd(administratorPasswordManager.encodeFromWeb(dto.getPassword()));
         }
         entity.setEmail(dto.getEmail());
         entity.setDescription(dto.getDescription());
         entity.setInactive(ObjectUtil.equal(dto.getStatus(), 2));
         super.updateById(entity);
-        adminUserMenuService.saveUserMenu(id, dto.getMenuIds());
+        adminUserRoleService.saveUserRoles(id, dto.getRoleIds());
         return true;
     }
 
@@ -240,33 +243,37 @@ public class AdminUserServiceImpl extends ServiceImpl<AdminUserMapper, AdminUser
             throw new BusinessException("不能删除当前登录账号");
         }
         super.removeByIds(ids);
-        adminUserMenuService.deleteByUserIds(ids);
+        adminUserRoleService.deleteByUserIds(ids);
         return true;
     }
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public Boolean saveUserMenu(Integer userId, List<Integer> menuIds) {
-        adminUserMenuService.saveUserMenu(userId, menuIds);
+    public Boolean saveUserRoles(Integer userId, List<Integer> roleIds) {
+        adminUserRoleService.saveUserRoles(userId, roleIds);
         return true;
     }
 
     private Set<String> getPermissionList(AdminUserEntity entity) {
-        List<PermissionBO> permissionBOList = adminMenuService.permissionList();
+        if (BooleanUtil.isTrue(entity.getAdministratorFlag())) {
+            return Collections.singleton(GlobalConstant.ALL_CODE);
+        }
+        List<Integer> menuIds = this.getMenuIdsByUser(entity.getId());
         Set<String> permissionList = new HashSet<>();
-        if (BooleanUtil.isFalse(entity.getAdministratorFlag())) {
-            List<Integer> userMenuIds = adminUserMenuService.getUserMenuIds(entity.getId());
-            if (CollUtil.isNotEmpty(userMenuIds)) {
-                for (PermissionBO permission : permissionBOList) {
-                    if (permission.getParentId() != null && userMenuIds.contains(permission.getParentId())) {
-                        permissionList.add(permission.getCode());
-                    }
-                }
+        if (CollUtil.isEmpty(menuIds)) {
+            return permissionList;
+        }
+        for (PermissionBO permission : adminMenuService.permissionList()) {
+            if (permission.getParentId() != null && menuIds.contains(permission.getParentId())) {
+                permissionList.add(permission.getCode());
             }
-        } else {
-            permissionList.add(GlobalConstant.ALL_CODE);
         }
         return permissionList;
+    }
+
+    private List<Integer> getMenuIdsByUser(Integer userId) {
+        List<Integer> roleIds = adminUserRoleService.getRoleIdsByUserId(userId);
+        return adminRoleMenuService.getMenuIdsByRoleIds(roleIds);
     }
 
     private void initPwdResetTimeIfFirstLogin(AdminUserEntity adminUser) {
@@ -297,7 +304,7 @@ public class AdminUserServiceImpl extends ServiceImpl<AdminUserMapper, AdminUser
     }
 
     private void validatePassword(AdminUserEntity adminUser, String inputPassword) {
-        if (!PasswordUtil.matches(inputPassword, adminUser.getLoginPwd())) {
+        if (!administratorPasswordManager.matches(inputPassword, adminUser.getLoginPwd())) {
             throw new BusinessException("用户名或密码错误");
         }
     }

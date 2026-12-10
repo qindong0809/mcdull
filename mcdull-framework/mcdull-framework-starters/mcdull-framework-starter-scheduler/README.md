@@ -523,7 +523,7 @@ public void execute(TaskContext<DataSyncState> context) {
 
 ### 6. 表结构维护
 
-`scheduled_tasks` 与 `scheduler_task_execution` 的 DDL 统一维护在 `release/v2.0.0/system/v2.0.0_system.full.sql` 中，由发布脚本创建。
+`scheduled_tasks` 与 `scheduler_task_execution` 的 DDL 统一维护在 `../../../release/v2.0.0/tenant/system` 中，由发布脚本创建。
 
 Starter 启动时只做只读存在性校验：缺表时直接失败并提示执行发布脚本，不再执行 `CREATE TABLE`。
 

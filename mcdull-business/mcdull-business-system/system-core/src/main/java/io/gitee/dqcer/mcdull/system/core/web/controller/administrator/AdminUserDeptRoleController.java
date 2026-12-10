@@ -29,7 +29,7 @@ import java.util.Map;
  * 后台管理：用户、角色与菜单。
  *
  * <p>该体系独立于业务端 sys_* 用户体系，仅使用 administrator_user、
- * administrator_role、administrator_user_menu 三张表。</p>
+ * administrator_role、administrator_user_role、administrator_role_menu、administrator_menu 五张表。</p>
  */
 @RestController
 @RequestMapping(GlobalConstant.ADMINISTRATOR_PATH)
@@ -76,18 +76,18 @@ public class AdminUserDeptRoleController extends BasicController {
         return Result.success(adminUserService.deleteUser(request.get("ids")));
     }
 
-    @Operation(summary = "用户已分配菜单")
-    @GetMapping("system/user/{id}/menu")
-    public Result<List<Integer>> getUserMenu(@PathVariable("id") Integer id) {
+    @Operation(summary = "用户已分配角色")
+    @GetMapping("system/user/{id}/role")
+    public Result<List<Integer>> getUserRoles(@PathVariable("id") Integer id) {
         AdminUserSimpleVO user = adminUserService.getUser(id);
-        return Result.success(user == null ? Collections.<Integer>emptyList() : user.getMenuIds());
+        return Result.success(user == null ? Collections.<Integer>emptyList() : user.getRoleIds());
     }
 
-    @Operation(summary = "分配用户菜单")
-    @PutMapping("system/user/{id}/menu")
-    public Result<Boolean> saveUserMenu(@PathVariable("id") Integer id,
-                                        @RequestBody Map<String, List<Integer>> request) {
-        return Result.success(adminUserService.saveUserMenu(id, request.get("menuIds")));
+    @Operation(summary = "分配用户角色")
+    @PutMapping("system/user/{id}/role")
+    public Result<Boolean> saveUserRoles(@PathVariable("id") Integer id,
+                                         @RequestBody Map<String, List<Integer>> request) {
+        return Result.success(adminUserService.saveUserRoles(id, request.get("roleIds")));
     }
 
     //******************************************************* role *******************************************************//

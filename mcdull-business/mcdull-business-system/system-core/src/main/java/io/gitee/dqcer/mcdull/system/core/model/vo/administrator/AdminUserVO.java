@@ -42,6 +42,6 @@ public class AdminUserVO implements VO {
 
     private String updateUserString;
 
-    /** 已分配菜单 */
-    private List<Integer> menuIds;
+    /** 已分配角色 */
+    private List<Integer> roleIds;
 }

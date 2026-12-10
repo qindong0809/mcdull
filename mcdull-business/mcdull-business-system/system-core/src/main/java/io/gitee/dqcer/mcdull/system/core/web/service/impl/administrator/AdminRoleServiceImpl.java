@@ -1,7 +1,6 @@
 package io.gitee.dqcer.mcdull.system.core.web.service.impl.administrator;
 
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSONArray;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import io.gitee.dqcer.mcdull.system.core.model.bo.MenuInfoBO;
@@ -12,8 +11,9 @@ import io.gitee.dqcer.mcdull.system.core.model.vo.administrator.AdminRoleVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.administrator.RolePermissionVO;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.administrator.AdminRoleMapper;
 import io.gitee.dqcer.mcdull.system.core.web.service.administrator.IAdminMenuService;
+import io.gitee.dqcer.mcdull.system.core.web.service.administrator.IAdminRoleMenuService;
 import io.gitee.dqcer.mcdull.system.core.web.service.administrator.IAdminRoleService;
-import io.gitee.dqcer.mcdull.system.core.web.service.administrator.IAdminUserMenuService;
+import io.gitee.dqcer.mcdull.system.core.web.service.administrator.IAdminUserRoleService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +27,9 @@ public class AdminRoleServiceImpl extends ServiceImpl<AdminRoleMapper, AdminRole
     @Resource
     private IAdminMenuService adminMenuService;
     @Resource
-    private IAdminUserMenuService adminUserMenuService;
+    private IAdminRoleMenuService adminRoleMenuService;
+    @Resource
+    private IAdminUserRoleService adminUserRoleService;
 
     @Override
     public List<AdminRoleEntity> getList() {
@@ -36,8 +38,8 @@ public class AdminRoleServiceImpl extends ServiceImpl<AdminRoleMapper, AdminRole
 
     @Override
     public List<AdminRoleVO> getRoleList() {
-        List<AdminRoleVO> voList = new ArrayList<>();
-        for (AdminRoleEntity entity : this.getList()) {
+        Map<Integer, List<Integer>> roleMenuMap = adminRoleMenuService.getRoleMenu();
+        return this.getList().stream().map(entity -> {
             AdminRoleVO vo = new AdminRoleVO();
             vo.setId(entity.getId());
             vo.setName(entity.getName());
@@ -46,10 +48,9 @@ public class AdminRoleServiceImpl extends ServiceImpl<AdminRoleMapper, AdminRole
             vo.setSort(entity.getSort());
             vo.setCreateTime(entity.getCreatedTime());
             vo.setUpdateTime(entity.getUpdatedTime());
-            vo.setMenuIds(parseMenuIds(entity.getMenuJoin()));
-            voList.add(vo);
-        }
-        return voList;
+            vo.setMenuIds(roleMenuMap.getOrDefault(entity.getId(), Collections.emptyList()));
+            return vo;
+        }).collect(Collectors.toList());
     }
 
     @Override
@@ -96,42 +97,25 @@ public class AdminRoleServiceImpl extends ServiceImpl<AdminRoleMapper, AdminRole
         return true;
     }
 
+    @Transactional(rollbackFor = Exception.class)
     @Override
     public Boolean deleteRole(List<Integer> ids) {
         if (ids == null || ids.isEmpty()) {
             return true;
         }
+        adminRoleMenuService.deleteByRoleIds(ids);
+        adminUserRoleService.deleteByRoleIds(ids);
         return super.removeByIds(ids);
     }
 
     @Transactional(rollbackFor = Exception.class)
     @Override
     public Boolean editRoleMenu(Integer id, List<Integer> menuIds) {
-        AdminRoleEntity entity = super.getById(id);
-        if (ObjectUtil.isNull(entity)) {
+        if (super.getById(id) == null) {
             return false;
         }
-        Set<Integer> oldMenuIds = new HashSet<>(parseMenuIds(entity.getMenuJoin()));
-        Set<Integer> newMenuIds = Optional.ofNullable(menuIds).orElseGet(Collections::emptyList).stream()
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        entity.setMenuJoin(StrUtil.join(",", newMenuIds));
-        super.updateById(entity);
-        // 简化模型：用户菜单是角色菜单的落地结果，角色菜单变更时同步给菜单集合完全一致的账号
-        adminUserMenuService.replaceUsersMenu(oldMenuIds, newMenuIds);
+        adminRoleMenuService.saveRoleMenu(id, menuIds);
         return true;
-    }
-
-    private List<Integer> parseMenuIds(String menuJoin) {
-        if (StrUtil.isBlank(menuJoin)) {
-            return new ArrayList<>();
-        }
-        return Arrays.stream(menuJoin.split(","))
-                .map(String::trim)
-                .filter(StrUtil::isNotBlank)
-                .map(Integer::valueOf)
-                .distinct()
-                .collect(Collectors.toList());
     }
 
     private void buildTree(List<RolePermissionVO> list, Map<Integer, List<PermissionBO>> permissionMap) {

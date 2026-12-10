@@ -33,5 +33,5 @@ public interface IAdminUserService extends IService<AdminUserEntity> {
 
     Boolean deleteUser(List<Integer> ids);
 
-    Boolean saveUserMenu(Integer userId, List<Integer> menuIds);
+    Boolean saveUserRoles(Integer userId, List<Integer> roleIds);
 }

@@ -7,6 +7,7 @@ import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.util.ObjUtil;
 import cn.hutool.core.util.StrUtil;
 import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
+import io.gitee.dqcer.mcdull.framework.security.StpKit;
 import io.gitee.dqcer.mcdull.system.core.model.entity.LoginLogEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.UserEntity;
 import io.gitee.dqcer.mcdull.system.core.model.enums.MessageTypeEnum;
@@ -49,6 +50,9 @@ public class MySaTokenListener implements SaTokenListener {
     @Transactional(rollbackFor = Exception.class)
     @Override
     public void doLogin(String loginType, Object loginId, String tokenValue, SaLoginParameter loginModel) {
+        if (!StpKit.DEFAULT.getLoginType().equals(loginType)) {
+            return;
+        }
         Integer userId = (Integer) loginId;
         UserEntity user = userService.get(userId);
         if (ObjUtil.isNotNull(user)) {

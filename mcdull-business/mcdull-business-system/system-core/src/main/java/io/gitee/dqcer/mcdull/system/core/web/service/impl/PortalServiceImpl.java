@@ -45,6 +45,8 @@ public class PortalServiceImpl implements IPortalService {
         boolean administrator = UserContextHolder.isAdmin()
                 || CollUtil.contains(permissionList, GlobalConstant.ALL_CODE);
         vo.setApps(Arrays.stream(ApplicationEnum.values())
+                // 后台管理走独立 administrator_user 体系，不再作为业务门户应用暴露
+                .filter(application -> application != ApplicationEnum.ADMINISTRATOR)
                 .filter(application -> application.visibleTo(administrator, permissionList))
                 .filter(application -> "platform".equals(application.getScope())
                         || apps.contains(application.getAppCode()))

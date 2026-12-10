@@ -14,5 +14,4 @@ public class AdminRoleEntity extends RelEntity<Integer> {
     private String code;
     private String description;
     private Integer sort;
-    private String menuJoin;
 }

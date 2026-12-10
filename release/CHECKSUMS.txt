@@ -1,5 +1,5 @@
-78edf076ca59c38c53022477d560f7a689788f0181be9f60cf5d72b93339f133  v2.0.0/system/v2.0.0_i18n_application_code.sql
-ac6aee70620c75311a6f0fd34e03f8bd6f55e87ba7e9d4de2207904d167a61f6  v2.0.0/system/v2.0.0_system.full.sql
-58e9f3dfd0bea2871ede63cc667e3b7398d11364e5464ca8632a8fff2e0f3d8f  v2.0.0/system/v2.0.0_system_reset.sql
-939fa850070a84a94728fd7898aa12003f4290d95fddc447aeb671e7b5f0ded4  v2.0.0/workflow/v2.0.0_workflow.full.sql
-e7ffc4fb5034373b9d236f4ff3e6c4437ed04756b1ab7594a2431cc559c08f04  v2.0.0/workflow/v2.0.0_workflow_upgrade.sql
+507c93606ab5217dd2aec7daf1e18bb2a482c7de3eab09d1fdc0c98b64d8a411  v2.0.0/tenant/system/v2.0.0_system.full.sql
+020b20c2c2dbb1db4066822d911938103fd3a820283de8ce34929b63f8927eeb  v2.0.0/administrator/v2.0.0_administrator.full.sql
+b99466b1a1002ff09cffac58064af2876257d53f0f438d00b2b92e11c4262d6e  v2.0.0/tenant/workflow/v2.0.0_workflow.full.sql
+1a9cae541fb2936afd80c2ee27f4912b7dfa27d52230922b758065eae73ad63f  v2.0.0/tenant/system/v2.0.0_system_reset.sql
+1396565620b08058b55a158a703a98c6225216dcb23ffe47dd326b00d5be9305  v2.0.0/administrator/v2.0.0_administrator_reset.sql

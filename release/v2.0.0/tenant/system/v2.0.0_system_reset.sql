@@ -62,12 +62,6 @@ DROP TABLE IF EXISTS `sys_menu`;
 DROP TABLE IF EXISTS `sys_department`;
 DROP TABLE IF EXISTS `sys_role`;
 DROP TABLE IF EXISTS `sys_user`;
-DROP TABLE IF EXISTS `administrator_role`;
-DROP TABLE IF EXISTS `administrator_user_menu`;
-DROP TABLE IF EXISTS `administrator_dept`;
-DROP TABLE IF EXISTS `administrator_user`;
-DROP TABLE IF EXISTS `administrator_i18n_message`;
-DROP TABLE IF EXISTS `administrator_i18n_language`;
 DROP TABLE IF EXISTS `sys_sql_log`;
 
 SET FOREIGN_KEY_CHECKS = 1;
