@@ -23,6 +23,8 @@ public class BizAuditEntity extends TimestampEntity<Integer> {
 
     private String traceId;
 
+    private String applicationCode;
+
     private String bizTypeCode;
 
     /**

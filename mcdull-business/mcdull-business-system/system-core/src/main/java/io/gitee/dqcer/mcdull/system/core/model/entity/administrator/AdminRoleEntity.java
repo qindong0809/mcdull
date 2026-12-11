@@ -7,7 +7,7 @@ import lombok.EqualsAndHashCode;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName("administrator_role")
+@TableName("platform_role")
 public class AdminRoleEntity extends RelEntity<Integer> {
 
     private String name;

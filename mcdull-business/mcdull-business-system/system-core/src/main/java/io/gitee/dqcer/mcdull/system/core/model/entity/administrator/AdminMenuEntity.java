@@ -10,7 +10,7 @@ import lombok.EqualsAndHashCode;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName("administrator_menu")
+@TableName("platform_menu")
 public class AdminMenuEntity extends BaseEntity<Integer> {
 
     private String menuName;

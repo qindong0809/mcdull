@@ -7,7 +7,7 @@ import lombok.EqualsAndHashCode;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName("administrator_i18n_language")
+@TableName("platform_i18n_language")
 public class AdminI18nLanguageEntity extends BaseEntity<Integer> {
 
     private static final long serialVersionUID = 1L;

@@ -9,7 +9,7 @@ import java.util.Date;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName("administrator_dept")
+@TableName("platform_dept")
 public class AdminDeptEntity extends BaseEntity<Integer> {
     private String name;
     private Integer parentId;

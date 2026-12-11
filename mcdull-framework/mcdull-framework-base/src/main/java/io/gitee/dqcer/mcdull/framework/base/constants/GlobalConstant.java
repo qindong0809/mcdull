@@ -26,7 +26,7 @@ public class GlobalConstant {
      */
     public static final String INNER_API = "/inner";
     public static final String IGNORE_URL = "/ignore";
-    public static final String ADMINISTRATOR_PATH = "/administrator";
+    public static final String ADMINISTRATOR_PATH = "/platform";
     public static final String ALL_CODE = "*:*:*";
     public static final String SYSTEM = "/system";
     public static final String APP_PATH = "/app";

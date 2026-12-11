@@ -15,7 +15,7 @@ import java.util.Collection;
 @Getter
 public enum ApplicationEnum implements IEnum<String> {
 
-    ADMINISTRATOR("administrator", "后台管理", "administrator:", "/administrator/",
+    ADMINISTRATOR("platform", "后台管理", "platform:", "/platform/",
             "platform", "tool", "settings", true, true, null),
 
     SYSTEM("system", "系统设置", "system:", "/system/",

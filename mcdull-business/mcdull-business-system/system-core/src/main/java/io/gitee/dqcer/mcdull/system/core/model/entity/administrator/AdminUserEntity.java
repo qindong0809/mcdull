@@ -9,7 +9,7 @@ import java.util.Date;
 
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName("administrator_user")
+@TableName("platform_user")
 public class AdminUserEntity extends BaseEntity<Integer> {
 
     private String loginName;

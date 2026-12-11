@@ -58,8 +58,8 @@ class LoginServiceImplMenuFilterTest {
     @Test
     @SuppressWarnings("unchecked")
     void administratorMenusAreKeptByApplicationCode() {
-        MenuVO administratorMenu = menu(500, "administrator");
-        administratorMenu.setCode("administrator:tenant:query");
+        MenuVO administratorMenu = menu(500, "platform");
+        administratorMenu.setCode("platform:tenant:query");
         MenuVO systemMenu = menu(1, "system");
         systemMenu.setCode("system:user:query");
 

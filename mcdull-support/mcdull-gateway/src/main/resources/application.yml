@@ -31,11 +31,11 @@ spring:
               max-idle-time: 15000
           # 核心业务路由直接写在本地，随 Git 版本受控管理
           routes:
-            # 后台管理接口统一：/api/administrator/** -> /administrator/**（后端控制器自带 /administrator 前缀）
+            # 后台管理接口统一：/api/platform/** -> /platform/**（后端控制器自带 /platform 前缀）
             - id: administrator-bootstrap-api
               uri: lb://system-bootstrap
               predicates:
-                - Path=/api/administrator/**
+                - Path=/api/platform/**
               filters:
                 - StripPrefix=1
 
@@ -93,11 +93,11 @@ mcdull:
       - /api/system/login/enabled-captcha
       - /api/system/login
       # 管理端登录与验证码：使用 ADMIN 会话签发 token，必须在网关放行
-      - /api/administrator/auth/login
-      - /api/administrator/captcha/image
+      - /api/platform/auth/login
+      - /api/platform/captcha/image
       # 业务端启动阶段读取国际化文案，保持 /login 现有行为
-      - /api/administrator/i18n/bundle
-      - /api/administrator/i18n/public/language/options
+      - /api/platform/i18n/bundle
+      - /api/platform/i18n/public/language/options
 
 # 监控端点安全规范收归本地
 management:

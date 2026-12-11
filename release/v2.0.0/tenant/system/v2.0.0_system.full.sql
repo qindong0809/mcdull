@@ -581,6 +581,7 @@ primary key (`id`) using btree
 create table `sys_biz_audit` (
 `id` int auto_increment comment '主键',
 `trace_id` varchar(64) not null comment 'traceId',
+`application_code` varchar(64) default null comment '应用编码（如 workflow / blaze）',
 `biz_type_code` varchar(64) not null comment '业务类型, 权限code',
 `operation` int not null comment '动作 1/新增 2/更新 3/启用 4/停用 5/删除 ',
 `biz_index` varchar(128) not null comment '操作索引',

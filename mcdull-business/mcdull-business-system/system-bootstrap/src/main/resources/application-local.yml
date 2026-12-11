@@ -41,10 +41,10 @@ mcdull:
       login-password: ${SYSTEM_DRUID_CONSOLE_PASSWORD}
   gateway:
     no-auth:
-      - /administrator/auth/login
-      - /administrator/captcha/image
-      - /administrator/i18n/bundle
-      - /administrator/i18n/public/language/options
+      - /platform/auth/login
+      - /platform/captcha/image
+      - /platform/i18n/bundle
+      - /platform/i18n/public/language/options
       - /doc.html
       - /swagger-ui/**
       - /swagger-ui.html

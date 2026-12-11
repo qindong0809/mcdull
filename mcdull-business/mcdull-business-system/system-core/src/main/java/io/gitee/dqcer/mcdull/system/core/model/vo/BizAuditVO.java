@@ -23,6 +23,9 @@ public class BizAuditVO implements VO {
 
     private Integer id;
 
+    @Schema(description = "应用编码")
+    private String applicationCode;
+
     @Schema(description = "业务类型码")
     private String bizTypeCode;
 

@@ -7,6 +7,7 @@ import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import io.gitee.dqcer.mcdull.common.audit.Audit;
 import io.gitee.dqcer.mcdull.common.audit.AuditUtil;
+import io.gitee.dqcer.mcdull.common.enums.ApplicationCode;
 import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.mysql.basic.BasicCurdServiceImpl;
@@ -38,9 +39,10 @@ public class BizAuditServiceImpl extends BasicCurdServiceImpl<BizAuditMapper, Bi
 
     @Transactional(rollbackFor = Exception.class)
     @Override
-    public Integer insert(String bizTypeCode, OperationTypeEnum operationTypeEnum, String bizIndex, Integer bizId,
-                       String comment, String operator, Date operationTime, String ext) {
+    public Integer insert(String applicationCode, String bizTypeCode, OperationTypeEnum operationTypeEnum,
+                          String bizIndex, Integer bizId, String comment, String operator, Date operationTime, String ext) {
         BizAuditEntity entity = new BizAuditEntity();
+        entity.setApplicationCode(applicationCode);
         entity.setBizTypeCode(bizTypeCode);
         entity.setComment(comment);
         entity.setOperationTime(operationTime);
@@ -56,26 +58,26 @@ public class BizAuditServiceImpl extends BasicCurdServiceImpl<BizAuditMapper, Bi
 
     @Override
     public <T extends Audit> void saveByAddEnum(String bizIndex, Integer bizId, T auditBean) {
-        this.common(OperationTypeEnum.ADD, bizIndex, bizId, null, auditBean, null);
+        this.commonBySystem(OperationTypeEnum.ADD, bizIndex, bizId, null, auditBean, null);
     }
 
     @Override
     public <T extends Audit> void saveByUpdateEnum(String bizIndex, Integer bizId, T oldAuditBean, T newAuditBean) {
-        this.common(OperationTypeEnum.UPDATE, bizIndex, bizId, oldAuditBean, newAuditBean, null);
+        this.commonBySystem(OperationTypeEnum.UPDATE, bizIndex, bizId, oldAuditBean, newAuditBean, null);
     }
 
     @Override
     public void saveByDeleteEnum(String bizIndex, Integer bizId, String reason) {
-        this.common(OperationTypeEnum.DELETE, bizIndex, bizId, null, null, reason);
+        this.commonBySystem(OperationTypeEnum.DELETE, bizIndex, bizId, null, null, reason);
     }
 
     @Override
     public void saveByStatusEnum(String bizIndex, Integer bizId, boolean active, String reason) {
-        this.common(active ? OperationTypeEnum.ENABLE : OperationTypeEnum.DISABLE, bizIndex, bizId, null, null, reason);
+        this.commonBySystem(active ? OperationTypeEnum.ENABLE : OperationTypeEnum.DISABLE, bizIndex, bizId, null, null, reason);
     }
 
-    private <T extends Audit> void common(OperationTypeEnum typeEnum, String bizIndex, Integer bizId,
-                                          T oldAuditBean, T newAuditBean, String reason) {
+    private <T extends Audit> void commonBySystem(OperationTypeEnum typeEnum, String bizIndex, Integer bizId,
+                                                  T oldAuditBean, T newAuditBean, String reason) {
         if (ObjectUtil.isNull(bizId) || CharSequenceUtil.isBlank(bizIndex)) {
             throw new IllegalArgumentException();
         }
@@ -96,7 +98,7 @@ public class BizAuditServiceImpl extends BasicCurdServiceImpl<BizAuditMapper, Bi
             comment = reason;
         }
         String loginName = session.getLoginName();
-        Integer bizAuditId = this.insert(bizTypeCode, typeEnum, bizIndex, bizId, comment, loginName, new Date(), null);
+        Integer bizAuditId = this.insert(ApplicationCode.SYSTEM.getCode(), bizTypeCode, typeEnum, bizIndex, bizId, comment, loginName, new Date(), null);
         if (CollUtil.isNotEmpty(diffList)) {
             this.insertAuditFieldList(diffList, bizAuditId);
         }

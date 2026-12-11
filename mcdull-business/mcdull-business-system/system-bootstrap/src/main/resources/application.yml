@@ -112,10 +112,10 @@ mcdull:
     task-ttl-seconds: ${MCDULL_TENANT_TASK_TTL_SECONDS:86400}
   gateway:
     no-auth:
-      - /administrator/auth/login
-      - /administrator/captcha/image
-      - /administrator/i18n/bundle
-      - /administrator/i18n/public/language/options
+      - /platform/auth/login
+      - /platform/captcha/image
+      - /platform/i18n/bundle
+      - /platform/i18n/public/language/options
       - /favicon.ico
       - /error
   oss:

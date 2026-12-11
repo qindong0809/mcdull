@@ -466,7 +466,7 @@ graph TB
 
     subgraph "🟤 Gateway（WebFlux Reactor）— 第一道闸"
         gw_forward["ForwardAuthFilter（GlobalFilter）<br>⚠️ 用 SaSameUtil.getToken()<br>覆盖客户端 Same-Token<br>防止伪造"]
-        gw_sa_reactor["SaReactorFilter<br>→ /api/system/administrator/**<br>用 ADMIN_STP_LOGIC.checkLogin()<br>→ 其他路由<br>用 StpUtil.checkLogin()<br>→ 异常码 11016=过期 / 其他=未登录"]
+        gw_sa_reactor["SaReactorFilter<br>→ /api/platform/**<br>用 ADMIN_STP_LOGIC.checkLogin()<br>→ 其他路由<br>用 StpUtil.checkLogin()<br>→ 异常码 11016=过期 / 其他=未登录"]
     end
 
     subgraph "🟠 业务微服务（Servlet）— 第二道闸"
@@ -558,8 +558,8 @@ graph TB
 
 | StpLogic | loginType | URL 匹配模式 | Session Key | 说明 |
 |----------|-----------|-------------|-------------|------|
-| `StpUtil` / **DEFAULT** | default | `/api/system/administrator/system/**` 等管理端核心路由 | `CACHE_CURRENT_USER` | 业务端普通用户 |
-| `StpKit.ADMIN` | admin | `/api/system/administrator/**`（其他） | `CACHE_CURRENT_ADMINISTRATOR_USER` | 管理端管理员 |
+| `StpUtil` / **DEFAULT** | default | `/api/platform/system/**` 等管理端核心路由 | `CACHE_CURRENT_USER` | 业务端普通用户 |
+| `StpKit.ADMIN` | admin | `/api/platform/**`（其他） | `CACHE_CURRENT_ADMINISTRATOR_USER` | 管理端管理员 |
 | `StpKit.APP_USER` | app_user | `/api/app/**` | `CACHE_CURRENT_APP_USER` | 移动端用户 |
 
 #### 权限校验注解（主导方式，170+ 处）
@@ -575,7 +575,7 @@ public Result<?> update(@RequestBody UserDTO dto) { ... }
                    mode = SaMode.OR)
 
 // Admin 权限（stpAdmin 是 AnnotationAuthConfig 注入的根对象）
-@SaCheckEL("stpAdmin.checkPermission('administrator:tenant:query')")
+@SaCheckEL("stpAdmin.checkPermission('platform:tenant:query')")
 
 // 放行（登录验证码等公开接口）
 @SaIgnore
@@ -616,7 +616,7 @@ mcdull:
       - /actuator/**
       - /api/system/login
       - /api/system/login/getCaptcha
-      - /api/system/administrator/auth/login
+      - /api/platform/auth/login
   security:
     permit-paths:                             # 额外放行（跳过 Same-Token + 登录态）
       # ⚠️ 生产环境禁止配置，PermitPathsGuard fail-fast
@@ -746,6 +746,53 @@ public class DbBackupTask implements McdullScheduledTask<Void> {
 - **只有单个业务用** → 放该业务模块，不进公共层
 
 口诀：**框架可以有形状，不能有取值表**。
+
+### 代码归属三维判定（语义归属 → 变更频率 → 依赖范围）
+
+"进 framework 前三问"只区分技术/业务。代码最终放哪，按顺序回答三个问题，**第一问是否决性的**：
+
+**第一问：这是谁的概念？（语义归属）**
+
+| 语义归属 | 放哪 | 例子 |
+|---|---|---|
+| **技术机制**（所有服务都得有，与业务无关） | `framework` | `Result`、异常基类、`@DynamicDateFormat`、`TenantDataSourceResolver` |
+| **平台服务契约**（平台底座对外提供的能力） | 对应 `*-api`（如 `system-api`） | 审计上报 API、数据源描述符下发、任务调度契约 |
+| **业务概念**（某个业务域的理解） | 业务侧公共区或各 `core` | `@AuditDescription`、业务枚举、area/user 语义 |
+
+口诀：**framework 不认识业务；平台能力走 api 契约；业务语义留业务侧**。
+
+**第二问：改动频率如何？**（在所属层内部决定怎么组织）
+
+稳定与易变决定层内分区，例如 `business-common` 内分 `infra` / `domain` 两区。频率只影响同一层内的摆放，**不能因为"稳定"就把业务概念塞进 framework**——稳定性不是越层的理由。
+
+**第三问：几个模块用？**（决定代码共享还是契约服务化）
+
+1 个模块 → 放该业务 `core`；2+ 且稳定 → 公共层共享代码；高频且 2+ 模块 → 禁止 compile 代码共享，改契约 + 服务化（Feign / 领域事件）。
+
+**案例：audit 的完整归属**（framework 整条链路都不参与）
+- **共享三件套**（`common.domain`）：`Audit` 接口 + `@AuditDescription` 注解**定义** + `AuditUtil` 转换算法。三者内聚、可被多业务复用，是一组稳定形状——不因某业务新增 label 而改动。
+- **业务私有**：各业务的 `*Audit` 快照类 + 字段上的 `label` / `tagCharacter` 取值——每个域定义自己的字段与中文名，不共享。
+- **展示形态**：`AuditValueKind`（`SCALAR` / `MULTI_SELECT` / `TABLE` / `TREE`）描述值以什么形状呈现，属稳定形状放 `common.domain`；**不得镜像 `FormItemControlTypeEnum` 等前端控件枚举**，否则 common 会反向依赖业务 api。
+- 传输端（`system-api`）：`AuditReportApi` / `AuditRecordEvent`，业务用 `AuditUtil` **转换后**再上报，契约只传结果字符串/JSON，不传描述规则——这是平台服务契约，不是 framework 契约
+- 归集端（`system-core`）：唯一持有审计表与查询界面
+- 反例：一旦 framework 出现 `AuditRecord {operator, bizType, before, after}`，就开始认识"业务操作"，违反"framework 不认识业务"铁律；哪怕它只是个 record
+
+口诀：**框架可以有形状，不能有取值表；公共层可以有稳定工具，不能有高频业务规则；平台服务走 api，不进 framework**。
+
+### business-common 内部双区
+
+`business-common` 不是同质的公共池，内部按变更频率分两区，准入标准不同：
+
+| 子区 | 放什么 | 准入标准 |
+|---|---|---|
+| `common.infra`（稳定工具） | excel / pdf / dump / mysql | 不认识业务概念；改动不需要业务方评审 |
+| `common.domain`（业务公共） | audit 三件套（`Audit`/`@AuditDescription`/`AuditUtil`）/ `AuditValueKind` / enums / area / user | 稳定形状可共享；易变的 label 取值留在各业务快照类 |
+
+- **稳定形状 + 易变取值分离**是推荐模式：`Audit` 接口、`@AuditDescription` **注解定义**、`AuditUtil`、`AuditValueKind` 是稳定形状，留在 `common.domain` 供多业务复用；`label` / `tagCharacter` / 排序等取值写在各业务自己的 `*Audit` 快照类上，是业务私有。
+- 注意区分：注解**定义**共享、注解**取值**私有。`@AuditDescription` 是共享词汇表，各业务填的中文名互不相同。
+- `common.domain` 只放"业务概念的产生端工具"。审计上报契约属于平台服务，放 `system-api`（见上一节三维判定案例），不放 framework，也不放 common。
+- `common.domain` 中任一能力同时满足"高频改动 + 3+ 模块依赖"→ 退出公共层，改契约 + 服务化，不靠 compile 依赖传播变更。
+- 两区边界应由 ArchUnit 守护（`common.infra` 不得依赖 `common.domain`；common 不得依赖业务 `api` / `core` / `starter`），当前规则库尚未覆盖，待补。
 
 ### 公共层解耦模式（AGENTS.md 独有的实战规则）
 

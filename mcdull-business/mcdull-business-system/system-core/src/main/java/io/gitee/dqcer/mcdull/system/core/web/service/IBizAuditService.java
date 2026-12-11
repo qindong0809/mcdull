@@ -14,8 +14,9 @@ import java.util.Date;
  */
 public interface IBizAuditService extends IRepository<BizAuditEntity> {
 
-    Integer insert(String bizTypeCode, OperationTypeEnum operationTypeEnum, String bizIndex, Integer bizId,
-                   String comment, String operator, Date operationTime, String ext);
+    /** 带应用编码的上报入口（供跨服务审计使用） */
+    Integer insert(String applicationCode, String bizTypeCode, OperationTypeEnum operationTypeEnum,
+                   String bizIndex, Integer bizId, String comment, String operator, Date operationTime, String ext);
 
     <T extends Audit> void saveByAddEnum(String bizIndex, Integer bizId, T auditBean);
 

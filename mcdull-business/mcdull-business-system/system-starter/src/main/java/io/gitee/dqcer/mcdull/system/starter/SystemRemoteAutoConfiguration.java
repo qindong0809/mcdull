@@ -7,6 +7,7 @@ import io.gitee.dqcer.mcdull.system.api.crypto.DataSourceCipher;
 import io.gitee.dqcer.mcdull.system.api.crypto.DataSourceKeyProvider;
 import io.gitee.dqcer.mcdull.system.api.service.PlatformDatasourceApi;
 import io.gitee.dqcer.mcdull.system.api.service.TenantDataSourceApi;
+import io.gitee.dqcer.mcdull.system.api.service.fallback.AuditApiFallback;
 import io.gitee.dqcer.mcdull.system.api.service.fallback.AuthApiFallback;
 import io.gitee.dqcer.mcdull.system.api.service.fallback.ConfigApiFallback;
 import io.gitee.dqcer.mcdull.system.api.service.fallback.IpRegionApiFallback;
@@ -77,6 +78,12 @@ public class SystemRemoteAutoConfiguration {
     @ConditionalOnMissingBean(AuthApiFallback.class)
     public AuthApiFallback authApiFallback() {
         return new AuthApiFallback();
+    }
+
+    @Bean(autowireCandidate = false)
+    @ConditionalOnMissingBean(AuditApiFallback.class)
+    public AuditApiFallback auditApiFallback() {
+        return new AuditApiFallback();
     }
 
     @Bean(autowireCandidate = false)

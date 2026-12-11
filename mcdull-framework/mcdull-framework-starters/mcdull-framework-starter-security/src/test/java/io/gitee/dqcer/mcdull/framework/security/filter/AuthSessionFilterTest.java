@@ -37,7 +37,7 @@ class AuthSessionFilterTest {
 
     @Test
     void businessApiRequiresSameToken() {
-        assertTrue(filter.shouldCheckSameToken("/administrator/user/list"));
+        assertTrue(filter.shouldCheckSameToken("/platform/user/list"));
     }
 
     @Test

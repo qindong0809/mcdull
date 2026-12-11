@@ -14,7 +14,7 @@ public enum ApplicationCode implements IEnum<String> {
 
     SYSTEM("system", "系统设置"),
 
-    ADMINISTRATOR("administrator", "后台管理"),
+    ADMINISTRATOR("platform", "后台管理"),
 
     WORKFLOW("workflow", "工作流"),
 

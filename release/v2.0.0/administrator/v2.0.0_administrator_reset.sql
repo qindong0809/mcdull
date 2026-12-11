@@ -7,14 +7,14 @@
 
 SET FOREIGN_KEY_CHECKS = 0;
 
-DROP TABLE IF EXISTS `administrator_i18n_message`;
-DROP TABLE IF EXISTS `administrator_i18n_language`;
-DROP TABLE IF EXISTS `administrator_user_role`;
-DROP TABLE IF EXISTS `administrator_role_menu`;
-DROP TABLE IF EXISTS `administrator_menu`;
-DROP TABLE IF EXISTS `administrator_role`;
-DROP TABLE IF EXISTS `administrator_user`;
-DROP TABLE IF EXISTS `administrator_user_menu`;
-DROP TABLE IF EXISTS `administrator_dept`;
+DROP TABLE IF EXISTS `platform_i18n_message`;
+DROP TABLE IF EXISTS `platform_i18n_language`;
+DROP TABLE IF EXISTS `platform_user_role`;
+DROP TABLE IF EXISTS `platform_role_menu`;
+DROP TABLE IF EXISTS `platform_menu`;
+DROP TABLE IF EXISTS `platform_role`;
+DROP TABLE IF EXISTS `platform_user`;
+DROP TABLE IF EXISTS `platform_user_menu`;
+DROP TABLE IF EXISTS `platform_dept`;
 
 SET FOREIGN_KEY_CHECKS = 1;

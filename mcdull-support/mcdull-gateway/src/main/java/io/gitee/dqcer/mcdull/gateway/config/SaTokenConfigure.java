@@ -23,7 +23,7 @@ public class SaTokenConfigure {
     private static final String ADMIN_LOGIN_TYPE = "admin";
     private static final StpLogic ADMIN_STP_LOGIC = new StpLogic(ADMIN_LOGIN_TYPE);
     private static final String[] ADMINISTRATOR_PATH = {
-            "/api/administrator/**",
+            "/api/platform/**",
     };
 
     private final GatewayProperties gatewayProperties;

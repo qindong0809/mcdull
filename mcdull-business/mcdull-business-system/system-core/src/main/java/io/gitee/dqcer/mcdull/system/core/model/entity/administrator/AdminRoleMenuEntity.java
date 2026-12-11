@@ -14,7 +14,7 @@ import java.util.Date;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-@TableName("administrator_role_menu")
+@TableName("platform_role_menu")
 public class AdminRoleMenuEntity extends IdEntity<Integer> {
 
     private Integer roleId;
