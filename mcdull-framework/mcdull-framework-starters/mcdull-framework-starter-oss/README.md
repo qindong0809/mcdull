@@ -1,4 +1,4 @@
 1. 引入
-2. 在启动类上添加```@EnableFileStorage```注解
-3. 实现```FileRecorder```类
-4. 需要的地方注入```OssService``类即可使用
+2. 配置```mcdull.object-storage```（RustFS 通过 S3 API 访问）
+3. 实现```UploadedObjectRecorder```端口
+4. 需要的地方注入```ObjectStoragePort```即可使用

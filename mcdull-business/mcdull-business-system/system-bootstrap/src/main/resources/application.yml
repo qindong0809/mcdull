@@ -123,6 +123,16 @@ mcdull:
     secret-key:
     max-file-size: 10000
     max-request-size: 10000
+  object-storage:
+    endpoint: ${RUSTFS_ENDPOINT:http://localhost:9000}
+    access-key: ${RUSTFS_ACCESS_KEY:}
+    secret-key: ${RUSTFS_SECRET_KEY:}
+    bucket: ${RUSTFS_BUCKET:mcdull}
+    region: ${RUSTFS_REGION:us-east-1}
+    domain: ${RUSTFS_DOMAIN:http://localhost:9000/mcdull/}
+    path-style-access-enabled: ${RUSTFS_PATH_STYLE_ACCESS_ENABLED:true}
+    access-mode: ${RUSTFS_ACCESS_MODE:PUBLIC}
+    presign-expire: ${RUSTFS_PRESIGN_EXPIRE:10m}
 
 springdoc:
   api-docs:
@@ -136,15 +146,3 @@ knife4j:
   enable: ${KNIFE4J_ENABLED:false}
   setting:
     language: zh_cn
-
-dromara:
-  x-file-storage:
-    default-platform: local-plus-1
-    thumbnail-suffix: ".min.jpg"
-    local-plus:
-      - platform: local-plus-1
-        enable-storage: true
-        enable-access: true
-        domain: ${SYSTEM_FILE_DOMAIN:http://localhost:8099/upload/}
-        path-patterns: /upload/**
-        storage-path: ${SYSTEM_FILE_STORAGE_PATH:./upload/}

@@ -54,7 +54,7 @@
         <fastjson2.version>2.0.42</fastjson2.version>
         <hutool.version>5.8.43</hutool.version>
         <archunit.version>1.5.0</archunit.version>
-        <kaptcha.version>2.3.3</kaptcha.version>
+        <tianai-captcha.version>1.5.6</tianai-captcha.version>
         <easyexcel.version>4.0.1</easyexcel.version>
         <!-- 与 easyexcel-core 4.0.1 的传递依赖对齐，避免 POI 4.x 与 EasyExcel 4.x 二进制不兼容 -->
         <poi.version>5.2.5</poi.version>
@@ -64,7 +64,7 @@
         <oshi.version>6.1.4</oshi.version>
         <!--https://jolokia.org/reference/html/manual/spring.html-->
         <jolokia.support.spring.version>2.2.9</jolokia.support.spring.version>
-        <x-file-storage.version>2.2.1</x-file-storage.version>
+        <aws.sdk.version>2.25.70</aws.sdk.version>
         <jdframe.version>0.2.0</jdframe.version>
         <!--性能监控 -->
         <javamelody.version>2.5.0</javamelody.version>
@@ -231,9 +231,9 @@
                 <scope>import</scope>
             </dependency>
             <dependency>
-                <groupId>pro.fessional</groupId>
-                <artifactId>kaptcha</artifactId>
-                <version>${kaptcha.version}</version>
+                <groupId>cloud.tianai.captcha</groupId>
+                <artifactId>tianai-captcha</artifactId>
+                <version>${tianai-captcha.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.alibaba</groupId>
@@ -313,14 +313,9 @@
                 <version>${jolokia.support.spring.version}</version>
             </dependency>
             <dependency>
-                <groupId>org.dromara.x-file-storage</groupId>
-                <artifactId>x-file-storage-spring</artifactId>
-                <version>${x-file-storage.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>org.dromara.x-file-storage</groupId>
-                <artifactId>x-file-storage-core</artifactId>
-                <version>${x-file-storage.version}</version>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>s3</artifactId>
+                <version>${aws.sdk.version}</version>
             </dependency>
             <dependency>
               <groupId>io.github.burukeyou</groupId>

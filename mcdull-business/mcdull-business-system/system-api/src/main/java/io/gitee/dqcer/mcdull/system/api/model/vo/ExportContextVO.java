@@ -25,11 +25,6 @@ public class ExportContextVO implements VO {
     private Boolean autoStorage;
 
     /**
-     * 文件访问域名
-     */
-    private String fileDomainName;
-
-    /**
      * 按用户时区格式化后的当前时间
      */
     private String dateTimeStr;

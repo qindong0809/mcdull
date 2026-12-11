@@ -16,9 +16,7 @@ public class LogonDTO implements DTO {
     @NotBlank
     private String password;
 
-//    @NotBlank
-    private String captcha;
-
+    /** 行为验证码一次性校验token（滑块校验通过后签发） */
     @NotBlank
     private String uuid;
 

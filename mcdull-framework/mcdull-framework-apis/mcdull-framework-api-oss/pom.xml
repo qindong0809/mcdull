@@ -15,12 +15,7 @@
     <description>Object storage contract, no auto-configuration</description>
 
     <dependencies>
-        <!-- OssService 签名直接暴露 FileInfo / Downloader -->
-        <dependency>
-            <groupId>org.dromara.x-file-storage</groupId>
-            <artifactId>x-file-storage-core</artifactId>
-        </dependency>
-        <!-- MultipartFile -->
+        <!-- ObjectUploadCommand 使用 MultipartFile 作为上传源 -->
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-web</artifactId>

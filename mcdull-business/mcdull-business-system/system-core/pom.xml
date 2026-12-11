@@ -87,14 +87,8 @@
             <scope>test</scope>
         </dependency>
         <dependency>
-            <groupId>pro.fessional</groupId>
-            <artifactId>kaptcha</artifactId>
-            <exclusions>
-                <exclusion>
-                    <artifactId>servlet-api</artifactId>
-                    <groupId>jakarta.servlet</groupId>
-                </exclusion>
-            </exclusions>
+            <groupId>cloud.tianai.captcha</groupId>
+            <artifactId>tianai-captcha</artifactId>
         </dependency>
         <dependency>
             <groupId>cn.hutool</groupId>
@@ -104,16 +98,11 @@
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-extra</artifactId>
         </dependency>
-        <!-- 只注入 OssService 契约；运行时实现由各 bootstrap 的 starter-oss 提供 -->
+        <!-- 只注入 ObjectStoragePort 契约；运行时实现由各 bootstrap 的 starter-oss 提供 -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>mcdull-framework-api-oss</artifactId>
             <version>${project.version}</version>
-        </dependency>
-        <!-- FileRecorderService 直接使用 SpringFileStorageProperties -->
-        <dependency>
-            <groupId>org.dromara.x-file-storage</groupId>
-            <artifactId>x-file-storage-spring</artifactId>
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>

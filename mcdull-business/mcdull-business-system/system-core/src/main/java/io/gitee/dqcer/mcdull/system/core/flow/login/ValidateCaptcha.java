@@ -36,7 +36,7 @@ public class ValidateCaptcha implements ProcessHandler<LoginContext> {
     public void execute(LoginContext context) {
         LoginDTO dto = context.getLoginDTO();
         if (commonManager.isCaptchaEnabled()) {
-            captchaService.checkCaptcha(dto.getCaptchaCode(), dto.getCaptchaUuid());
+            captchaService.checkCaptcha(dto.getCaptchaUuid());
         }
     }
 

@@ -57,7 +57,7 @@ public class AdminUserServiceImpl extends ServiceImpl<AdminUserMapper, AdminUser
     @Transactional(rollbackFor = Exception.class)
     @Override
     public String auth(LogonDTO dto) {
-        this.validateCaptcha(dto.getCaptcha(), dto.getUuid());
+        this.validateCaptcha(dto.getUuid());
         AdminUserEntity adminUser = this.getUserByLoginName(dto.getUsername());
         if (ObjectUtil.isNull(adminUser)) {
             throw new BusinessException("用户名或密码错误");
@@ -296,11 +296,11 @@ public class AdminUserServiceImpl extends ServiceImpl<AdminUserMapper, AdminUser
         return cache;
     }
 
-    private void validateCaptcha(String captcha, String uuid) {
-        if (StrUtil.isBlank(captcha) || StrUtil.isBlank(uuid)) {
-            throw new BusinessException("验证码不能为空");
+    private void validateCaptcha(String token) {
+        if (StrUtil.isBlank(token)) {
+            throw new BusinessException("请先完成安全验证");
         }
-        captchaService.checkCaptcha(captcha, uuid);
+        captchaService.checkCaptcha(token);
     }
 
     private void validatePassword(AdminUserEntity adminUser, String inputPassword) {

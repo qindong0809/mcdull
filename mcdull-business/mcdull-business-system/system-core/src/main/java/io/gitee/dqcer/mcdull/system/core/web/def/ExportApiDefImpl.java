@@ -47,7 +47,6 @@ public class ExportApiDefImpl implements ExportApi {
             vo.setMenuName(StrUtil.EMPTY);
         }
         vo.setAutoStorage(commonManager.getConfigToBool("export-auto-storage"));
-        vo.setFileDomainName(commonManager.getConfig("file-domain-name"));
         vo.setDateTimeStr(TimeZoneUtil.serializeDate(new Date(), null, null, null, null, false));
         return vo;
     }

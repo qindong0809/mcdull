@@ -1,8 +1,6 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller.administrator;
 
 import cn.dev33.satoken.annotation.SaIgnore;
-import cn.hutool.core.date.DateTime;
-import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.lang.Dict;
 import cn.hutool.core.text.CharSequenceUtil;
 import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
@@ -11,6 +9,7 @@ import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.framework.security.StpKit;
 import io.gitee.dqcer.mcdull.framework.web.basic.BasicController;
 import io.gitee.dqcer.mcdull.framework.web.util.IpUtil;
+import io.gitee.dqcer.mcdull.system.core.model.dto.CaptchaVerifyDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.administrator.LogonDTO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.administrator.AdminMenuVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.CaptchaVO;
@@ -27,7 +26,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Date;
 import java.util.List;
 
 @RestController
@@ -41,19 +39,20 @@ public class AdminAuthController extends BasicController {
     @Resource
     private ICaptchaService captchaService;
 
-    @Operation(summary = "验证码")
+    @Operation(summary = "生成滑块验证码")
     @GetMapping(GlobalConstant.ADMINISTRATOR_PATH + "/captcha/image")
     @SaIgnore
-    public Result<Dict> getCaptcha() {
+    public Result<CaptchaVO> getCaptcha() {
         String suffix = CharSequenceUtil.format("administrator:login:captcha:ip_addr:{}", IpUtil.getIpAddr(super.getRequest()));
-        CaptchaVO captchaVO = super.rateLimiter(suffix, 5, 1, () -> captchaService.get());
-        DateTime offset = DateUtil.offsetSecond(new Date(),  captchaVO.getExpireSeconds());
-        Dict dict = Dict.create()
-            .set("uuid", captchaVO.getCaptchaUuid())
-            .set("isEnabled", true)
-            .set("img", captchaVO.getCaptchaBase64Image())
-            .set("expireTime", offset.getTime());
-        return Result.success(dict);
+        return Result.success(super.rateLimiter(suffix, 5, 1, () -> captchaService.get()));
+    }
+
+    @Operation(summary = "校验滑块验证码并签发一次性token")
+    @PostMapping(GlobalConstant.ADMINISTRATOR_PATH + "/captcha/image")
+    @SaIgnore
+    public Result<Dict> verifyCaptcha(@RequestBody @Valid CaptchaVerifyDTO dto) {
+        String token = captchaService.verify(dto.getId(), dto.getData());
+        return Result.success(Dict.create().set("token", token));
     }
 
     //    @SaCheckEL("stpAdmin.checkPermission('system:area:export')")

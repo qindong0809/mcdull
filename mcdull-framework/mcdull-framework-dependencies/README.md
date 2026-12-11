@@ -38,7 +38,7 @@ mcdull-framework-dependencies 是 MCDull 框架的依赖管理组件，采用 Ma
 | 权限认证 | Sa-Token | 1.42.0 |
 | 系统信息 | OSHI | 6.1.4 |
 | JMX监控 | Jolokia | 2.2.9 |
-| 文件存储 | X-File-Storage | 2.2.1 |
+| 文件存储 | AWS SDK for Java v2（S3 兼容） | 2.25.70 |
 | 工具框架 | JDFrame | 0.2.0 |
 | 性能监控 | JavaMelody | 2.5.0 |
 

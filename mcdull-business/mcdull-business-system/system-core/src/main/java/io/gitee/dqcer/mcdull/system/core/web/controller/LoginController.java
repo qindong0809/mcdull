@@ -1,12 +1,15 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
+import cloud.tianai.captcha.validator.common.model.dto.ImageCaptchaTrack;
 import cn.dev33.satoken.annotation.SaIgnore;
+import cn.hutool.core.lang.Dict;
 import cn.hutool.core.text.CharSequenceUtil;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.framework.flow.IProcessFlow;
 import io.gitee.dqcer.mcdull.framework.web.basic.BasicController;
 import io.gitee.dqcer.mcdull.framework.web.util.IpUtil;
 import io.gitee.dqcer.mcdull.system.core.flow.login.LoginContext;
+import io.gitee.dqcer.mcdull.system.core.model.dto.CaptchaVerifyDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.LoginDTO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.CaptchaVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.LogonVO;
@@ -49,13 +52,21 @@ public class LoginController extends BasicController {
         return Result.success(super.rateLimiter(suffix , 5, 1, () -> loginService.isCaptchaEnabled()));
     }
 
-    @Operation(summary = "验证码")
+    @Operation(summary = "生成滑块验证码")
     @GetMapping("/login/getCaptcha")
     @SaIgnore
     public Result<CaptchaVO> getCaptcha() {
         String suffix = CharSequenceUtil.format("login:captcha:ip_addr:{}", IpUtil.getIpAddr(super.getRequest()));
         return Result.success(
                 super.rateLimiter(suffix , 5, 1, () -> captchaService.get()));
+    }
+
+    @Operation(summary = "校验滑块验证码并签发一次性token")
+    @PostMapping("/login/getCaptcha")
+    @SaIgnore
+    public Result<Dict> verifyCaptcha(@RequestBody @Valid CaptchaVerifyDTO dto) {
+        String token = captchaService.verify(dto.getId(), dto.getData());
+        return Result.success(Dict.create().set("token", token));
     }
 
     @Operation(summary = "登录")

@@ -35,6 +35,7 @@ import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.support.VO;
 import io.gitee.dqcer.mcdull.framework.base.util.PageUtil;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
+import io.gitee.dqcer.mcdull.framework.oss.ObjectStoragePort;
 import io.gitee.dqcer.mcdull.framework.redis.cache.ICache;
 import io.gitee.dqcer.mcdull.framework.web.util.ServletUtil;
 import io.gitee.dqcer.mcdull.framework.json.util.TimeZoneUtil;
@@ -87,6 +88,8 @@ public class CommonManagerImpl implements ICommonManager {
     private IMenuQueryManager menuQueryManager;
     @Resource
     private IDepartmentService departmentService;
+    @Resource
+    private ObjectStoragePort objectStoragePort;
 
     private String getFileName(FileExtensionTypeEnum fileExtension, String... args) {
         if (ObjUtil.isNull(fileExtension) || ArrayUtil.isEmpty(args)) {
@@ -349,11 +352,10 @@ public class CommonManagerImpl implements ICommonManager {
             for (IFileVO vo : voList) {
                 List<FileEntity> fileEntityList = fileEntityMap.get(vo.getId());
                 if (CollUtil.isNotEmpty(fileEntityList)) {
-                    String fileDomainName = this.getConfig("file-domain-name");
                     List<FileSimpleVO> fileList = new ArrayList<>();
                     for (FileEntity fileEntity : fileEntityList) {
                         FileSimpleVO fileVO = new FileSimpleVO();
-                        fileVO.setUrl(URLUtil.encodeBlank(fileDomainName + "/upload/" + fileEntity.getFileKey()));
+                        fileVO.setUrl(URLUtil.encodeBlank(objectStoragePort.toAccessUrl(fileEntity.getFileKey())));
                         fileVO.setFileName(fileEntity.getFileName());
                         fileVO.setId(fileEntity.getId());
                         fileList.add(fileVO);

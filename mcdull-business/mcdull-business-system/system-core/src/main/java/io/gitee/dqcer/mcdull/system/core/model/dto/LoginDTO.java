@@ -33,10 +33,7 @@ public class LoginDTO implements DTO {
     @NotBlank(message = "{system.login.password.not.blank}")
     private String password;
 
-    @Schema(description = "验证码")
-    private String captchaCode;
-
-    @Schema(description = "验证码uuid标识")
+    @Schema(description = "行为验证码一次性校验token（滑块校验通过后签发）")
     private String captchaUuid;
 
     @EnumsIntValid(value = LoginDeviceEnum.class)

@@ -3,7 +3,6 @@ package io.gitee.dqcer.mcdull.system.core.web.service.impl;
 import cn.hutool.core.annotation.AnnotationUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.ListUtil;
-import cn.hutool.core.convert.Convert;
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.LocalDateTimeUtil;
 import cn.hutool.core.io.FileUtil;
@@ -25,7 +24,10 @@ import io.gitee.dqcer.mcdull.framework.base.entity.RelEntity;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.base.util.PageUtil;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
-import io.gitee.dqcer.mcdull.framework.oss.OssService;
+import io.gitee.dqcer.mcdull.framework.oss.ObjectContent;
+import io.gitee.dqcer.mcdull.framework.oss.ObjectStoragePort;
+import io.gitee.dqcer.mcdull.framework.oss.ObjectUploadCommand;
+import io.gitee.dqcer.mcdull.framework.oss.StoredObject;
 import io.gitee.dqcer.mcdull.framework.mysql.basic.BasicCurdServiceImpl;
 import io.gitee.dqcer.mcdull.framework.mysql.util.LogicCheckUtil;
 import io.gitee.dqcer.mcdull.system.core.model.convert.FileConvert;
@@ -43,9 +45,8 @@ import io.gitee.dqcer.mcdull.system.core.web.service.IFileService;
 import io.gitee.dqcer.mcdull.system.core.web.service.IFolderService;
 import io.gitee.dqcer.mcdull.system.core.web.manager.IUserQueryManager;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.dromara.x.file.storage.core.Downloader;
-import org.dromara.x.file.storage.core.FileInfo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -57,12 +58,13 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class FileServiceImpl
         extends BasicCurdServiceImpl<FileMapper, FileEntity> implements IFileService {
 
     @Resource
-    private OssService ossService;
+    private ObjectStoragePort objectStoragePort;
     @Resource
     private IUserQueryManager userQueryManager;
     @Resource
@@ -98,7 +100,7 @@ public class FileServiceImpl
             Map<Integer, String> userMap = userQueryManager.getMap(records);
             for (FileEntity entity : records) {
                 FileVO fileVO = FileConvert.convertToEntity(entity);
-                fileVO.setFileUrl(ossService.getUrl(entity.getFileKey()));
+                fileVO.setFileUrl(objectStoragePort.toAccessUrl(entity.getFileKey()));
                 fileVO.setCreatorName(userMap.get(entity.getCreatedBy()));
                 fileVO.setFolderTypeName(folderMap.get(entity.getFolderType()));
                 voList.add(fileVO);
@@ -144,18 +146,17 @@ public class FileServiceImpl
         // 进行上传
         String rootToNodeName = folderService.getRootToNodeName(folderType);
         String month = LocalDateTimeUtil.format(LocalDateTime.now(), DatePattern.NORM_MONTH_FORMATTER);
-        FileInfo upload = ossService.upload(file, folderType, FileFolderTypeEnum.FOLDER_PUBLIC + "/" + rootToNodeName + "/" + month + "/");
-        // 上传成功 保存记录数据库
-        String id = upload.getId();
-        FileEntity entity = super.getById(Convert.toInt(id));
-        return this.convertToVO(upload, entity);
+        String keyPrefix = FileFolderTypeEnum.FOLDER_PUBLIC + "/" + rootToNodeName + "/" + month + "/";
+        StoredObject stored = objectStoragePort.upload(new ObjectUploadCommand(file, keyPrefix, folderType));
+        FileEntity entity = super.getById(stored.getRecordId());
+        return this.convertToVO(stored, entity);
     }
 
 
-    private FileUploadVO convertToVO(FileInfo upload, FileEntity fileEntity) {
+    private FileUploadVO convertToVO(StoredObject stored, FileEntity fileEntity) {
         FileUploadVO vo = new FileUploadVO();
         vo.setFileId(fileEntity.getId());
-        vo.setFileUrl(upload.getUrl());
+        vo.setFileUrl(stored.getAccessUrl());
         vo.setFileSize(fileEntity.getFileSize());
         vo.setFileType(fileEntity.getFileType());
         vo.setFileName(fileEntity.getFileName());
@@ -163,7 +164,6 @@ public class FileServiceImpl
         return vo;
     }
 
-    @Transactional(rollbackFor = Exception.class)
     @Override
     public void batchFileUpload(List<MultipartFile> fileList, Integer bizId, Class<?> clazz, List<Integer> deleteFileIdList) {
         if (CollUtil.isNotEmpty(deleteFileIdList)) {
@@ -171,13 +171,35 @@ public class FileServiceImpl
                 this.remove(deletedFileId, bizId, clazz);
             }
         }
-        if (CollUtil.isNotEmpty(fileList)) {
-            Integer systemFolderId = folderService.getSystemFolderId();
-            String month = DatePattern.NORM_MONTH_FORMAT.format(new Date());
-            Integer bizFolderId = folderService.addIfAbsent(month, systemFolderId);
+        if (CollUtil.isEmpty(fileList)) {
+            return;
+        }
+
+        // 外部对象存储不可回滚，按用例编排逐条提交，失败时补偿已成功的部分。
+        Integer systemFolderId = folderService.getSystemFolderId();
+        String month = DatePattern.NORM_MONTH_FORMAT.format(new Date());
+        Integer bizFolderId = folderService.addIfAbsent(month, systemFolderId);
+        List<FileUploadVO> uploadedList = new ArrayList<>();
+        try {
             for (MultipartFile multipartFile : fileList) {
                 FileUploadVO fileUploadVO = this.fileUpload(multipartFile, bizFolderId);
+                uploadedList.add(fileUploadVO);
                 fileBizService.save(ListUtil.of(fileUploadVO.getFileId()), bizId, this.getTableName(clazz));
+            }
+        } catch (RuntimeException e) {
+            this.compensateUploads(uploadedList, bizId, clazz);
+            throw e;
+        }
+    }
+
+    private void compensateUploads(List<FileUploadVO> uploadedList, Integer bizId, Class<?> clazz) {
+        for (FileUploadVO uploaded : uploadedList) {
+            try {
+                objectStoragePort.deleteByKey(uploaded.getFileKey());
+                this.remove(uploaded.getFileId(), bizId, clazz);
+            } catch (RuntimeException compensationException) {
+                log.error("批量上传补偿失败. fileId={}, fileKey={}",
+                        uploaded.getFileId(), uploaded.getFileKey(), compensationException);
             }
         }
     }
@@ -193,7 +215,7 @@ public class FileServiceImpl
         List<String> fileKeyArray = StrUtil.split(fileKeyList, StrUtil.C_COMMA);
         List<String> fileUrlList = new ArrayList<>(fileKeyArray.size());
         for (String fileKey : fileKeyArray) {
-            String fileUrl = ossService.getUrl(fileKey);
+            String fileUrl = objectStoragePort.toAccessUrl(fileKey);
             fileUrlList.add(fileUrl);
         }
         return StrUtil.join(",", fileUrlList);
@@ -206,9 +228,9 @@ public class FileServiceImpl
            LogicCheckUtil.throwDataExistException(fileKey);
         }
 
-        // 根据文件服务类 获取对应文件服务 查询 url
-        Downloader download = ossService.downloadByKey(fileKey);
-        return new Pair<>(fileEntity.getFileName(), download.bytes());
+        // 根据对象 key 获取内容，不感知具体存储后端
+        ObjectContent content = objectStoragePort.downloadByKey(fileKey);
+        return new Pair<>(fileEntity.getFileName(), content.bytes());
     }
 
     @Override

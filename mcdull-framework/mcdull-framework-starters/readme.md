@@ -115,8 +115,8 @@ public void executeFlow() {
 | `@DynamicDateFormat`、`DynamicDateSerialize`、`CustomSerializer`、`TimeZoneUtil` | `mcdull-framework-json` |
 | Redis 自动配置（引入 starter 即生效） | `mcdull-framework-starter-redis` |
 | `@CacheExpire`、`@RedisLock`、`ICache`、`ConcurrentRateLimiter` | `mcdull-framework-api-redis` |
-| `@EnableFileStorage` | `mcdull-framework-starter-oss` |
-| `OssService` | `mcdull-framework-api-oss` |
+| `mcdull.object-storage.*` 自动装配 | `mcdull-framework-starter-oss` |
+| `ObjectStoragePort` | `mcdull-framework-api-oss` |
 | `ProcessHandler`、`@TreeNode`、`Context`、`IProcessFlow` | `mcdull-framework-api-flow` |
 | 流程引擎自动装配、节点注册、`ProcessFlow` 实现 | `mcdull-framework-starter-flow` |
 | `McdullScheduledTask`、`McdullScheduleDefinition`、`BackoffStrategy`、`TaskContext`、`@McdullScheduled` | `mcdull-framework-api-scheduler` |

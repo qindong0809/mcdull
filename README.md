@@ -50,7 +50,7 @@ McDull 是一个基于 **Spring Boot 3 + Spring Cloud** 的企业级微服务开
 | 缓存 | Redis (Redisson) | 3.48.0 |
 | 文档数据库 | MongoDB | — |
 | 流程引擎 | Warm Flow | — |
-| 对象存储 | x-file-storage | 2.2.1 |
+| 对象存储 | AWS SDK for Java v2（RustFS / S3 兼容） | 2.25.70 |
 | API 文档 | Knife4j | 4.5.0 |
 | 监控 | Spring Boot Admin / JavaMelody | — |
 | 架构检查 | ArchUnit | 1.5.0 |
@@ -476,7 +476,7 @@ String diffText = AuditUtil.compareStr(before, after);
             └── export_xxx.xlsx
 ```
 
-`addIfAbsent(name, parentId)` 幂等创建目录，`FolderEntity` 存储 `idPath` 保证路径可追溯。`batchFileUpload(fileList, bizId, clazz)` 通过 `@TableName` 反射建立文件与任意业务表的通用关联，删除业务对象时级联清理关联文件。`OssService` 接口屏蔽底层存储实现，切换存储后端只需改配置。
+`addIfAbsent(name, parentId)` 幂等创建目录，`FolderEntity` 存储 `idPath` 保证路径可追溯。`batchFileUpload(fileList, bizId, clazz)` 通过 `@TableName` 反射建立文件与任意业务表的通用关联，删除业务对象时级联清理关联文件。`ObjectStoragePort` 端口屏蔽底层存储实现，切换存储后端只需替换适配器。
 
 ### ⏲️ 数据库自动备份
 
