@@ -18,7 +18,6 @@
         <module>mcdull-framework-json</module>
         <module>mcdull-framework-dependencies</module>
         <module>mcdull-framework-starters</module>
-        <module>mcdull-framework-agent</module>
         <module>mcdull-framework-enforcer</module>
     </modules>
 

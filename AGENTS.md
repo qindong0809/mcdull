@@ -33,7 +33,6 @@ graph TB
         spi[framework-spi<br>SPI 窄接口<br>TenantDataSourceResolver 等]
         base[framework-base<br>Result/异常/实体基类/常量]
         json[framework-json<br>JSON/时区工具]
-        agent[framework-agent<br>IDWorker/GC日志]
         enforcer[framework-enforcer<br>ArchUnit 规则库<br>test scope 被各模块引用]
     end
 
@@ -231,7 +230,7 @@ graph TB
     classDef support fill:#d4d4d4,stroke:#555,stroke-width:2px
     classDef devtools fill:#fff,stroke:#aaa,stroke-width:2px,stroke-dasharray:5 5
 
-    class deps,spi,base,json,agent,enforcer atomic
+    class deps,spi,base,json,enforcer atomic
     class core_mysql cores
     class api_feign,api_oss,api_flow,api_scheduler,api_tag,api_security,api_redis,api_web apis
     class st_nacos,st_web,st_mysql,st_feign,st_security,st_redis,st_scheduler,st_flow,st_tag,st_oss,st_doc,st_monitor,st_mongo,st_integration starters
@@ -694,27 +693,6 @@ public class DbBackupTask implements McdullScheduledTask<Void> {
 **yml 核心项**：`mcdull.scheduler.enabled` / `datasource-code` / `thread-count` / `polling-interval-ms` / `history.enabled` / `history.retention-days`
 
 **关键文件**：`SchedulerAutoConfiguration` / `TaskRegistrarPostProcessor` / `TaskConverter` / `SchedulerDataSourceProvider` / `McdullExecutionInterceptor` / `SchedulerManager` / `TaskHistoryRepository` / `McdullScheduledTask` / `@McdullScheduled` / `SchedulerDataSourceResolver SPI`
-
----
-
-### ⚠️ framework-agent 定位澄清（不是 AI Agent！）
-
-> **`mcdull-framework-agent` 是 Java Agent（Byte Buddy JVM Instrumentation），不是 AI/LLM Agent。** 它的名字容易和 AI Agent 混淆。
-
-| 属性 | 说明 |
-|------|------|
-| 类型 | JVM Instrumentation Agent（**不是** Spring Bean，**不是** AI Agent） |
-| 加载方式 | JVM 启动参数：`-javaagent:mcdull-framework-agent.jar` |
-| 技术栈 | Byte Buddy 字节码增强 + Hutool DB 直写库 |
-| 作用 | 无侵入采集 `com.*` 包下 `@RestController` 方法的 JVM 指标 + 请求日志 |
-| 组件 | `ServiceLogAgent`（premain 入口）+ `ServiceLogInterceptor`（采集内存/GC/参数/返回值）+ `IdWorker`（雪花 ID）+ `JvmInfoUtil`（内存/GC 采集） |
-| 数据表 | `service_log`（请求日志）+ `service_gc_log`（GC 明细） |
-| 实际使用 | **目前未启用**。项目中没有任何 `-javaagent` 配置，也没有业务模块通过 Maven 依赖它（除自身和 framework-enforcer 的 test scope） |
-
-**AI 开发时的注意点**：
-- 看到 `framework-agent` 不要以为有 AI Agent 框架，可以忽略
-- 如果需要 JVM 指标采集，用它；否则完全不需要关心
-- Gateway 的 `mcdull-agent` 和 `mcdull-ai`（LangChain4j + Temporal 演示模块）也与 AI Agent 相关，但标记为"演示"，不属于生产架构
 
 ---
 

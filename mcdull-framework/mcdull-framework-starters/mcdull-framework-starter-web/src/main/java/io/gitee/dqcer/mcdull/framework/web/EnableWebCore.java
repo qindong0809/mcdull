@@ -32,7 +32,6 @@ import java.lang.annotation.Target;
         MultipartFileConfig.class,
         ThreadPoolConfig.class,
         TrimStringConfig.class,
-//        UndertowConfig.class,
         SpringContextHolder.class,
         I18nConfig.class,
         ThreadPoolJmxAdapter.class,

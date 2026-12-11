@@ -11,6 +11,7 @@ import io.gitee.dqcer.mcdull.framework.integration.proxy.IntegrationClientProxy;
 import jakarta.annotation.Resource;
 import okhttp3.OkHttpClient;
 import org.springframework.beans.factory.FactoryBean;
+import org.springframework.beans.factory.InitializingBean;
 
 import java.lang.reflect.Proxy;
 
@@ -20,7 +21,7 @@ import java.lang.reflect.Proxy;
  * @author dqcer
  * @since 1.0.0
  */
-public class IntegrationClientFactoryBean implements FactoryBean<Object> {
+public class IntegrationClientFactoryBean implements FactoryBean<Object>, InitializingBean {
 
     private Class<?> apiInterface;
     private String clientName;
@@ -30,13 +31,18 @@ public class IntegrationClientFactoryBean implements FactoryBean<Object> {
     @Resource
     private ObjectMapper objectMapper;
 
+    /**
+     * 启动期校验：FactoryBean 本身会被提前实例化，缺失客户端配置时立即失败，
+     * 避免把错误推迟到首次远程调用。
+     */
+    @Override
+    public void afterPropertiesSet() {
+        requireConfig();
+    }
+
     @Override
     public Object getObject() {
-        IntegrationClientProperties.ClientConfig config = properties.getClients().get(clientName);
-        if (config == null) {
-            throw new IllegalStateException("No configuration found for integration client: " + clientName
-                    + ". Add mcdull.integration.clients." + clientName + " to your application.yml");
-        }
+        IntegrationClientProperties.ClientConfig config = requireConfig();
 
         AuthStrategy authStrategy = createAuthStrategy(config);
         OkHttpClient httpClient = IntegrationHttpClientFactory.build(config, authStrategy);
@@ -48,6 +54,15 @@ public class IntegrationClientFactoryBean implements FactoryBean<Object> {
                 apiInterface.getClassLoader(),
                 new Class[]{apiInterface},
                 handler);
+    }
+
+    private IntegrationClientProperties.ClientConfig requireConfig() {
+        IntegrationClientProperties.ClientConfig config = properties.getClients().get(clientName);
+        if (config == null) {
+            throw new IllegalStateException("No configuration found for integration client: " + clientName
+                    + ". Add mcdull.integration.clients." + clientName + " to your application.yml");
+        }
+        return config;
     }
 
     @Override

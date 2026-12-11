@@ -71,7 +71,7 @@ public class ManualIntegration {
 
 ```yaml
 mcdull:
-  external:
+  integration:
     clients:
       demo:
         base-url: https://demo.example.com
@@ -200,7 +200,7 @@ synchronized (this) {
 
 ```yaml
 mcdull:
-  external:
+  integration:
     clients:
       demo:
         base-url: https://demo.example.com
@@ -241,7 +241,7 @@ public interface DemoApi {
 
 ### 4. 启用与扫描包配置
 
-引入依赖并配置 `mcdull.integration.clients` 后自动生效。默认扫描启动类所在包下的 `@IntegrationApi` 接口；若接口在其它包，通过配置指定：
+本 Starter 常驻装配：只要扫描到 `@IntegrationApi` 接口就会为它注册客户端，没有契约时自动退化为空操作，无需额外开关。默认扫描启动类所在包下的 `@IntegrationApi` 接口；若接口在其它包，通过配置指定：
 
 ```yaml
 mcdull:
@@ -249,6 +249,8 @@ mcdull:
     base-packages:
       - com.example.api.external
 ```
+
+扫描到契约但 `mcdull.integration.clients.{name}` 缺少对应配置时，**启动即失败**并提示缺失的客户端名，不会推迟到首次远程调用。
 
 ### 5. 注入使用
 
@@ -364,7 +366,7 @@ public class OAuth2AuthStrategy implements AuthStrategy {
 
 ```yaml
 mcdull:
-  external:
+  integration:
     clients:
       demo:
         base-url: https://demo.example.com

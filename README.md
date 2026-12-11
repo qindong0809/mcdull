@@ -397,22 +397,6 @@ mcdull:
 > 保留字 `X-Env-Tag: default` 强制路由到无标签基准实例——本地起了服务但想直接对比公共开发服时，无需关闭 IDEA。
 > 完整接入与联调验证步骤见 [mcdull-framework-starter-tag/README.md](mcdull-framework/mcdull-framework-starters/mcdull-framework-starter-tag/README.md)。
 
-### 🔬 Java Agent 零侵入性能探针
-
-`mcdull-framework-agent` 通过 JVM `-javaagent` 参数挂载，**无需修改任何业务代码**，采集内容远超普通 APM 埋点：
-
-| 采集维度 | 说明 |
-|---|---|
-| 方法耗时 | 精确到毫秒 |
-| 入参 / 出参 | 序列化记录，便于问题复现 |
-| 异常捕获 | 自动关联到对应方法调用 |
-| TraceId | 与日志链路打通 |
-| 堆内存快照 | 方法执行**前后**分别记录 init/used/committed/max 及使用率 |
-| 非堆内存快照 | 同上，覆盖 Metaspace 等区域 |
-| GC 明细 | 方法执行前后 GC 次数和时间，按 GC 类型分组 |
-
-通过前后内存对比，可以精确定位是哪个方法调用引起了内存抖动或 GC 压力。采集结果写入 `service_log` + `service_gc_log` 两张表。
-
 ### 📊 JMX 运维管理端点
 
 `ThreadPoolJmxAdapter`、`DatabaseJmxAdapter`、`RedisJmxAdapter` 三个 MBean，通过 JConsole 或 Jolokia（HTTP 协议）实时查看和调整线程池参数、连接池状态、Redis 连接情况，生产问题不需要发版即可临时处置。
@@ -543,7 +527,6 @@ mcdull/
 │   ├── mcdull-framework-base           # 基础组件
 │   ├── mcdull-framework-spi            # 跨 Starter 的扩展点契约（只放接口）
 │   ├── mcdull-framework-json           # 日期序列化契约（@DynamicDateFormat、TimeZoneUtil）
-│   ├── mcdull-framework-agent          # Java Agent 性能探针
 │   ├── mcdull-framework-enforcer       # 架构约束（ArchUnit）
 │   ├── mcdull-framework-apis/          # 能力契约层（业务只依赖这里，不含自动装配）
 │   │   ├── mcdull-framework-api-web / api-redis / api-feign
@@ -676,7 +659,6 @@ mvn clean install
 | [1130-架构评估报告.md](doc/1130-架构评估报告.md) | 历史快照：基线 2026-11-30、HEAD `9c5e7c01`；其中测试数量与部分风险项对应重构前状态，现状以本文"当前基线"为准 |
 | [mcdull-business-demo/README.md](mcdull-business/mcdull-business-demo/README.md) | 业务模块脚手架示例与最佳实践 |
 | [mcdull-devtools-notify/README.md](mcdull-devtools/mcdull-devtools-notify/README.md) | api 契约发布通知插件使用说明 |
-| [mcdull-framework-agent/README.md](mcdull-framework/mcdull-framework-agent/README.md) | Java Agent 性能探针使用说明 |
 | [mcdull-framework-enforcer/README.md](mcdull-framework/mcdull-framework-enforcer/README.md) | ArchUnit 架构约束使用说明 |
 | [mcdull-framework-starter-scheduler/README.md](mcdull-framework/mcdull-framework-starters/mcdull-framework-starter-scheduler/README.md) | 定时任务调度使用说明 |
 | [mcdull-framework-starter-tag/README.md](mcdull-framework/mcdull-framework-starters/mcdull-framework-starter-tag/README.md) | 全链路流量染色与环境隔离使用说明 |
