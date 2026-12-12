@@ -87,6 +87,41 @@ CREATE TABLE IF NOT EXISTS `platform_menu` (
 primary key (`id`) using btree
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 comment = '管理端菜单表';
 
+-- 统一调度库表（平台端定时任务管理；调度数据源为 system 管理库，即本库）
+CREATE TABLE IF NOT EXISTS scheduled_tasks (
+    task_name            VARCHAR(100)  NOT NULL,
+    task_instance        VARCHAR(100)  NOT NULL,
+    task_data            BLOB,
+    execution_time       DATETIME(6)   NULL,
+    picked               TINYINT(1)    NOT NULL DEFAULT 0,
+    picked_by            VARCHAR(100)  NULL,
+    last_success         DATETIME(6)   NULL,
+    last_failure         DATETIME(6)   NULL,
+    consecutive_failures INT           NOT NULL DEFAULT 0,
+    last_heartbeat       DATETIME(6)   NULL,
+    version              INT           NOT NULL,
+    PRIMARY KEY (task_name, task_instance)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '定时任务调度状态';
+
+CREATE TABLE IF NOT EXISTS scheduler_task_execution (
+    id              BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
+    task_name       VARCHAR(100)  NOT NULL COMMENT '任务名称，对应 scheduled_tasks.task_name',
+    task_instance   VARCHAR(100)  NOT NULL COMMENT '任务实例，对应 scheduled_tasks.task_instance',
+    scheduled_at    DATETIME(6)   NULL COMMENT '计划执行时间',
+    started_at      DATETIME(6)   NOT NULL COMMENT '实际开始时间',
+    completed_at    DATETIME(6)   NULL COMMENT '完成时间',
+    status          VARCHAR(16)   NOT NULL COMMENT '执行状态：RUNNING/SUCCESS/FAILED/LOST',
+    executor_node   VARCHAR(128)  NULL COMMENT '执行节点（主机名）',
+    failure_message VARCHAR(2000) NULL COMMENT '失败信息（异常类名 + message）',
+    attempt_number  INT           NOT NULL DEFAULT 1 COMMENT '尝试次数',
+    trace_id        VARCHAR(128)  NULL COMMENT '链路追踪ID',
+    created_time    DATETIME(6)   NOT NULL COMMENT '创建时间',
+    PRIMARY KEY (id),
+    KEY idx_task_started (task_name, started_at),
+    KEY idx_status_started (status, started_at),
+    KEY idx_started (started_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '定时任务执行历史';
+
 -- 后台管理菜单与权限
 INSERT INTO `platform_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES
 (300, '后台管理', 1, 0, 1, NULL, 'platform:group', NULL, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'platform'),
@@ -272,5 +307,36 @@ INSERT IGNORE INTO `platform_i18n_message` (`id`, `scope`, `application_code`, `
 (3, 'frontend', 'platform', 'platform.i18n.manage.message.tab', '{"zh_CN":"文案管理","en_US":"Messages"}', 1, 1, sysdate(), NULL, NULL, 0, 0),
 (4, 'frontend', 'platform', 'platform.i18n.manage.language.tab', '{"zh_CN":"语言管理","en_US":"Languages"}', 1, 1, sysdate(), NULL, NULL, 0, 0),
 (5, 'frontend', 'platform', 'platform.i18n.manage.untranslated', '{"zh_CN":"未翻译","en_US":"Untranslated"}', 1, 1, sysdate(), NULL, NULL, 0, 0);
+
+-- 平台端定时任务管理菜单与权限
+INSERT IGNORE INTO `platform_menu`
+(`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`,
+ `code`, `context_menu_id`, `frame_flag`, `frame_url`,
+ `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`,
+ `updated_by`, `updated_time`, `application_code`)
+VALUES
+(520, '定时任务管理', 2, 300, 4, NULL, 'platform:scheduler:page', 520, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
+(30020, '任务查询', 3, 520, 1, 1, 'platform:scheduler:task:query', 520, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
+(30021, '立即触发', 3, 520, 2, 1, 'platform:scheduler:task:trigger', 520, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
+(30022, '暂停任务', 3, 520, 3, 1, 'platform:scheduler:task:pause', 520, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
+(30023, '恢复任务', 3, 520, 4, 1, 'platform:scheduler:task:resume', 520, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
+(30024, '执行记录查询', 3, 520, 5, 1, 'platform:scheduler:history:query', 520, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
+(30025, '执行记录清理', 3, 520, 6, 1, 'platform:scheduler:history:purge', 520, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform');
+
+-- 超级管理员与普通管理员默认拥有定时任务管理权限
+INSERT IGNORE INTO `platform_role_menu` (`role_id`, `menu_id`, `created_time`)
+SELECT r.id, m.id, sysdate()
+FROM `platform_role` r
+CROSS JOIN (
+    SELECT 520 AS id UNION ALL SELECT 30020 UNION ALL SELECT 30021
+    UNION ALL SELECT 30022 UNION ALL SELECT 30023 UNION ALL SELECT 30024 UNION ALL SELECT 30025
+) m
+WHERE r.code IN ('super_admin', 'normal_admin');
+
+INSERT IGNORE INTO `platform_i18n_message`
+(`id`, `scope`, `application_code`, `key_code`, `message_json`, `publish`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES
+(20, 'frontend', 'platform', 'platform.menu.scheduler.page', '{"zh_CN":"定时任务管理","en_US":"Scheduled Tasks"}', 1, 1, sysdate(), NULL, NULL, 0, 0),
+(21, 'frontend', 'platform', 'platform.scheduler.task.query', '{"zh_CN":"任务查询","en_US":"Query Tasks"}', 1, 1, sysdate(), NULL, NULL, 0, 0),
+(22, 'frontend', 'platform', 'platform.scheduler.history.query', '{"zh_CN":"执行记录查询","en_US":"Query Execution History"}', 1, 1, sysdate(), NULL, NULL, 0, 0);
 
 INSERT IGNORE INTO sys_sql_log(`system`, `scope`, `version`, `script_name`, `applied_time`) VALUES ('administrator', 'master', 'v2.0.0', 'v2.0.0_administrator.full', NOW());

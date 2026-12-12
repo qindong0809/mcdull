@@ -2,6 +2,8 @@ package io.gitee.dqcer.mcdull.system.core.web.manager;
 
 import io.gitee.dqcer.mcdull.system.core.model.entity.FileEntity;
 
+import java.util.Collection;
+
 /**
  * 文件记录持久化契约。
  *
@@ -15,6 +17,8 @@ public interface IFileRecordManager {
     boolean updateById(FileEntity file);
 
     boolean removeById(FileEntity file);
+
+    void removeByKeys(Collection<String> keys);
 
     FileEntity getByFileKey(String fileKey);
 }

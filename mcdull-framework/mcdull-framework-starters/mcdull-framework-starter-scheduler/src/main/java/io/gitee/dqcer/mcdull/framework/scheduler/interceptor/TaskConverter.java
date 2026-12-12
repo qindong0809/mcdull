@@ -114,11 +114,10 @@ public final class TaskConverter {
     }
 
     /**
-     * 将 @McdullScheduled 注解方法转换为 db-scheduler RecurringTask。
+     * 从 @McdullScheduled 注解构造调度定义。供任务转换与管理端调度注册表共用。
      */
-    public static RecurringTask<Void> convertAnnotationHolder(McdullScheduledHolder holder,
-                                                              McdullExecutionInterceptor interceptor) {
-        McdullScheduleDefinition definition = McdullScheduleDefinition.builder()
+    public static McdullScheduleDefinition toDefinition(McdullScheduledHolder holder) {
+        return McdullScheduleDefinition.builder()
                 .name(holder.getAnnotation().name())
                 .cron(holder.getAnnotation().cron())
                 .fixedDelayMs(holder.getAnnotation().fixedDelayMs() > 0
@@ -130,6 +129,14 @@ public final class TaskConverter {
                 .stateful(false)
                 .enabled(holder.getAnnotation().enabled())
                 .build();
+    }
+
+    /**
+     * 将 @McdullScheduled 注解方法转换为 db-scheduler RecurringTask。
+     */
+    public static RecurringTask<Void> convertAnnotationHolder(McdullScheduledHolder holder,
+                                                              McdullExecutionInterceptor interceptor) {
+        McdullScheduleDefinition definition = toDefinition(holder);
 
         Schedule schedule = toSchedule(definition);
         Method method = holder.getMethod();

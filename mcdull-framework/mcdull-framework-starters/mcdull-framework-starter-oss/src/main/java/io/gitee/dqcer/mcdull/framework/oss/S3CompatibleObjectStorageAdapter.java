@@ -5,21 +5,34 @@ import cn.hutool.core.util.StrUtil;
 import jakarta.annotation.Resource;
 import org.springframework.beans.factory.annotation.Autowired;
 import software.amazon.awssdk.core.ResponseBytes;
+import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.Delete;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
+import software.amazon.awssdk.services.s3.model.DeleteObjectsResponse;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * 基于 S3 兼容协议的存储适配器。
@@ -88,6 +101,20 @@ public class S3CompatibleObjectStorageAdapter implements ObjectStoragePort {
     }
 
     @Override
+    public InputStream downloadStreamByKey(String key) {
+        ResponseInputStream<GetObjectResponse> stream = s3Client.getObject(
+                GetObjectRequest.builder().bucket(properties.getBucket()).key(key).build());
+        return stream;
+    }
+
+    @Override
+    public ObjectHead headByKey(String key) {
+        HeadObjectResponse response = s3Client.headObject(
+                HeadObjectRequest.builder().bucket(properties.getBucket()).key(key).build());
+        return new ObjectHead(response.contentType(), response.contentLength(), response.eTag());
+    }
+
+    @Override
     public void delete(String accessUrl) {
         this.deleteByKey(this.parseObjectKey(accessUrl));
     }
@@ -98,6 +125,55 @@ public class S3CompatibleObjectStorageAdapter implements ObjectStoragePort {
         if (uploadedObjectRecorder != null) {
             uploadedObjectRecorder.remove(key);
         }
+    }
+
+    @Override
+    public void deleteByKeys(Collection<String> keys) {
+        if (keys == null || keys.isEmpty()) {
+            return;
+        }
+        List<String> uniqueKeys = keys.stream()
+                .filter(StrUtil::isNotBlank)
+                .distinct()
+                .toList();
+        if (uniqueKeys.isEmpty()) {
+            return;
+        }
+        // S3 DeleteObjects 单次最多 1000 个 key；一批失败不阻断后续批次
+        Set<String> failedKeys = new LinkedHashSet<>();
+        for (int from = 0; from < uniqueKeys.size(); from += 1000) {
+            failedKeys.addAll(this.deleteBatch(uniqueKeys.subList(from, Math.min(from + 1000, uniqueKeys.size()))));
+        }
+        if (!failedKeys.isEmpty()) {
+            throw new ObjectStorageException("Failed to delete objects: " + failedKeys);
+        }
+    }
+
+    private Set<String> deleteBatch(List<String> batch) {
+        List<ObjectIdentifier> objects = batch.stream()
+                .map(key -> ObjectIdentifier.builder().key(key).build())
+                .toList();
+        DeleteObjectsResponse response = s3Client.deleteObjects(
+                DeleteObjectsRequest.builder()
+                        .bucket(properties.getBucket())
+                        .delete(Delete.builder().objects(objects).quiet(true).build())
+                        .build());
+
+        Set<String> failedKeys = response.errors() == null
+                ? Set.of()
+                : response.errors().stream()
+                        .map(software.amazon.awssdk.services.s3.model.S3Error::key)
+                        .filter(StrUtil::isNotBlank)
+                        .collect(Collectors.toSet());
+
+        // 只清理对象真正删除成功的记录，避免留下“记录没了但对象还在”
+        List<String> deletedKeys = batch.stream()
+                .filter(key -> !failedKeys.contains(key))
+                .toList();
+        if (uploadedObjectRecorder != null && !deletedKeys.isEmpty()) {
+            uploadedObjectRecorder.remove(deletedKeys);
+        }
+        return failedKeys;
     }
 
     @Override
@@ -132,14 +208,26 @@ public class S3CompatibleObjectStorageAdapter implements ObjectStoragePort {
     }
 
     private String buildKey(ObjectUploadCommand command) {
-        String prefix = command.getKeyPrefix() == null ? "" : command.getKeyPrefix();
-        if (!prefix.isEmpty() && !prefix.endsWith("/")) {
-            prefix = prefix + "/";
-        }
+        String prefix = this.normalizePrefix(command.getKeyPrefix());
         String originalFilename = command.getSource().getOriginalFilename();
         String extension = FileNameUtil.extName(originalFilename);
         String filename = UUID.randomUUID().toString().replace("-", "");
         return prefix + filename + (StrUtil.isBlank(extension) ? "" : "." + extension);
+    }
+
+    /**
+     * S3 兼容存储（如 RustFS）会把 key 映射为文件路径，空路径段或 . / .. 段会被拒绝。
+     * 目录层级来自业务文件夹名称，可能为空，因此统一在这里规范化。
+     */
+    private String normalizePrefix(String prefix) {
+        if (StrUtil.isBlank(prefix)) {
+            return "";
+        }
+        String normalized = StrUtil.split(prefix, StrUtil.SLASH).stream()
+                .filter(StrUtil::isNotBlank)
+                .filter(segment -> !".".equals(segment) && !"..".equals(segment))
+                .collect(Collectors.joining(StrUtil.SLASH));
+        return normalized.isEmpty() ? "" : normalized + StrUtil.SLASH;
     }
 
     private String getDomain() {

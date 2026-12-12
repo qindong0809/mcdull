@@ -9,6 +9,7 @@ import io.gitee.dqcer.mcdull.system.core.web.manager.IFileRecordManager;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
 import java.util.Map;
 
 /**
@@ -36,6 +37,14 @@ public class DatabaseUploadedObjectRecorder implements UploadedObjectRecorder {
             return;
         }
         fileRecordManager.removeById(entity);
+    }
+
+    @Override
+    public void remove(Collection<String> keys) {
+        if (keys == null || keys.isEmpty()) {
+            return;
+        }
+        fileRecordManager.removeByKeys(keys);
     }
 
     private FileEntity toEntity(StoredObject stored) {

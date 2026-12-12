@@ -167,6 +167,11 @@ create table `sys_file`  (
 `file_size` int(0) null default null comment '文件大小',
 `file_key` varchar(200)  not null comment '文件key，用于文件下载',
 `file_type` varchar(50)  not null comment '文件类型',
+`source_task_id` int null default null comment '来源任务id',
+`source_file_key` varchar(200) null default null comment '来源文件key',
+`source_path` varchar(500) null default null comment '来源路径（压缩包内路径）',
+`derived_type` varchar(20) null default 'ORIGINAL' comment '来源类型：ORIGINAL/UNZIPPED/CONVERTED',
+`preview_cache_key` varchar(200) null default null comment '预览缓存文件key',
 `created_by` int not null comment '创建人',
 `updated_by` int default null comment '更新人',
 `inactive` tinyint(0) not null default 0 comment '状态（true/已失活 false/未失活）',
@@ -189,6 +194,60 @@ create table `sys_file_biz`  (
 `updated_time` datetime default null comment '更新时间',
 primary key (`id`) using btree
 ) comment = '文件与biz';
+
+create table `sys_file_task`  (
+`id` int not null auto_increment comment '主键id',
+`task_no` varchar(64) not null comment '任务号',
+`task_type` tinyint not null comment '任务类型：1解压',
+`source_file_key` varchar(200) not null comment '源文件key',
+`source_file_name` varchar(255) null default null comment '源文件名',
+`source_size` bigint null default null comment '源文件大小',
+`operator_id` int null default null comment '操作人id',
+`tenant_id` int null default null comment '租户id',
+`status` tinyint not null default 0 comment '0排队 1运行 2成功 3部分成功 4失败 5取消',
+`stage` varchar(32) null default null comment '任务阶段',
+`progress` int not null default 0 comment '进度百分比',
+`total_entries` int not null default 0 comment '总条目数',
+`processed_entries` int not null default 0 comment '已处理条目数',
+`success_entries` int not null default 0 comment '成功条目数',
+`failed_entries` int not null default 0 comment '失败条目数',
+`options_json` text null comment '任务参数',
+`result_json` text null comment '结果文件JSON',
+`error_code` varchar(64) null default null comment '错误码',
+`error_message` varchar(1000) null default null comment '错误信息',
+`request_id` varchar(100) not null comment '幂等请求号',
+`started_time` datetime null default null comment '开始时间',
+`finished_time` datetime null default null comment '完成时间',
+`expire_time` datetime null default null comment '过期时间',
+`created_by` int not null comment '创建人',
+`updated_by` int default null comment '更新人',
+`inactive` tinyint not null default 0 comment '状态',
+`del_flag` tinyint not null default 0 comment '删除标识',
+`created_time` datetime not null comment '创建时间',
+`updated_time` datetime default null comment '更新时间',
+primary key (`id`) using btree,
+unique index `uk_file_task_request`(`request_id`) using btree,
+index `idx_file_task_no`(`task_no`) using btree,
+index `idx_file_task_status`(`status`) using btree
+) comment = '文件任务中心';
+
+create table `sys_file_task_entry`  (
+`id` int not null auto_increment comment '主键id',
+`task_id` int not null comment '任务id',
+`source_path` varchar(500) not null comment '压缩包内路径',
+`entry_size` bigint null default null comment '条目大小',
+`status` tinyint not null comment '状态：1成功 4失败',
+`target_file_key` varchar(200) null default null comment '结果文件key',
+`error_message` varchar(1000) null default null comment '错误信息',
+`created_by` int not null comment '创建人',
+`updated_by` int default null comment '更新人',
+`inactive` tinyint not null default 0 comment '状态',
+`del_flag` tinyint not null default 0 comment '删除标识',
+`created_time` datetime not null comment '创建时间',
+`updated_time` datetime default null comment '更新时间',
+primary key (`id`) using btree,
+index `idx_file_task_entry_task`(`task_id`) using btree
+) comment = '文件任务条目';
 
 create table `sys_folder`  (
 `id` int not null auto_increment comment '主键id',
@@ -850,40 +909,6 @@ CREATE TABLE IF NOT EXISTS `sys_tenant_init_task` (
     key `idx_init_task_tenant` (`tenant_id`, `status`)
 ) engine=InnoDB default charset=utf8mb4 comment='租户初始化任务记录';
 
-CREATE TABLE IF NOT EXISTS scheduled_tasks (
-                                             task_name            VARCHAR(100)  NOT NULL,
-  task_instance        VARCHAR(100)  NOT NULL,
-  task_data            BLOB,
-  execution_time       DATETIME(6)   NULL,
-  picked               TINYINT(1)    NOT NULL DEFAULT 0,
-  picked_by            VARCHAR(100)  NULL,
-  last_success         DATETIME(6)   NULL,
-  last_failure         DATETIME(6)   NULL,
-  consecutive_failures INT           NOT NULL DEFAULT 0,
-  last_heartbeat       DATETIME(6)   NULL,
-  version              INT           NOT NULL,
-  PRIMARY KEY (task_name, task_instance)
-  );
-
-CREATE TABLE IF NOT EXISTS scheduler_task_execution (
-                                                      id              BIGINT        NOT NULL AUTO_INCREMENT COMMENT '主键',
-                                                      task_name       VARCHAR(100)  NOT NULL COMMENT '任务名称，对应 scheduled_tasks.task_name',
-  task_instance   VARCHAR(100)  NOT NULL COMMENT '任务实例，对应 scheduled_tasks.task_instance',
-  scheduled_at    DATETIME(6)   NULL COMMENT '计划执行时间',
-  started_at      DATETIME(6)   NOT NULL COMMENT '实际开始时间',
-  completed_at    DATETIME(6)   NULL COMMENT '完成时间',
-  status          VARCHAR(16)   NOT NULL COMMENT '执行状态：RUNNING/SUCCESS/FAILED/LOST',
-  executor_node   VARCHAR(128)  NULL COMMENT '执行节点（主机名）',
-  failure_message VARCHAR(2000) NULL COMMENT '失败信息（异常类名 + message）',
-  attempt_number  INT           NOT NULL DEFAULT 1 COMMENT '尝试次数',
-  trace_id        VARCHAR(128)  NULL COMMENT '链路追踪ID',
-  created_time    DATETIME(6)   NOT NULL COMMENT '创建时间',
-  PRIMARY KEY (id),
-  KEY idx_task_started (task_name, started_at),
-  KEY idx_status_started (status, started_at),
-  KEY idx_started (started_at)
-  ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT '定时任务执行历史';
-
 INSERT INTO `sys_user` (`id`, `login_name`, `login_pwd`, `actual_name`, `email`, `gender`, `phone`, `department_id`, `administrator_flag`, `last_login_time`, `last_password_modified_date`, `used_password`, `remark`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (1, 'admin', '$2a$12$p0YZOtNeXqMIhTlJT.hBgOMMUsqZFfLMrcTvFY2UtdthhEb2YnBdq', 'Terry', '1@sina.com', 0, '13800000000', 1, 1, null, null, null, '超级管理员', 0, sysdate(), 0, sysdate(), 0, 0);
 INSERT INTO `sys_user` (`id`, `login_name`, `login_pwd`, `actual_name`, `email`, `gender`, `phone`, `department_id`, `administrator_flag`, `last_login_time`, `last_password_modified_date`, `used_password`, `remark`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (2, 'dev', '$2a$12$p0YZOtNeXqMIhTlJT.hBgOMMUsqZFfLMrcTvFY2UtdthhEb2YnBdq', '王大锤', '1@sina.com', 0, '13800000000', 1, 0, null, null, null, '普通用户', 0, sysdate(), 0, sysdate(), 0, 0);
 INSERT INTO `sys_user` (`id`, `login_name`, `login_pwd`, `actual_name`, `email`, `gender`, `phone`, `department_id`, `administrator_flag`, `last_login_time`, `last_password_modified_date`, `used_password`, `remark`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (3, 'blaze', '$2a$12$p0YZOtNeXqMIhTlJT.hBgOMMUsqZFfLMrcTvFY2UtdthhEb2YnBdq', '演示账号（只读）', '1@sina.com', 0, '13800000000', 1, 0, null, null, null, '只读用户', 0, sysdate(), 0, sysdate(), 0, 0);
@@ -989,6 +1014,10 @@ INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `pe
 INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES (198, '删除', 3, 152, NULL, 1, 'system:support:changeLog:delete', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'system');
 INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES (199, '查询', 3, 109, NULL, 1, 'system:support:config:query', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'system');
 INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES (200, '查询', 3, 193, NULL, 1, 'system:support:file:query', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES (300, '预览', 3, 193, NULL, 1, 'system:support:file:preview', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES (301, '服务端解压', 3, 193, NULL, 1, 'system:support:file:unzip', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES (302, '任务查询', 3, 193, NULL, 1, 'system:support:file:task:query', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'system');
+INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES (303, '取消任务', 3, 193, NULL, 1, 'system:support:file:task:cancel', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'system');
 INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES (201, '删除', 3, 147, 14, 1, 'system:support:helpDoc:delete', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'system');
 INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES (202, '更新', 3, 147, 13, 1, 'system:support:helpDoc:update', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'system');
 INSERT INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES (203, '查询', 3, 143, NULL, 1, 'system:support:loginLog:query', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'system');

@@ -7,6 +7,8 @@
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS `scheduler_task_execution`;
+DROP TABLE IF EXISTS `scheduled_tasks`;
 DROP TABLE IF EXISTS `platform_i18n_message`;
 DROP TABLE IF EXISTS `platform_i18n_language`;
 DROP TABLE IF EXISTS `platform_user_role`;

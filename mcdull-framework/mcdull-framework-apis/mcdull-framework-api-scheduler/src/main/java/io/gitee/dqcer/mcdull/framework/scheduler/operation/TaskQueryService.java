@@ -45,4 +45,22 @@ public interface TaskQueryService {
      * @param limit    最多返回条数
      */
     List<TaskExecutionRecord> executions(String taskName, String status, int limit);
+
+    /**
+     * 分页查询执行记录（表 {@code scheduler_task_execution}），支持时间范围过滤。
+     *
+     * @param taskName 任务名称，为 null 表示不过滤
+     * @param status   执行状态，为 null 表示不过滤
+     * @param from     开始时间，为 null 表示不限
+     * @param to       结束时间，为 null 表示不限
+     * @param offset   偏移量
+     * @param limit    每页条数
+     */
+    List<TaskExecutionRecord> executions(String taskName, String status, Instant from, Instant to,
+                                         int offset, int limit);
+
+    /**
+     * 统计执行记录条数，过滤条件与 {@link #executions(String, String, Instant, Instant, int, int)} 一致。
+     */
+    int countExecutions(String taskName, String status, Instant from, Instant to);
 }

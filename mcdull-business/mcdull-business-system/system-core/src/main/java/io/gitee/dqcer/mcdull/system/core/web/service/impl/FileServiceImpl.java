@@ -193,10 +193,12 @@ public class FileServiceImpl
     }
 
     private void compensateUploads(List<FileUploadVO> uploadedList, Integer bizId, Class<?> clazz) {
+        String tableName = this.getTableName(clazz);
         for (FileUploadVO uploaded : uploadedList) {
             try {
+                // 补偿时关联可能还没保存成功，所以先按 key 删对象，再单独清关联
                 objectStoragePort.deleteByKey(uploaded.getFileKey());
-                this.remove(uploaded.getFileId(), bizId, clazz);
+                this.deleteBizAssociation(uploaded.getFileId(), bizId, tableName);
             } catch (RuntimeException compensationException) {
                 log.error("批量上传补偿失败. fileId={}, fileKey={}",
                         uploaded.getFileId(), uploaded.getFileKey(), compensationException);
@@ -264,6 +266,29 @@ public class FileServiceImpl
         return Map.of();
     }
 
+    private void deleteFileObject(FileEntity entity) {
+        if (entity == null || StrUtil.isBlank(entity.getFileKey())) {
+            return;
+        }
+        // deleteByKey 会先删对象存储，再由 recorder 删除文件记录；这里不重复逻辑删记录
+        objectStoragePort.deleteByKey(entity.getFileKey());
+    }
+
+    private void deleteBizAssociation(Integer fileId, Integer bizId, String bizCode) {
+        fileBizService.deleteByBizCode(fileId, bizId, bizCode);
+    }
+
+    private List<String> collectFileKeys(List<Integer> fileIdList) {
+        if (CollUtil.isEmpty(fileIdList)) {
+            return List.of();
+        }
+        return this.listByIds(fileIdList).stream()
+                .map(FileEntity::getFileKey)
+                .filter(StrUtil::isNotBlank)
+                .distinct()
+                .toList();
+    }
+
     public void remove(Integer fileId, Integer bizId, Class<?> clazz) {
         String tableName = this.getTableName(clazz);
         Map<Integer, List<Integer>> listMap = fileBizService.get(tableName);
@@ -271,7 +296,7 @@ public class FileServiceImpl
             List<Integer> fileIdList = listMap.get(bizId);
             if (CollUtil.isNotEmpty(fileIdList)) {
                 if (fileIdList.contains(fileId)) {
-                    super.removeById(fileId);
+                    this.deleteFileObject(super.getById(fileId));
                 }
             }
             fileBizService.deleteByBizCode(fileId, bizId, tableName);
@@ -286,7 +311,7 @@ public class FileServiceImpl
         if (MapUtil.isNotEmpty(listMap)) {
             List<Integer> fileIdList = listMap.get(bizId);
             if (CollUtil.isNotEmpty(fileIdList)) {
-                super.removeByIds(fileIdList);
+                objectStoragePort.deleteByKeys(this.collectFileKeys(fileIdList));
             }
             fileBizService.deleteByBizCode(bizId, tableName);
         }
@@ -355,7 +380,7 @@ public class FileServiceImpl
         if (MapUtil.isNotEmpty(listMap)) {
             List<Integer> fileIdList = listMap.get(bizId);
             if (CollUtil.isNotEmpty(fileIdList)) {
-                super.removeByIds(fileIdList);
+                objectStoragePort.deleteByKeys(this.collectFileKeys(fileIdList));
             }
             fileBizService.deleteByBizCode(bizId, bizType);
         }
@@ -395,7 +420,7 @@ public class FileServiceImpl
         if (MapUtil.isNotEmpty(listMap)) {
             List<Integer> fileIdList = listMap.get(bizId);
             if (CollUtil.isNotEmpty(fileIdList) && fileIdList.contains(fileId)) {
-                super.removeById(fileId);
+                this.deleteFileObject(super.getById(fileId));
             }
             fileBizService.deleteByBizCode(fileId, bizId, bizType);
         }

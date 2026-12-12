@@ -123,13 +123,35 @@ mcdull:
     secret-key:
     max-file-size: 10000
     max-request-size: 10000
+  file-center:
+    preview:
+      enabled: ${MCDULL_FILE_PREVIEW_ENABLED:true}
+      token-ttl-seconds: ${MCDULL_FILE_PREVIEW_TOKEN_TTL:300}
+      max-inline-size-mb: ${MCDULL_FILE_PREVIEW_MAX_INLINE_MB:200}
+      token-secret: ${MCDULL_FILE_PREVIEW_TOKEN_SECRET:mcdull-file-preview-dev-secret-change-me}
+    unzip:
+      enabled: ${MCDULL_FILE_UNZIP_ENABLED:true}
+      max-source-size-mb: ${MCDULL_FILE_UNZIP_MAX_SOURCE_MB:500}
+      max-total-uncompressed-mb: ${MCDULL_FILE_UNZIP_MAX_TOTAL_MB:2048}
+      max-entries: ${MCDULL_FILE_UNZIP_MAX_ENTRIES:10000}
+      max-single-entry-mb: ${MCDULL_FILE_UNZIP_MAX_ENTRY_MB:100}
+      max-depth: ${MCDULL_FILE_UNZIP_MAX_DEPTH:20}
+      compression-ratio-threshold: ${MCDULL_FILE_UNZIP_MAX_RATIO:200}
+      task-ttl-hours: ${MCDULL_FILE_UNZIP_TASK_TTL_HOURS:24}
+      max-concurrent-tasks: ${MCDULL_FILE_UNZIP_MAX_CONCURRENT:2}
+      temp-dir: ${MCDULL_FILE_UNZIP_TEMP_DIR:./tmp/unzip}
+    convert:
+      enabled: ${MCDULL_FILE_CONVERT_ENABLED:false}
+      engine: ${MCDULL_FILE_CONVERT_ENGINE:LIBREOFFICE}
+      timeout-seconds: ${MCDULL_FILE_CONVERT_TIMEOUT:120}
+      max-size-mb: ${MCDULL_FILE_CONVERT_MAX_SIZE_MB:100}
   object-storage:
-    endpoint: ${RUSTFS_ENDPOINT:http://localhost:9000}
+    endpoint: ${RUSTFS_ENDPOINT:http://mcdull.io:9000}
     access-key: ${RUSTFS_ACCESS_KEY:}
     secret-key: ${RUSTFS_SECRET_KEY:}
     bucket: ${RUSTFS_BUCKET:mcdull}
     region: ${RUSTFS_REGION:us-east-1}
-    domain: ${RUSTFS_DOMAIN:http://localhost:9000/mcdull/}
+    domain: ${RUSTFS_DOMAIN:http://mcdull.io:9000/mcdull/}
     path-style-access-enabled: ${RUSTFS_PATH_STYLE_ACCESS_ENABLED:true}
     access-mode: ${RUSTFS_ACCESS_MODE:PUBLIC}
     presign-expire: ${RUSTFS_PRESIGN_EXPIRE:10m}

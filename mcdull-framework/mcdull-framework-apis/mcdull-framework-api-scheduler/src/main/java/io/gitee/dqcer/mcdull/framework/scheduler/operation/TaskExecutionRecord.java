@@ -53,7 +53,7 @@ public class TaskExecutionRecord {
     private Instant completedAt;
 
     /**
-     * 执行状态：RUNNING / SUCCESS / FAILED
+     * 执行状态：RUNNING / SUCCESS / FAILED / LOST
      */
     private String status;
 

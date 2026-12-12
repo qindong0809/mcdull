@@ -8,9 +8,12 @@ import io.gitee.dqcer.mcdull.framework.scheduler.interceptor.McdullExecutionInte
 import io.gitee.dqcer.mcdull.framework.scheduler.interceptor.TaskConverter;
 import io.gitee.dqcer.mcdull.framework.scheduler.node.McdullScheduleDefinition;
 import io.gitee.dqcer.mcdull.framework.scheduler.node.McdullScheduledTask;
+import io.gitee.dqcer.mcdull.framework.scheduler.operation.DefaultSchedulerAdminPort;
 import io.gitee.dqcer.mcdull.framework.scheduler.operation.DefaultTaskQueryService;
+import io.gitee.dqcer.mcdull.framework.scheduler.operation.SchedulerAdminPort;
 import io.gitee.dqcer.mcdull.framework.scheduler.operation.SchedulerAlarmService;
 import io.gitee.dqcer.mcdull.framework.scheduler.operation.SchedulerManager;
+import io.gitee.dqcer.mcdull.framework.scheduler.operation.TaskScheduleRegistry;
 import io.gitee.dqcer.mcdull.framework.scheduler.operation.TaskHistoryRepository;
 import io.gitee.dqcer.mcdull.framework.scheduler.operation.TaskQueryService;
 import io.gitee.dqcer.mcdull.framework.scheduler.registry.TaskRegistrarPostProcessor;
@@ -59,6 +62,15 @@ public class SchedulerAutoConfiguration {
     @ConditionalOnMissingBean
     public TaskRegistry taskRegistry() {
         return new TaskRegistry();
+    }
+
+    /**
+     * 调度定义注册表：记录任务名称到原始 Schedule 的映射，供管理端恢复任务时计算下一次执行时间。
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public TaskScheduleRegistry taskScheduleRegistry() {
+        return new TaskScheduleRegistry();
     }
 
     /**
@@ -127,12 +139,13 @@ public class SchedulerAutoConfiguration {
     public Scheduler scheduler(SchedulerDataSourceProvider dataSourceProvider,
                                SchedulerProperties properties,
                                TaskRegistry taskRegistry,
+                               TaskScheduleRegistry scheduleRegistry,
                                McdullExecutionInterceptor interceptor) {
 
         DataSource dataSource = dataSourceProvider.getDataSource();
         assertTableExists(dataSource, "scheduled_tasks");
 
-        List<RecurringTask<?>> dbTasks = convertAllTasks(taskRegistry, interceptor);
+        List<RecurringTask<?>> dbTasks = convertAllTasks(taskRegistry, scheduleRegistry, interceptor);
         if (dbTasks.isEmpty()) {
             log.warn("[mcdull-scheduler] 没有发现任何定时任务，Scheduler 将以无任务模式启动");
         }
@@ -168,8 +181,21 @@ public class SchedulerAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public SchedulerManager schedulerManager(ObjectProvider<Scheduler> schedulerProvider,
-                                             ObjectProvider<SchedulerClient> schedulerClientProvider) {
-        return new SchedulerManager(schedulerProvider, schedulerClientProvider);
+                                             ObjectProvider<SchedulerClient> schedulerClientProvider,
+                                             TaskScheduleRegistry scheduleRegistry,
+                                             TaskQueryService taskQueryService) {
+        return new SchedulerManager(schedulerProvider, schedulerClientProvider,
+                scheduleRegistry, taskQueryService);
+    }
+
+    /**
+     * 调度管理端口实现，供 system 模块的管理接口使用。
+     */
+    @Bean
+    @ConditionalOnMissingBean
+    public SchedulerAdminPort schedulerAdminPort(SchedulerManager schedulerManager,
+                                                 ObjectProvider<TaskHistoryRepository> historyProvider) {
+        return new DefaultSchedulerAdminPort(schedulerManager, historyProvider.getIfAvailable());
     }
 
     /**
@@ -271,6 +297,7 @@ public class SchedulerAutoConfiguration {
     }
 
     private List<RecurringTask<?>> convertAllTasks(TaskRegistry taskRegistry,
+                                                   TaskScheduleRegistry scheduleRegistry,
                                                    McdullExecutionInterceptor interceptor) {
         List<RecurringTask<?>> dbTasks = new ArrayList<>();
 
@@ -281,6 +308,7 @@ public class SchedulerAutoConfiguration {
                 continue;
             }
             dbTasks.add(TaskConverter.convertInterfaceTask(mcdullTask, definition, interceptor));
+            scheduleRegistry.register(definition.getName(), TaskConverter.toSchedule(definition));
             log.info("[mcdull-scheduler] 注册接口任务: {}", definition.getName());
         }
 
@@ -290,6 +318,8 @@ public class SchedulerAutoConfiguration {
                 continue;
             }
             dbTasks.add(TaskConverter.convertAnnotationHolder(holder, interceptor));
+            scheduleRegistry.register(holder.getName(),
+                    TaskConverter.toSchedule(TaskConverter.toDefinition(holder)));
             log.info("[mcdull-scheduler] 注册注解任务: {}", holder.getName());
         }
 

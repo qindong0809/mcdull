@@ -4,6 +4,7 @@ import cloud.tianai.captcha.application.ImageCaptchaApplication;
 import cloud.tianai.captcha.application.TACBuilder;
 import cloud.tianai.captcha.common.constant.CaptchaTypeConstant;
 import cloud.tianai.captcha.generator.impl.transform.Base64ImageTransform;
+import cloud.tianai.captcha.resource.impl.provider.ClassPathResourceProvider;
 import jakarta.annotation.Resource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,6 +29,12 @@ public class TianaiCaptchaConfig {
         return TACBuilder.builder()
                 .setCacheStore(captchaCacheStore)
                 .addDefaultTemplate()
+                .addResource(
+                        CaptchaTypeConstant.SLIDER,
+                        new cloud.tianai.captcha.resource.common.model.dto.Resource(
+                                ClassPathResourceProvider.NAME, "META-INF/cut-image/resource/1.jpg"
+                        )
+                )
                 .setTransform(new Base64ImageTransform())
                 .expire(CaptchaTypeConstant.SLIDER, EXPIRE_MILLIS)
                 .build();

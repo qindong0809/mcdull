@@ -1,5 +1,7 @@
 package io.gitee.dqcer.mcdull.framework.oss;
 
+import java.util.Collection;
+
 /**
  * 已上传对象记录端口。
  *
@@ -18,4 +20,9 @@ public interface UploadedObjectRecorder {
      * 按对象 key 移除文件记录。
      */
     void remove(String key);
+
+    /**
+     * 按对象 key 批量移除文件记录。
+     */
+    void remove(Collection<String> keys);
 }

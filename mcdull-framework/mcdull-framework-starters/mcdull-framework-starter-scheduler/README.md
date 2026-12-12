@@ -33,7 +33,7 @@ mcdull-framework-starter-scheduler 为 McDull 框架提供统一的定时任务�
 ### 2. 持久化策略：统一调度表库
 
 db-scheduler 要求所有调度器实例读写同一张 `scheduled_tasks` 表才能保证集群锁正确。因此：
-- `scheduled_tasks` 表建在 system 模块的业务库（`mcdull-cloud-3`）
+- `scheduled_tasks` 与 `scheduler_task_execution` 建在平台库（system 自身管理库，即 `platform-scheduler` 数据源指向的库）
 - 所有模块的 Scheduler 都连这个库，不管各模块自己的业务库是什么
 - 连接信息由 system 通过 `PlatformDatasourceApi` 下发，starter 经 `SchedulerDataSourceResolver` 获取
 - 表结构由 release SQL 发布物维护，starter 只做存在性校验，不执行 DDL
@@ -60,10 +60,10 @@ db-scheduler 要求所有调度器实例读写同一张 `scheduled_tasks` 表才
 | 注解定义、接口定义、`TaskContext`、`McdullScheduleDefinition`、`BackoffStrategy` | ✅ API（`mcdull-framework-api-scheduler`） |
 | 自动配置、db-scheduler 适配、TaskRegistry 扫描收集 | ✅ Starter |
 | Scheduler 创建与启动 | ✅ Starter |
-| scheduled_tasks 表 DDL 执行 | ✅ Starter |
+| scheduled_tasks / scheduler_task_execution 表 DDL | ✅ release SQL（administrator 全量脚本），Starter 只校验存在性 |
 | JdbcTemplate 查询 scheduled_tasks | ✅ Starter（默认实现） |
 | SchedulerManager / TaskQueryService Bean | ✅ Starter |
-| 任务管理 Controller + UI | ❌ system 模块（后续） |
+| 任务管理 Controller + UI | ✅ system 模块（platform 端，`SchedulerController`） |
 | 业务表 Mapper | ❌ 业务模块 |
 | ArchUnit 架构约束 | ❌ mcdull-framework-enforcer |
 
@@ -523,7 +523,7 @@ public void execute(TaskContext<DataSyncState> context) {
 
 ### 6. 表结构维护
 
-`scheduled_tasks` 与 `scheduler_task_execution` 的 DDL 统一维护在 `../../../release/v2.0.0/tenant/system` 中，由发布脚本创建。
+`scheduled_tasks` 与 `scheduler_task_execution` 的 DDL 统一维护在 `../../../release/v2.0.0/administrator/v2.0.0_administrator.full.sql` 中，由发布脚本创建；starter 只做只读存在性校验，不执行 DDL。
 
 Starter 启动时只做只读存在性校验：缺表时直接失败并提示执行发布脚本，不再执行 `CREATE TABLE`。
 

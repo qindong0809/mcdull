@@ -42,6 +42,11 @@ public enum FileFolderTypeEnum implements IEnum<Integer> {
 
     BIZ(200, FileFolderTypeEnum.FOLDER_PUBLIC + "/biz/", "业务"),
 
+    /**
+     * 解压文件
+     */
+    UNZIP(201, FileFolderTypeEnum.FOLDER_PUBLIC + "/unzip/", "解压文件"),
+
 
     ;
 

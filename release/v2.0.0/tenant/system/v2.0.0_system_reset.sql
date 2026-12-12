@@ -7,8 +7,6 @@
 
 SET FOREIGN_KEY_CHECKS = 0;
 
-DROP TABLE IF EXISTS `scheduler_task_execution`;
-DROP TABLE IF EXISTS `scheduled_tasks`;
 DROP TABLE IF EXISTS `sys_tenant_init_task`;
 DROP TABLE IF EXISTS `sys_tenant_menu`;
 DROP TABLE IF EXISTS `sys_tenant_user`;

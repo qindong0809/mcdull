@@ -1,12 +1,5 @@
 package io.gitee.dqcer.mcdull.framework.scheduler.operation;
 
-/**
- * 任务查询 VO。
- * <p>对应 db-scheduler {@code scheduled_tasks} 表的一行记录。
- *
- * @author dqcer
- * @since 1.0.0
- */
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -14,6 +7,13 @@ import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 
+/**
+ * 任务查询 VO。
+ * <p>对应 db-scheduler {@code scheduled_tasks} 表的一行记录。
+ *
+ * @author dqcer
+ * @since 1.0.0
+ */
 @Data
 @Builder
 @NoArgsConstructor

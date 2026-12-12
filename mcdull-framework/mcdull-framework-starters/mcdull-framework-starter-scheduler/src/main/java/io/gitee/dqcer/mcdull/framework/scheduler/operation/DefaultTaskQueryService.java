@@ -2,6 +2,7 @@ package io.gitee.dqcer.mcdull.framework.scheduler.operation;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.util.StringUtils;
 
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -127,6 +128,74 @@ public class DefaultTaskQueryService implements TaskQueryService {
             return Collections.emptyList();
         }
         return historyRepository.query(taskName, status, limit);
+    }
+
+    @Override
+    public List<TaskExecutionRecord> executions(String taskName, String status, Instant from, Instant to,
+                                                 int offset, int limit) {
+        List<Object> args = new ArrayList<>(6);
+        String where = buildHistoryWhere(taskName, status, from, to, args);
+        String sql = "SELECT id, task_name, task_instance, scheduled_at, started_at, completed_at, " +
+                "status, executor_node, failure_message, attempt_number, trace_id, created_time " +
+                "FROM scheduler_task_execution" + where +
+                " ORDER BY started_at DESC, id DESC LIMIT ? OFFSET ?";
+        args.add(limit);
+        args.add(offset);
+        try {
+            return jdbcTemplate.query(sql, args.toArray(), (rs, row) -> TaskExecutionRecord.builder()
+                    .id(rs.getLong("id"))
+                    .taskName(rs.getString("task_name"))
+                    .taskInstance(rs.getString("task_instance"))
+                    .scheduledAt(toInstant(rs.getTimestamp("scheduled_at")))
+                    .startedAt(toInstant(rs.getTimestamp("started_at")))
+                    .completedAt(toInstant(rs.getTimestamp("completed_at")))
+                    .status(rs.getString("status"))
+                    .executorNode(rs.getString("executor_node"))
+                    .failureMessage(rs.getString("failure_message"))
+                    .attemptNumber(rs.getInt("attempt_number"))
+                    .traceId(rs.getString("trace_id"))
+                    .createdTime(toInstant(rs.getTimestamp("created_time")))
+                    .build());
+        } catch (Exception e) {
+            log.warn("[mcdull-scheduler] 分页查询执行历史失败: {}", e.getMessage());
+            return new ArrayList<>();
+        }
+    }
+
+    @Override
+    public int countExecutions(String taskName, String status, Instant from, Instant to) {
+        List<Object> args = new ArrayList<>(4);
+        String where = buildHistoryWhere(taskName, status, from, to, args);
+        try {
+            Integer count = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM scheduler_task_execution" + where, args.toArray(), Integer.class);
+            return count == null ? 0 : count;
+        } catch (Exception e) {
+            log.warn("[mcdull-scheduler] 统计执行历史失败: {}", e.getMessage());
+            return 0;
+        }
+    }
+
+    private String buildHistoryWhere(String taskName, String status, Instant from, Instant to,
+                                     List<Object> args) {
+        StringBuilder sql = new StringBuilder(" WHERE 1 = 1");
+        if (StringUtils.hasText(taskName)) {
+            sql.append(" AND task_name = ?");
+            args.add(taskName);
+        }
+        if (StringUtils.hasText(status)) {
+            sql.append(" AND status = ?");
+            args.add(status);
+        }
+        if (from != null) {
+            sql.append(" AND started_at >= ?");
+            args.add(Timestamp.from(from));
+        }
+        if (to != null) {
+            sql.append(" AND started_at <= ?");
+            args.add(Timestamp.from(to));
+        }
+        return sql.toString();
     }
 
     private static Instant toInstant(Timestamp ts) {
