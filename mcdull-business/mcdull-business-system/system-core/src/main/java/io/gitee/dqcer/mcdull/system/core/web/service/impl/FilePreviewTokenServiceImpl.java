@@ -119,13 +119,8 @@ public class FilePreviewTokenServiceImpl implements IFilePreviewTokenService {
         if (!(exp instanceof Number) || ((Number) exp).longValue() < System.currentTimeMillis()) {
             throw new BusinessException("预览令牌已过期");
         }
-        String tokenUser = String.valueOf(payload.get("userId"));
-        String tokenTenant = String.valueOf(payload.get("tenantId"));
-        if (!tokenUser.equals(String.valueOf(UserContextHolder.userId()))
-                || !tokenTenant.equals(String.valueOf(UserContextHolder.current().getTenantId()))) {
-            throw new BusinessException("预览令牌无权访问");
-        }
-
+        // 内联预览地址会作为 img/iframe/新窗口的直接 URL 使用，无法携带 Authorization 头。
+        // 令牌已通过 HMAC 签名并绑定 fileKey 与有效期，此处不再依赖当前会话上下文。
         return new PreviewContext(
                 String.valueOf(payload.get("fileKey")),
                 String.valueOf(payload.get("purpose")));

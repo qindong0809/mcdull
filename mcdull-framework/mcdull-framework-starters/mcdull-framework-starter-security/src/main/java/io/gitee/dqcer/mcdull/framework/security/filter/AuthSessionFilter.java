@@ -63,6 +63,10 @@ public class AuthSessionFilter extends OncePerRequestFilter {
         "/error",
         "/home/upload" + GlobalConstant.ALL_PATTERNS,
         "/mp3" + GlobalConstant.ALL_PATTERNS,
+        // HMAC 短时令牌地址，img / iframe / fetch 无法携带登录头
+        "/file/preview/inline",
+        "/file/unzip/entry/content",
+        "/file/unzip/export",
     };
 
     /**

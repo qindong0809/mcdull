@@ -66,7 +66,6 @@ public class FilePreviewController {
 
     @Operation(summary = "内联流式预览")
     @GetMapping("/file/preview/inline")
-    @SaCheckEL("stp.checkPermission('system:support:file:preview')")
     public void inline(@RequestParam String token,
                        @RequestHeader(value = HttpHeaders.RANGE, required = false) String range,
                        HttpServletResponse response) {

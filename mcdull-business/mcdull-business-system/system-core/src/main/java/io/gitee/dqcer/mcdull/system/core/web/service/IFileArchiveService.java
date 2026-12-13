@@ -1,22 +1,18 @@
 package io.gitee.dqcer.mcdull.system.core.web.service;
 
-import io.gitee.dqcer.mcdull.system.core.model.dto.FileTaskCreateDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.UnzipInspectDTO;
-import io.gitee.dqcer.mcdull.system.core.model.vo.FileTaskVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.UnzipInspectVO;
+import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * 压缩包服务：预检与服务端解压任务。
+ * 压缩包临时服务：预检、条目流式预览/下载、临时打包导出。
+ * 所有操作均不写对象存储、不写 sys_file。
  */
 public interface IFileArchiveService {
 
-    /**
-     * ZIP 目录预检，不落库、不上传。
-     */
     UnzipInspectVO inspect(UnzipInspectDTO dto);
 
-    /**
-     * 创建并异步执行服务端解压任务。
-     */
-    FileTaskVO createUnzipTask(FileTaskCreateDTO dto);
+    void writeEntry(IFileArchiveTokenService.ArchiveContext context, HttpServletResponse response);
+
+    void writeExport(IFileArchiveTokenService.ArchiveContext context, HttpServletResponse response);
 }

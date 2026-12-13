@@ -86,6 +86,8 @@ public class FileCenterProperties {
         private int taskTtlHours = 24;
         private int maxConcurrentTasks = 2;
         private String tempDir = "./tmp/unzip";
+        private int tokenTtlSeconds = 300;
+        private long maxPreviewEntryMb = 20;
 
         public boolean isEnabled() {
             return enabled;
@@ -165,6 +167,22 @@ public class FileCenterProperties {
 
         public void setTempDir(String tempDir) {
             this.tempDir = tempDir;
+        }
+
+        public int getTokenTtlSeconds() {
+            return tokenTtlSeconds;
+        }
+
+        public void setTokenTtlSeconds(int tokenTtlSeconds) {
+            this.tokenTtlSeconds = tokenTtlSeconds;
+        }
+
+        public long getMaxPreviewEntryMb() {
+            return maxPreviewEntryMb;
+        }
+
+        public void setMaxPreviewEntryMb(long maxPreviewEntryMb) {
+            this.maxPreviewEntryMb = maxPreviewEntryMb;
         }
     }
 

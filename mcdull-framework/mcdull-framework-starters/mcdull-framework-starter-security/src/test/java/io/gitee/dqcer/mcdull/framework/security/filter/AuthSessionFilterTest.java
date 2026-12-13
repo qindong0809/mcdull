@@ -70,6 +70,14 @@ class AuthSessionFilterTest {
     }
 
     @Test
+    void hmacTokenPathsSkipLoginButStillRequireSameToken() {
+        for (String path : List.of("/file/preview/inline", "/file/unzip/entry/content", "/file/unzip/export")) {
+            assertTrue(filter.shouldSkipAuth(path), "HMAC 令牌地址不能要求登录态");
+            assertTrue(filter.shouldCheckSameToken(path), "仍需校验网关下发的 Same-Token");
+        }
+    }
+
+    @Test
     void switchOffDisablesSameTokenCheck() {
         gatewayProperties.setSameTokenEnabled(false);
         assertFalse(filter.shouldCheckSameToken("/inner/system/user/1"));

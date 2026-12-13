@@ -116,6 +116,9 @@ mcdull:
       - /platform/captcha/image
       - /platform/i18n/bundle
       - /platform/i18n/public/language/options
+      - /file/preview/inline
+      - /file/unzip/entry/content
+      - /file/unzip/export
       - /favicon.ico
       - /error
   oss:
@@ -140,6 +143,8 @@ mcdull:
       task-ttl-hours: ${MCDULL_FILE_UNZIP_TASK_TTL_HOURS:24}
       max-concurrent-tasks: ${MCDULL_FILE_UNZIP_MAX_CONCURRENT:2}
       temp-dir: ${MCDULL_FILE_UNZIP_TEMP_DIR:./tmp/unzip}
+      token-ttl-seconds: ${MCDULL_FILE_UNZIP_TOKEN_TTL:300}
+      max-preview-entry-mb: ${MCDULL_FILE_UNZIP_MAX_PREVIEW_MB:20}
     convert:
       enabled: ${MCDULL_FILE_CONVERT_ENABLED:false}
       engine: ${MCDULL_FILE_CONVERT_ENGINE:LIBREOFFICE}

@@ -1,60 +1,50 @@
 package io.gitee.dqcer.mcdull.system.core.web.service.impl;
 
 import cn.hutool.core.util.StrUtil;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import io.gitee.dqcer.mcdull.common.CustomMultipartFile;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.oss.ObjectHead;
 import io.gitee.dqcer.mcdull.framework.oss.ObjectStoragePort;
 import io.gitee.dqcer.mcdull.system.core.config.FileCenterProperties;
-import io.gitee.dqcer.mcdull.system.core.config.constants.FileTaskConst;
-import io.gitee.dqcer.mcdull.system.core.model.dto.FileTaskCreateDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.UnzipInspectDTO;
 import io.gitee.dqcer.mcdull.system.core.model.entity.FileEntity;
-import io.gitee.dqcer.mcdull.system.core.model.entity.FileTaskEntity;
-import io.gitee.dqcer.mcdull.system.core.model.enums.FileFolderTypeEnum;
-import io.gitee.dqcer.mcdull.system.core.model.vo.FileTaskEntryVO;
-import io.gitee.dqcer.mcdull.system.core.model.vo.FileTaskVO;
-import io.gitee.dqcer.mcdull.system.core.model.vo.FileUploadVO;
-import io.gitee.dqcer.mcdull.system.core.model.vo.FileVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.UnzipInspectVO;
 import io.gitee.dqcer.mcdull.system.core.web.service.IFileArchiveService;
+import io.gitee.dqcer.mcdull.system.core.web.service.IFileArchiveTokenService;
 import io.gitee.dqcer.mcdull.system.core.web.service.IFileService;
-import io.gitee.dqcer.mcdull.system.core.web.service.IFileTaskService;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.URLConnection;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
 
 /**
- * 压缩包预检与服务端解压实现。
+ * 压缩包临时服务：只流式读取，不写对象存储、不写 sys_file。
  */
 @Slf4j
 @Service
 public class FileArchiveServiceImpl implements IFileArchiveService {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final long MB = 1024L * 1024L;
     private static final int PREVIEW_ENTRY_LIMIT = 500;
-    private static final long BOMB_ABSOLUTE_LIMIT = 100L * 1024L * 1024L;
+    private static final long BOMB_ABSOLUTE_LIMIT = 100L * MB;
 
     @Resource
     private FileCenterProperties properties;
     @Resource
     private IFileService fileService;
-    @Resource
-    private IFileTaskService fileTaskService;
     @Resource
     private ObjectStoragePort objectStoragePort;
 
@@ -65,9 +55,7 @@ public class FileArchiveServiceImpl implements IFileArchiveService {
         }
         FileEntity file = this.getZipFile(dto.getFileKey());
         ObjectHead head = objectStoragePort.headByKey(dto.getFileKey());
-        if (head.getSize() > properties.getUnzip().getMaxSourceSizeMb() * MB) {
-            throw new BusinessException("压缩包超过大小限制，请下载后查看");
-        }
+        this.checkSourceSize(head.getSize());
 
         UnzipInspectVO vo = new UnzipInspectVO();
         vo.setFileKey(dto.getFileKey());
@@ -79,7 +67,7 @@ public class FileArchiveServiceImpl implements IFileArchiveService {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
                 count++;
-                String path = this.normalizePath(entry.getName());
+                String path = this.normalize(entry.getName());
                 long size = entry.isDirectory() ? 0 : Math.max(0, entry.getSize());
                 totalUncompressed += size;
 
@@ -118,134 +106,136 @@ public class FileArchiveServiceImpl implements IFileArchiveService {
     }
 
     @Override
-    public FileTaskVO createUnzipTask(FileTaskCreateDTO dto) {
-        if (!properties.getUnzip().isEnabled()) {
-            throw new BusinessException("服务端解压未启用");
+    public void writeEntry(IFileArchiveTokenService.ArchiveContext context, HttpServletResponse response) {
+        this.getZipFile(context.getFileKey());
+        String target = this.normalize(context.getEntryPath());
+        String reason = this.validatePath(target);
+        if (reason != null) {
+            throw new BusinessException("非法条目路径：" + reason);
         }
-        UnzipInspectDTO inspectDTO = new UnzipInspectDTO();
-        inspectDTO.setFileKey(dto.getSourceFileKey());
-        UnzipInspectVO inspectVO = this.inspect(inspectDTO);
-        if (!inspectVO.isValid()) {
-            throw new BusinessException("压缩包预检失败：" + inspectVO.getMessage());
-        }
+        boolean preview = "PREVIEW".equalsIgnoreCase(context.getPurpose());
 
-        FileEntity file = this.getZipFile(dto.getSourceFileKey());
-        FileTaskEntity entity = new FileTaskEntity();
-        entity.setTaskType(FileTaskConst.Type.UNZIP);
-        entity.setSourceFileKey(dto.getSourceFileKey());
-        entity.setSourceFileName(file.getFileName());
-        entity.setSourceSize((long) file.getFileSize());
-        entity.setRequestId(dto.getRequestId());
-        entity.setOptionsJson(this.optionsJson(dto));
-        entity.setTotalEntries(dto.getEntryPaths() == null || dto.getEntryPaths().isEmpty()
-                ? inspectVO.getTotalEntries()
-                : dto.getEntryPaths().size());
-
-        FileTaskEntity task = fileTaskService.create(entity);
-        Integer folderType = dto.getTargetFolderType() == null
-                ? FileFolderTypeEnum.UNZIP.getValue()
-                : dto.getTargetFolderType();
-        int total = entity.getTotalEntries();
-        fileTaskService.submit(task.getId(), () -> this.executeUnzip(task.getId(), dto, folderType, total));
-        return fileTaskService.toVO(task);
-    }
-
-    private void executeUnzip(Integer taskId, FileTaskCreateDTO dto, Integer folderType, int total) {
-        fileTaskService.markRunning(taskId);
-        int processed = 0;
-        int success = 0;
-        int failed = 0;
-        List<FileVO> results = new ArrayList<>();
-        Set<String> wanted = dto.getEntryPaths() == null || dto.getEntryPaths().isEmpty()
-                ? null
-                : new HashSet<>(dto.getEntryPaths());
-
-        try (InputStream input = objectStoragePort.downloadStreamByKey(dto.getSourceFileKey());
+        try (InputStream input = objectStoragePort.downloadStreamByKey(context.getFileKey());
              ZipInputStream zip = new ZipInputStream(input, StandardCharsets.UTF_8)) {
             ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
-                if (fileTaskService.isCancelled(taskId)) {
-                    fileTaskService.finish(taskId, FileTaskConst.Status.CANCELLED, "用户取消", null);
-                    return;
-                }
-                String path = this.normalizePath(entry.getName());
-                if (entry.isDirectory() || (wanted != null && !wanted.contains(path))) {
+                String path = this.normalize(entry.getName());
+                if (entry.isDirectory() || !target.equals(path)) {
                     zip.closeEntry();
                     continue;
                 }
 
-                FileTaskEntryVO entryVO = new FileTaskEntryVO();
-                entryVO.setSourcePath(path);
-                entryVO.setEntrySize(entry.getSize() > 0 ? entry.getSize() : 0L);
-                String reason = this.validatePath(path);
-                if (reason != null) {
-                    failed++;
-                    entryVO.setStatus(FileTaskConst.Status.FAILED);
-                    entryVO.setErrorMessage(reason);
-                    fileTaskService.saveEntry(entryVO, taskId);
-                    processed++;
+                String contentType = URLConnection.guessContentTypeFromName(this.baseName(path));
+                if (StrUtil.isBlank(contentType)) {
+                    contentType = "application/octet-stream";
+                }
+                this.setEntryHeaders(response, this.baseName(path), contentType, preview, entry.getSize());
+
+                long max = preview
+                        ? properties.getUnzip().getMaxPreviewEntryMb() * MB
+                        : properties.getUnzip().getMaxSingleEntryMb() * MB;
+                if (preview) {
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                    this.copy(zip, bos, max, path);
+                    response.getOutputStream().write(bos.toByteArray());
+                } else {
+                    this.copy(zip, response.getOutputStream(), max, path);
+                }
+                response.getOutputStream().flush();
+                zip.closeEntry();
+                return;
+            }
+        } catch (IOException e) {
+            throw new BusinessException("条目读取失败");
+        }
+        throw new BusinessException("压缩包内不存在该条目");
+    }
+
+    @Override
+    public void writeExport(IFileArchiveTokenService.ArchiveContext context, HttpServletResponse response) {
+        this.getZipFile(context.getFileKey());
+        Set<String> wanted = new HashSet<>();
+        for (String path : context.getEntryPaths()) {
+            String normalized = this.normalize(path);
+            String reason = this.validatePath(normalized);
+            if (reason != null) {
+                throw new BusinessException("非法条目路径：" + reason);
+            }
+            wanted.add(normalized);
+        }
+        if (wanted.isEmpty()) {
+            throw new BusinessException("导出条目不能为空");
+        }
+
+        response.setContentType("application/zip");
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION,
+                "attachment;filename=" + this.encode("unzip-export.zip"));
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+
+        long total = 0;
+        long maxSingle = properties.getUnzip().getMaxSingleEntryMb() * MB;
+        long maxTotal = properties.getUnzip().getMaxTotalUncompressedMb() * MB;
+        int written = 0;
+        Set<String> done = new HashSet<>();
+
+        try (InputStream input = objectStoragePort.downloadStreamByKey(context.getFileKey());
+             ZipInputStream zip = new ZipInputStream(input, StandardCharsets.UTF_8);
+             ZipOutputStream out = new ZipOutputStream(response.getOutputStream())) {
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                String path = this.normalize(entry.getName());
+                if (entry.isDirectory() || !wanted.contains(path) || done.contains(path)) {
                     zip.closeEntry();
                     continue;
                 }
-
-                try {
-                    byte[] bytes = this.readEntry(zip, path);
-                    String displayName = Boolean.TRUE.equals(dto.getFlatten()) ? this.baseName(path) : path;
-                    String contentType = URLConnection.guessContentTypeFromName(displayName);
-                    if (StrUtil.isBlank(contentType)) {
-                        contentType = "application/octet-stream";
-                    }
-                    CustomMultipartFile multipartFile = new CustomMultipartFile(
-                            displayName, displayName, contentType, bytes);
-                    FileUploadVO uploaded = fileService.fileUpload(multipartFile, folderType);
-                    FileVO fileVO = new FileVO();
-                    fileVO.setFileId(uploaded.getFileId());
-                    fileVO.setFileName(uploaded.getFileName());
-                    fileVO.setFileSize(uploaded.getFileSize());
-                    fileVO.setFileType(uploaded.getFileType());
-                    fileVO.setFileKey(uploaded.getFileKey());
-                    fileVO.setFileUrl(uploaded.getFileUrl());
-                    results.add(fileVO);
-
-                    entryVO.setStatus(FileTaskConst.Status.SUCCESS);
-                    entryVO.setTargetFileKey(uploaded.getFileKey());
-                    success++;
-                } catch (Exception e) {
-                    failed++;
-                    entryVO.setStatus(FileTaskConst.Status.FAILED);
-                    entryVO.setErrorMessage(e.getMessage());
-                    log.warn("Unzip entry failed: {}", path, e);
+                ZipEntry outEntry = new ZipEntry(path);
+                out.putNextEntry(outEntry);
+                long size = this.copy(zip, out, maxSingle, path);
+                total += size;
+                if (total > maxTotal) {
+                    throw new BusinessException("导出内容超过总大小限制");
                 }
-                fileTaskService.saveEntry(entryVO, taskId);
-                processed++;
-                int progress = total > 0 ? (int) (processed * 100L / total) : 0;
-                fileTaskService.updateProgress(taskId, FileTaskConst.Stage.EXTRACTING,
-                        progress, processed, success, failed);
+                out.closeEntry();
+                done.add(path);
+                written++;
+                if (written > properties.getUnzip().getMaxEntries()) {
+                    throw new BusinessException("导出条目数超过限制");
+                }
                 zip.closeEntry();
             }
-            String resultJson = MAPPER.writeValueAsString(results);
-            int status = failed > 0 ? FileTaskConst.Status.PARTIAL : FileTaskConst.Status.SUCCESS;
-            fileTaskService.finish(taskId, status, null, resultJson);
-        } catch (Throwable e) {
-            log.error("Unzip task failed, taskId={}", taskId, e);
-            fileTaskService.finish(taskId, FileTaskConst.Status.FAILED, e.getMessage(), null);
+            out.finish();
+        } catch (IOException e) {
+            throw new BusinessException("临时打包失败");
         }
     }
 
-    private byte[] readEntry(ZipInputStream zip, String path) throws IOException {
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+    private void setEntryHeaders(HttpServletResponse response, String fileName, String contentType,
+                                 boolean preview, long size) {
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setContentType(contentType);
+        String disposition = preview ? "inline" : "attachment";
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION,
+                disposition + ";filename=" + this.encode(fileName));
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        if (size > 0) {
+            response.setContentLengthLong(size);
+        }
+    }
+
+    private long copy(InputStream input, OutputStream output, long max, String path) throws IOException {
         byte[] buffer = new byte[8192];
         long written = 0;
         int read;
-        long max = properties.getUnzip().getMaxSingleEntryMb() * MB;
-        while ((read = zip.read(buffer)) != -1) {
+        while ((read = input.read(buffer)) != -1) {
             written += read;
             if (written > max) {
-                throw new BusinessException("条目超过单文件大小限制: " + path);
+                throw new BusinessException("条目超过大小限制: " + path);
             }
-            bos.write(buffer, 0, read);
+            output.write(buffer, 0, read);
         }
-        return bos.toByteArray();
+        return written;
     }
 
     private FileEntity getZipFile(String fileKey) {
@@ -259,15 +249,13 @@ public class FileArchiveServiceImpl implements IFileArchiveService {
         return file;
     }
 
-    private String optionsJson(FileTaskCreateDTO dto) {
-        try {
-            return MAPPER.writeValueAsString(dto);
-        } catch (Exception e) {
-            return null;
+    private void checkSourceSize(long size) {
+        if (size > properties.getUnzip().getMaxSourceSizeMb() * MB) {
+            throw new BusinessException("压缩包超过大小限制，请下载后查看");
         }
     }
 
-    private String normalizePath(String path) {
+    private String normalize(String path) {
         if (StrUtil.isBlank(path)) {
             return "";
         }
@@ -275,13 +263,13 @@ public class FileArchiveServiceImpl implements IFileArchiveService {
     }
 
     private String baseName(String path) {
-        String normalized = this.normalizePath(path);
+        String normalized = this.normalize(path);
         int slash = normalized.lastIndexOf('/');
         return slash >= 0 ? normalized.substring(slash + 1) : normalized;
     }
 
     private String validatePath(String path) {
-        String normalized = this.normalizePath(path);
+        String normalized = this.normalize(path);
         if (normalized.isEmpty()) {
             return "路径为空";
         }
@@ -302,5 +290,9 @@ public class FileArchiveServiceImpl implements IFileArchiveService {
             return "目录层级过深";
         }
         return null;
+    }
+
+    private String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
     }
 }

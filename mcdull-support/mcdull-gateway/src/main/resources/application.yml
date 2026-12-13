@@ -98,6 +98,10 @@ mcdull:
       # 业务端启动阶段读取国际化文案，保持 /login 现有行为
       - /api/platform/i18n/bundle
       - /api/platform/i18n/public/language/options
+      # 文件预览/解压令牌地址由 HMAC 签名和有效期保护，无法携带登录头，必须放行
+      - /api/system/file/preview/inline
+      - /api/system/file/unzip/entry/content
+      - /api/system/file/unzip/export
 
 # 监控端点安全规范收归本地
 management:

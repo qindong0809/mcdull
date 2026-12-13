@@ -45,6 +45,10 @@ mcdull:
       - /platform/captcha/image
       - /platform/i18n/bundle
       - /platform/i18n/public/language/options
+      # local 配置会覆盖基础 no-auth，令牌地址必须在此重复放行
+      - /file/preview/inline
+      - /file/unzip/entry/content
+      - /file/unzip/export
       - /doc.html
       - /swagger-ui/**
       - /swagger-ui.html
