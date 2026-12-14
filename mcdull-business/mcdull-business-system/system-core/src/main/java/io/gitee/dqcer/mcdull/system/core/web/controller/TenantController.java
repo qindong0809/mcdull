@@ -29,15 +29,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 
@@ -121,36 +118,6 @@ public class TenantController extends BasicController {
         }
         tenantAuthService.validateCurrentTenant(dto.getTenantId());
         return Result.success(tenantInitService.start(dto.getTenantId(), dto.getForce()));
-    }
-
-    @Operation(summary = "初始化进度订阅")
-    @GetMapping(value = "/tenant/init-progress", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    @SaCheckEL("stpAdmin.checkPermission('platform:tenant:init')")
-    public SseEmitter initProgress(@RequestParam("taskNo") String taskNo,
-                                   @RequestParam(value = "tid", required = false) String tid,
-                                   @RequestHeader(value = "Last-Event-ID", required = false) String lastEventId,
-                                   HttpServletRequest request) {
-        Integer tenantId = tenantAuthService.currentTenantId(request);
-        if (tenantId == null && tid != null && !tid.isBlank()) {
-            try {
-                tenantId = Integer.valueOf(tid);
-            } catch (NumberFormatException ex) {
-                tenantId = null;
-            }
-        }
-        tenantAuthService.validateCurrentTenant(tenantId);
-        TenantInitProgressVO snapshot = tenantInitService.snapshot(taskNo);
-        if (snapshot.getTenantId() != null && !snapshot.getTenantId().equals(tenantId)) {
-            throw new BusinessException("system.tenant.forbidden");
-        }
-        Long last = null;
-        if (lastEventId != null && !lastEventId.isBlank()) {
-            try {
-                last = Long.valueOf(lastEventId);
-            } catch (NumberFormatException ignored) {
-            }
-        }
-        return tenantInitService.progress(taskNo, last);
     }
 
     @Operation(summary = "初始化快照")

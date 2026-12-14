@@ -209,5 +209,5 @@ CREATE TABLE `workflow_idempotency`
   KEY `idx_workflow_idempotency_expire` (`expire_at`) USING BTREE
 )  COMMENT ='工作流幂等与去重守卫表';
 
-INSERT IGNORE INTO sys_sql_log(system, scope, version, script_name, applied_time)
+INSERT IGNORE INTO sys_sql_log(`system`, `scope`, `version`, `script_name`, `applied_time`)
        VALUES ('workflow', 'master', 'v2.0.0', 'v2.0.0_workflow.full', NOW());

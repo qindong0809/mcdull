@@ -37,6 +37,8 @@ public class TenantInitTaskEntity extends BaseEntity<Long> {
 
     private String scriptStatuses;
 
+    private String stepLogs;
+
     private String errorCode;
 
     private String errorMessage;

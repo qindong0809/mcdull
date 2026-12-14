@@ -15,6 +15,8 @@ import io.gitee.dqcer.mcdull.system.core.web.mapper.DatasourceMapper;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.TenantInitTaskMapper;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.TenantMapper;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
@@ -26,6 +28,7 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
@@ -33,6 +36,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
+@Slf4j
 @Component
 public class TenantInitExecutor {
 
@@ -45,9 +49,9 @@ public class TenantInitExecutor {
     @Resource
     private DatasourceCryptoManager cryptoManager;
     @Resource
-    private TenantInitProgressPublisher publisher;
-    @Resource
     private TenantInitProperties properties;
+    @Resource
+    private ThreadPoolTaskExecutor threadPoolTaskExecutor;
 
     public TenantTaskVO start(Integer tenantId, Boolean force) {
         TenantEntity tenant = tenantMapper.selectById(tenantId);
@@ -61,8 +65,22 @@ public class TenantInitExecutor {
         query.eq(TenantInitTaskEntity::getTenantId, tenantId)
              .eq(TenantInitTaskEntity::getStatus, 0)
              .eq(TenantInitTaskEntity::getDelFlag, false);
-        if (taskMapper.selectCount(query) > 0) {
-            throw new BusinessException("system.tenant.init.running");
+        List<TenantInitTaskEntity> runningTasks = taskMapper.selectList(query);
+        if (!runningTasks.isEmpty()) {
+            Date staleBefore = new Date(System.currentTimeMillis() - properties.getTaskTtlSeconds() * 1000);
+            boolean hasActive = false;
+            for (TenantInitTaskEntity running : runningTasks) {
+                Date started = running.getStartedTime();
+                if (started != null && started.before(staleBefore)) {
+                    log.warn("recycle stale tenant init task, taskNo={}", running.getTaskNo());
+                    recycleStaleTask(running);
+                } else {
+                    hasActive = true;
+                }
+            }
+            if (hasActive) {
+                throw new BusinessException("system.tenant.init.running");
+            }
         }
 
         String taskNo = "init-" + tenantId + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
@@ -79,6 +97,7 @@ public class TenantInitExecutor {
         task.setForceFlag(Boolean.TRUE.equals(force));
         task.setApplicationCodes(tenant.getApplicationCode());
         task.setScriptStatuses("{}");
+        task.setStepLogs("[]");
         task.setStartedTime(new Date());
         taskMapper.insert(task);
 
@@ -93,7 +112,8 @@ public class TenantInitExecutor {
         result.setDatabaseName(databaseName);
         result.setInitStatus(TenantInitStatusEnum.RUNNING.getCode());
         result.setCurrentStepCode(TenantInitStepEnum.DB_EXISTS_CHECK.getCode());
-        CompletableFuture.runAsync(() -> execute(taskNo));
+        // 直接传入已插入的任务对象并使用项目线程池，避免异步线程重新查库、以及依赖 ForkJoinPool.commonPool
+        CompletableFuture.runAsync(() -> execute(task), threadPoolTaskExecutor);
         return result;
     }
 
@@ -106,19 +126,48 @@ public class TenantInitExecutor {
         vo.setStepCode(task.getCurrentStepCode());
         vo.setStepName(stepName(task.getCurrentStepCode()));
         vo.setProgress(task.getProgress());
+        vo.setStatus(task.getStatus());
+        vo.setErrorCode(task.getErrorCode());
+        vo.setErrorMessage(task.getErrorMessage());
+        vo.setStepLogs(parseStepLogs(task.getStepLogs()));
         vo.setDatabaseName(task.getDatabaseName());
         vo.setDatabaseCreated(task.getDatabaseCreated());
         vo.setTimestamp(System.currentTimeMillis());
         return vo;
     }
 
-    private void execute(String taskNo) {
-        TenantInitTaskEntity task = findTask(taskNo);
+    private List<String> parseStepLogs(String json) {
+        if (json == null || json.isBlank()) {
+            return new ArrayList<>();
+        }
+        try {
+            List<String> logs = JSON.parseArray(json, String.class);
+            return logs == null ? new ArrayList<>() : logs;
+        } catch (Exception e) {
+            log.warn("parse step logs failed: {}", json, e);
+            return new ArrayList<>();
+        }
+    }
+
+    private void appendStepLog(TenantInitTaskEntity task, String message) {
+        if (message == null || message.isBlank()) {
+            return;
+        }
+        List<String> logs = parseStepLogs(task.getStepLogs());
+        logs.add(message);
+        task.setStepLogs(JSON.toJSONString(logs));
+    }
+
+    private void execute(TenantInitTaskEntity task) {
+        String taskNo = task.getTaskNo();
+        log.info("tenant init task start, taskNo={}, tenantId={}", taskNo, task.getTenantId());
+        String stepCode = task.getCurrentStepCode() == null
+                ? TenantInitStepEnum.DB_EXISTS_CHECK.getCode() : task.getCurrentStepCode();
         try {
             TenantEntity tenant = tenantMapper.selectById(task.getTenantId());
             DatasourceEntity datasource = datasourceMapper.selectById(task.getDatasourceId());
             if (tenant == null || datasource == null) {
-                fail(taskNo, TenantInitStepEnum.DB_EXISTS_CHECK.getCode(), "system.tenant.not.exist");
+                fail(task, stepCode, "system.tenant.not.exist");
                 return;
             }
             String password = cryptoManager.decrypt(datasource.getPasswordCipher());
@@ -127,7 +176,7 @@ public class TenantInitExecutor {
             progress(task, TenantInitStepEnum.DB_EXISTS_CHECK, 10, "预检目标库 " + task.getDatabaseName());
             boolean exists = databaseExists(serverUrl, datasource.getUsername(), password, task.getDatabaseName());
             if (exists && !Boolean.TRUE.equals(task.getDatabaseCreated()) && !Boolean.TRUE.equals(task.getForceFlag())) {
-                fail(taskNo, TenantInitStepEnum.DB_EXISTS_CHECK.getCode(), "system.tenant.database.exists");
+                fail(task, stepCode, "system.tenant.database.exists");
                 return;
             }
             progress(task, TenantInitStepEnum.DB_EXISTS_CHECK, 15, exists ? "目标库已存在，跳过建库" : "目标库不存在，预检通过");
@@ -166,32 +215,106 @@ public class TenantInitExecutor {
             task.setFinishedTime(new Date());
             task.setCurrentStepCode(TenantInitStepEnum.DONE.getCode());
             updateTask(task);
-            TenantInitProgressVO vo = progress(task, TenantInitStepEnum.DONE, 100, "初始化成功");
-            publisher.publish(taskNo, "success", vo);
-            publisher.publish(taskNo, "done", vo);
+            progress(task, TenantInitStepEnum.DONE, 100, "初始化成功");
         } catch (Exception e) {
-            fail(taskNo, task.getCurrentStepCode(), "system.tenant.init.failed");
-        } finally {
-            publisher.closeTask(taskNo);
+            log.error("tenant init task failed, taskNo={}", taskNo, e);
+            try {
+                fail(task, stepCode, "system.tenant.init.failed");
+            } catch (Exception failEx) {
+                log.error("mark tenant init task failed, taskNo={}", taskNo, failEx);
+            }
         }
     }
 
     private void executeScript(String jdbcUrl, String username, String password, String databaseName, String app) throws Exception {
-        Path script = Paths.get(properties.getInitScriptDir(), app, "schema.sql");
-        if (!Files.exists(script)) {
-            throw new BusinessException("system.tenant.init.script.missing");
+        Path appDir = Paths.get(properties.getInitScriptDir(), app);
+        Path script = null;
+        if (Files.isDirectory(appDir)) {
+            try (var stream = Files.list(appDir)) {
+                script = stream.filter(Files::isRegularFile)
+                        .filter(p -> p.getFileName().toString().endsWith(".full.sql"))
+                        .findFirst().orElse(null);
+            }
         }
+        if (script == null) {
+            log.warn("no init script for app={}, skip. dir={}", app, appDir);
+            return;
+        }
+        log.info("apply init script app={}, script={}, database={}", app, script, databaseName);
         String content = Files.readString(script, StandardCharsets.UTF_8);
         try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
              Statement statement = connection.createStatement()) {
             statement.execute("USE `" + databaseName + "`");
-            for (String sql : content.split(";")) {
-                String trimmed = sql.trim();
-                if (!trimmed.isEmpty() && !trimmed.startsWith("--")) {
-                    statement.execute(trimmed);
+            for (String sql : splitSqlStatements(content)) {
+                if (!sql.isEmpty()) {
+                    statement.execute(sql);
                 }
             }
         }
+    }
+
+    /**
+     * 按分号拆分 SQL，但忽略单引号/双引号/反引号内以及 "--" 行注释中的分号。
+     */
+    private List<String> splitSqlStatements(String content) {
+        List<String> statements = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        char quote = 0;
+        boolean lineComment = false;
+        for (int i = 0; i < content.length(); i++) {
+            char c = content.charAt(i);
+            char next = i + 1 < content.length() ? content.charAt(i + 1) : 0;
+            if (lineComment) {
+                if (c == '\n' || c == '\r') {
+                    lineComment = false;
+                    current.append(' ');
+                }
+                continue;
+            }
+            if (quote != 0) {
+                current.append(c);
+                if (c == '\\' && quote != '`' && i + 1 < content.length()) {
+                    current.append(next);
+                    i++;
+                } else if (c == quote) {
+                    if (next == quote) {
+                        current.append(next);
+                        i++;
+                    } else {
+                        quote = 0;
+                    }
+                }
+                continue;
+            }
+            if (c == '-' && next == '-') {
+                lineComment = true;
+                i++;
+                continue;
+            }
+            if (c == '#' ) {
+                lineComment = true;
+                continue;
+            }
+            if (c == '\'' || c == '"' || c == '`') {
+                quote = c;
+                current.append(c);
+                continue;
+            }
+            if (c == ';') {
+                String sql = current.toString().trim();
+                if (!sql.isEmpty()) {
+                    statements.add(sql);
+                }
+                current.setLength(0);
+                continue;
+            }
+            current.append(c);
+        }
+        String tail = current.toString().trim();
+        if (!tail.isEmpty()) {
+            statements.add(tail);
+        }
+        return statements;
     }
 
     private boolean databaseExists(String serverUrl, String username, String password, String databaseName) throws Exception {
@@ -244,6 +367,7 @@ public class TenantInitExecutor {
     private TenantInitProgressVO progress(TenantInitTaskEntity task, TenantInitStepEnum step, int percent, String message) {
         task.setCurrentStepCode(step.getCode());
         task.setProgress(percent);
+        appendStepLog(task, message);
         updateTask(task);
         TenantInitProgressVO vo = new TenantInitProgressVO();
         vo.setTenantId(task.getTenantId());
@@ -256,37 +380,29 @@ public class TenantInitExecutor {
         vo.setDatabaseName(task.getDatabaseName());
         vo.setDatabaseCreated(task.getDatabaseCreated());
         vo.setTimestamp(System.currentTimeMillis());
-        publisher.publish(task.getTaskNo(), "step", vo);
-        publisher.publish(task.getTaskNo(), "progress", vo);
-        publisher.publish(task.getTaskNo(), "log", vo);
         return vo;
     }
 
-    private void fail(String taskNo, String stepCode, String errorCode) {
-        TenantInitTaskEntity task = findTask(taskNo);
+    private void fail(TenantInitTaskEntity task, String stepCode, String errorCode) {
         task.setStatus(2);
         task.setErrorCode(errorCode);
         task.setErrorMessage(errorCode);
         task.setFinishedTime(new Date());
+        appendStepLog(task, errorCode);
         updateTask(task);
         TenantEntity updating = new TenantEntity();
         updating.setId(task.getTenantId());
         updating.setInitStatus(TenantInitStatusEnum.FAILED.getCode());
         tenantMapper.updateById(updating);
-        TenantInitProgressVO vo = new TenantInitProgressVO();
-        vo.setTenantId(task.getTenantId());
-        vo.setTaskNo(taskNo);
-        vo.setTaskId(taskNo);
-        vo.setStepCode(stepCode);
-        vo.setStepName(stepName(stepCode));
-        vo.setFailedStepCode(stepCode);
-        vo.setErrorCode(errorCode);
-        vo.setMessage(errorCode);
-        vo.setDatabaseName(task.getDatabaseName());
-        vo.setProgress(task.getProgress());
-        vo.setTimestamp(System.currentTimeMillis());
-        publisher.publish(taskNo, "fail", vo);
-        publisher.publish(taskNo, "done", vo);
+    }
+
+    private void recycleStaleTask(TenantInitTaskEntity task) {
+        task.setStatus(2);
+        task.setErrorCode("system.tenant.init.failed");
+        task.setErrorMessage("system.tenant.init.failed");
+        task.setFinishedTime(new Date());
+        appendStepLog(task, "system.tenant.init.failed");
+        updateTask(task);
     }
 
     private String stepName(String code) {

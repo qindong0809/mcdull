@@ -108,8 +108,9 @@ mcdull:
   tenant:
     # 元数据服务：合法使用 master，不执行租户切库
     mode: metadata
-    init-script-dir: ${MCDULL_TENANT_INIT_SCRIPT_DIR:./release/sql/init}
-    task-ttl-seconds: ${MCDULL_TENANT_TASK_TTL_SECONDS:86400}
+    # 租户初始化脚本目录：约定为 {init-script-dir}/{应用code}/*.full.sql
+    init-script-dir: ${MCDULL_TENANT_INIT_SCRIPT_DIR:./release/v2.0.0/tenant}
+    task-ttl-seconds: ${MCDULL_TENANT_TASK_TTL_SECONDS:180}
   gateway:
     no-auth:
       - /platform/auth/login

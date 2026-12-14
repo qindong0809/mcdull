@@ -889,6 +889,7 @@ CREATE TABLE IF NOT EXISTS `sys_tenant_init_task` (
     `force_flag`       tinyint not null default 0 comment '是否重新初始化',
     `application_codes` text comment 'application_code JSON 数组字符串',
     `script_statuses`  text comment '各应用脚本执行状态 JSON',
+    `step_logs`        text comment '初始化步骤日志 JSON 数组，供轮询重建进度日志',
     `error_code`       varchar(64) default null comment '错误码',
     `error_message`    varchar(512) default null comment '脱敏错误摘要',
     `started_time`     datetime default null comment '开始时间',
