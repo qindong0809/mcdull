@@ -24,6 +24,7 @@ import io.gitee.dqcer.mcdull.workflow.api.constants.WorkflowConstant;
 import io.gitee.dqcer.mcdull.workflow.api.enums.TaskActionEnum;
 import io.gitee.dqcer.mcdull.workflow.api.enums.WorkflowCodeEnum;
 import io.gitee.dqcer.mcdull.workflow.api.enums.WorkflowStatusEnum;
+import io.gitee.dqcer.mcdull.workflow.model.enums.OutboxStatusEnum;
 import io.gitee.dqcer.mcdull.workflow.api.model.common.BaseWorkflowRequest;
 import io.gitee.dqcer.mcdull.workflow.api.model.common.BatchQueryItem;
 import io.gitee.dqcer.mcdull.workflow.api.model.common.BatchQueryResult;
@@ -769,6 +770,7 @@ public class WorkflowApplicationServiceImpl implements WorkflowApplicationServic
         row.put("aggregateId", aggregateId);
         row.put("flowCode", resolveFlowCode(definitionId));
         row.put("payloadJson", json(payload));
+        row.put("status", OutboxStatusEnum.PENDING.getCode());
         workflowFacadeMapper.insertEvent(row);
     }
 

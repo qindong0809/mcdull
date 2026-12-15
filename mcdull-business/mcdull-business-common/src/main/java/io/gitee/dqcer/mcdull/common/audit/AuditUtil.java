@@ -225,7 +225,7 @@ public class AuditUtil {
                 one.append(StrUtil.format("{}: '{}' {} '{}'",
                         diff.getFieldName(), diff.getBeforeValue(), "更新为", diff.getAfterValue()));
             } else {
-                one.append(StrUtil.format("{}: '{}'", diff.getFieldName(), diff.getBeforeValue()));
+                one.append(StrUtil.format("{}: '{}'", diff.getFieldName(), diff.getAfterValue()));
             }
             result.add(one);
         }

@@ -20,11 +20,11 @@ public class AuditRecordVO {
     /** 应用编码 */
     private String applicationCode;
 
-    /** 业务类型码 */
-    private String bizTypeCode;
+    /** 审计目录码 */
+    private String catalogCode;
 
-    /** 业务类型名称 */
-    private String bizTypeName;
+    /** 审计目录名称 */
+    private String catalogName;
 
     /** 业务索引 */
     private String bizIndex;
@@ -41,7 +41,10 @@ public class AuditRecordVO {
     /** 审计描述 */
     private String comment;
 
-    /** 操作人登录名 */
+    /** 操作人 ID */
+    private Integer operatorId;
+
+    /** 操作人登录名快照 */
     private String operator;
 
     /** 操作人名称 */

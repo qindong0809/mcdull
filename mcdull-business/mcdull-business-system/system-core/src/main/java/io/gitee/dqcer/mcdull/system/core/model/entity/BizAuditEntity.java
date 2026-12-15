@@ -25,7 +25,7 @@ public class BizAuditEntity extends TimestampEntity<Integer> {
 
     private String applicationCode;
 
-    private String bizTypeCode;
+    private String catalogCode;
 
     /**
      * {@link OperationTypeEnum}
@@ -37,6 +37,8 @@ public class BizAuditEntity extends TimestampEntity<Integer> {
     private Integer bizId;
 
     private String comment;
+
+    private Integer operatorId;
 
     private String operator;
 

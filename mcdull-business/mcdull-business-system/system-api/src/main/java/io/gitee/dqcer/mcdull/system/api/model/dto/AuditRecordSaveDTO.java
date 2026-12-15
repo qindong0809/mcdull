@@ -25,10 +25,10 @@ public class AuditRecordSaveDTO {
     @Size(max = 64, message = "应用编码最多64字符")
     private String applicationCode;
 
-    /** 业务类型码（如 workflow / blaze） */
-    @NotBlank(message = "业务类型码不能为空")
-    @Size(max = 64, message = "业务类型码最多64字符")
-    private String bizTypeCode;
+    /** 审计目录码（如 system:user:write） */
+    @NotBlank(message = "审计目录码不能为空")
+    @Size(max = 64, message = "审计目录码最多64字符")
+    private String catalogCode;
 
     /** 业务动作码：1新增 2修改 3启用 4停用 5删除 */
     @NotNull(message = "业务动作不能为空")
@@ -45,7 +45,11 @@ public class AuditRecordSaveDTO {
     @Size(max = 4000, message = "审计描述最多4000字符")
     private String comment;
 
-    /** 操作人登录名 */
+    /** 操作人 ID */
+    @NotNull(message = "操作人ID不能为空")
+    private Integer operatorId;
+
+    /** 操作人登录名快照 */
     @NotBlank(message = "操作人不能为空")
     @Size(max = 64, message = "操作人最多64字符")
     private String operator;

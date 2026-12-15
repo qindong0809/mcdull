@@ -8,7 +8,7 @@
              next_retry_time, create_time, update_time, del_flag)
         VALUES
             (#{row.id}, #{row.tenantId}, #{row.eventType}, #{row.flowCode}, #{row.aggregateId}, #{row.payloadJson},
-             'PENDING', 0, now(), now(), now(), '0')
+             #{row.status}, 0, now(), now(), now(), '0')
     </insert>
 
 </mapper>

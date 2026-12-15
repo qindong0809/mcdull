@@ -67,6 +67,19 @@ class AuditUtilTest {
         assertEquals("姓名", diffs.get(3).getFieldName());
     }
 
+    @Test
+    void compareStrFormatsAddedFieldsWithAfterValue() {
+        Bean added = new Bean();
+        added.setName("张三");
+        added.setAge(18);
+
+        String result = AuditUtil.compareStr(AuditUtil.compare(added), false);
+
+        assertTrue(result.contains("年龄: '18'"));
+        assertTrue(result.contains("姓名: '张三'"));
+        assertTrue(!result.contains("null"));
+    }
+
     public static class Bean implements Audit {
 
         @Override

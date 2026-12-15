@@ -33,6 +33,7 @@ import io.gitee.dqcer.mcdull.framework.base.entity.IdEntity;
 import io.gitee.dqcer.mcdull.framework.base.entity.RelEntity;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
+import io.gitee.dqcer.mcdull.framework.base.storage.IUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.util.PageUtil;
 import io.gitee.dqcer.mcdull.framework.base.vo.LabelValueVO;
@@ -43,8 +44,10 @@ import io.gitee.dqcer.mcdull.common.enums.InactiveEnum;
 import io.gitee.dqcer.mcdull.common.enums.SexEnum;
 import io.gitee.dqcer.mcdull.framework.mysql.util.LogicCheckUtil;
 import io.gitee.dqcer.mcdull.system.core.model.audit.UserAudit;
+import io.gitee.dqcer.mcdull.system.core.model.bo.AuditActor;
 import io.gitee.dqcer.mcdull.system.api.model.bo.DynamicFieldBO;
 import io.gitee.dqcer.mcdull.system.core.model.convert.UserConvert;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
 import io.gitee.dqcer.mcdull.system.api.model.dto.UserListDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.*;
 import io.gitee.dqcer.mcdull.system.core.model.entity.DepartmentEntity;
@@ -340,12 +343,23 @@ public class UserServiceImpl
             throw new BusinessException(I18nConstants.PERMISSION_DENIED);
         }
 
-        boolean success = this.update(id, !dbData.getInactive());
+        boolean newInactive = !dbData.getInactive();
+        boolean success = this.update(id, newInactive);
         if (BooleanUtil.isFalse(success)) {
             LogHelp.error(logger, "数据更新失败，id:{}", id);
             throw new BusinessException(I18nConstants.DB_OPERATION_FAILED);
         }
-        bizAuditService.saveByStatusEnum(dbData.getActualName(), id, !dbData.getInactive(), null);
+        bizAuditService.saveByStatusEnum(this.currentAuditActor(), AuditCatalogCode.SYSTEM_USER,
+                dbData.getActualName(), id, !newInactive, null);
+    }
+
+    private AuditActor currentAuditActor() {
+        IUserSession session = UserContextHolder.current();
+        if (session == null || StrUtil.isBlank(session.getLoginName())) {
+            return AuditActor.system();
+        }
+        Integer userId = Convert.toInt(session.getUserId(), AuditActor.SYSTEM_USER_ID);
+        return AuditActor.of(userId, session.getLoginName());
     }
 
     @Override

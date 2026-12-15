@@ -26,4 +26,11 @@ public class OutboxEventBO implements BO {
     private int retryCount;
 
     private Date nextRetryTime;
+
+    /**
+     * 领取时绑定的租约到期时间，由 Manager 在 markProcessing 后回填。
+     * 结算 SQL 以此作为凭证校验，防止租约过期后被其他实例重新领取时，
+     * 旧实例的迟到结算覆盖新实例的事件状态。
+     */
+    private Date lockedAt;
 }

@@ -22,8 +22,8 @@ public interface WorkflowCallbackApiDef {
      * 场景：workflow 把流程事件（启动/任务/完成/撤回等）投递到业务系统。
      *
      * <p>规则：按 flowCode 前缀路由到 {appCode}-bootstrap；返回 true 表示送达，
-     * false 或异常触发 relay 退避重试（最多 8 次后置 FAILED）；业务必须按
-     * aggregateId + eventType 幂等，因为投递语义是 at-least-once。</p>
+     * false 或异常触发 relay 退避重试（最多 8 次后置 DEAD 死信终态，不再自动投递，需人工介入）；
+     * 业务必须按 aggregateId + eventType 幂等，因为投递语义是 at-least-once。</p>
      */
     @PostMapping(WorkflowConstant.CALLBACK_PATH)
     InnerResult<Boolean> onWorkflowEvent(@Valid @RequestBody WorkflowEventDTO dto);

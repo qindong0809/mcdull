@@ -181,7 +181,7 @@ CREATE TABLE `flow_event_outbox`
   `flow_code`      varchar(100) DEFAULT NULL COMMENT '流程编码，回调路由键',
   `aggregate_id`   varchar(100) DEFAULT NULL COMMENT '聚合根id',
   `payload_json`   text         COMMENT '事件载荷，只含工作流数据',
-  `status`         varchar(20)  NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/PROCESSING/SENT/FAILED',
+  `status`         varchar(20)  NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/PROCESSING/SENT/DEAD（DEAD=死信终态，不参与领取）',
   `retry_count`    int          NOT NULL DEFAULT 0 COMMENT '重试次数',
   `next_retry_time` datetime    DEFAULT NULL COMMENT '下次重试时间',
   `locked_at`      datetime     DEFAULT NULL COMMENT '投递租约到期时间',

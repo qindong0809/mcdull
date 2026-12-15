@@ -20,13 +20,13 @@ public class AuditApiFallback implements AuditApi {
 
     @Override
     public InnerResult<Integer> save(AuditRecordSaveDTO dto) {
-        LogHelp.error(log, "AuditApiFallback#save: bizType={}, bizId={}", dto.getBizTypeCode(), dto.getBizId());
+        LogHelp.error(log, "AuditApiFallback#save: catalog={}, bizId={}", dto.getCatalogCode(), dto.getBizId());
         return InnerResult.hystrixFallBack();
     }
 
     @Override
     public InnerResult<PagedVO<AuditRecordVO>> queryPage(AuditRecordQueryDTO dto) {
-        LogHelp.error(log, "AuditApiFallback#queryPage: bizType={}", dto.getBizTypeCode());
+        LogHelp.error(log, "AuditApiFallback#queryPage: catalog={}", dto.getCatalogCode());
         return InnerResult.hystrixFallBack();
     }
 }

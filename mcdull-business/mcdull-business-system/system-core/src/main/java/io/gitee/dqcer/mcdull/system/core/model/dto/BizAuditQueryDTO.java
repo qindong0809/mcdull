@@ -19,8 +19,8 @@ import lombok.EqualsAndHashCode;
 @Data
 public class BizAuditQueryDTO extends PagedDTO {
 
-    @Schema(description = "业务类型码")
-    private String bizTypeCode;
+    @Schema(description = "审计目录码")
+    private String catalogCode;
 
     @Schema(description = "业务类型")
     @SchemaEnum(value = OperationTypeEnum.class)

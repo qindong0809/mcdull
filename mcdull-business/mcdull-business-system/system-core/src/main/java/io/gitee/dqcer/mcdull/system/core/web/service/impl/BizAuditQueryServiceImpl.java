@@ -55,9 +55,9 @@ public class BizAuditQueryServiceImpl implements IBizAuditQueryService {
         LambdaQueryWrapper<BizAuditEntity> query = Wrappers.lambdaQuery();
         query.like(StrUtil.isNotBlank(queryForm.getKeyword()), BizAuditEntity::getComment, queryForm.getKeyword());
         query.eq(queryForm.getOperation() != null, BizAuditEntity::getOperation, queryForm.getOperation());
-        query.eq(StrUtil.isNotBlank(queryForm.getBizTypeCode()), BizAuditEntity::getBizTypeCode, queryForm.getBizTypeCode());
+        query.eq(StrUtil.isNotBlank(queryForm.getCatalogCode()), BizAuditEntity::getCatalogCode, queryForm.getCatalogCode());
         query.eq(StrUtil.isNotBlank(queryForm.getOperator()), BizAuditEntity::getOperator, queryForm.getOperator());
-        query.eq(StrUtil.isNotBlank(queryForm.getBizIndex()), BizAuditEntity::getBizId, queryForm.getBizIndex());
+        query.eq(StrUtil.isNotBlank(queryForm.getBizIndex()), BizAuditEntity::getBizIndex, queryForm.getBizIndex());
         query.orderByDesc(BizAuditEntity::getOperationTime);
         return bizAuditMapper.selectPage(new Page<>(queryForm.getPageNum(), queryForm.getPageSize()), query);
     }
@@ -77,7 +77,7 @@ public class BizAuditQueryServiceImpl implements IBizAuditQueryService {
             Map<Integer, List<BizAuditFieldEntity>> map = bizAuditFieldService.map(list);
             for (BizAuditEntity entity : recordList) {
                 BizAuditVO vo = this.convertToVO(entity);
-                vo.setBizTypeName(codeMap.get(entity.getBizTypeCode()));
+                vo.setCatalogName(codeMap.get(entity.getCatalogCode()));
                 vo.setOperationName(IEnum.getTextByCode(OperationTypeEnum.class, entity.getOperation()));
                 vo.setOperatorName(nameMapByLoginName.get(entity.getOperator()));
                 if (OperationTypeEnum.ADD.getCode().equals(entity.getOperation())
@@ -105,8 +105,8 @@ public class BizAuditQueryServiceImpl implements IBizAuditQueryService {
 
     private List<Pair<String, Func1<BizAuditVO, ?>>> getTitleList() {
         return ListUtil.of(
-                Pair.of("业务类型", BizAuditVO::getBizTypeName),
-                Pair.of("业务类型路径", BizAuditVO::getBizTypeRootName),
+                Pair.of("审计目录", BizAuditVO::getCatalogName),
+                Pair.of("审计目录全称", BizAuditVO::getCatalogRootName),
                 Pair.of("业务索引", BizAuditVO::getBizIndex),
                 Pair.of("业务动作", BizAuditVO::getOperationName),
                 Pair.of("业务内容", BizAuditVO::getComment),
@@ -130,10 +130,11 @@ public class BizAuditQueryServiceImpl implements IBizAuditQueryService {
     private BizAuditVO convertToVO(BizAuditEntity entity) {
         BizAuditVO vo = new BizAuditVO();
         vo.setId(entity.getId());
-        vo.setBizTypeCode(entity.getBizTypeCode());
+        vo.setCatalogCode(entity.getCatalogCode());
         vo.setBizIndex(entity.getBizIndex());
         vo.setOperation(entity.getOperation());
         vo.setComment(entity.getComment());
+        vo.setOperatorId(entity.getOperatorId());
         vo.setOperator(entity.getOperator());
         vo.setOperationTime(entity.getOperationTime());
         return vo;

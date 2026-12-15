@@ -32,7 +32,7 @@ public class OutboxRelayService {
     /** 单租户单次领取上限。 */
     private static final int BATCH_LIMIT = 100;
 
-    /** 最大重试次数；到达后置 FAILED，不再自动投递。 */
+    /** 最大重试次数；达到后置死信终态 DEAD，不再自动投递、不再排期。 */
     private static final int MAX_RETRIES = 8;
 
     /** 退避基数（秒）：2^n，带上限。 */
@@ -73,7 +73,7 @@ public class OutboxRelayService {
                 boolean ok = eventDeliveryPort.deliver(event.getEventType(), event.getFlowCode(),
                         event.getAggregateId(), event.getPayloadJson());
                 if (ok) {
-                    outboxManager.markSent(event.getId());
+                    outboxManager.markSent(event.getId(), event.getLockedAt());
                     delivered++;
                 } else {
                     scheduleRetry(event, now);
@@ -90,8 +90,17 @@ public class OutboxRelayService {
     private void scheduleRetry(OutboxEventBO event, Date now) {
         int retryCount = event.getRetryCount() + 1;
         boolean terminal = retryCount >= MAX_RETRIES;
-        long delay = Math.min(BACKOFF_BASE_SECONDS << Math.min(retryCount, 10), BACKOFF_MAX_SECONDS);
-        Date nextRetryTime = Date.from(Instant.ofEpochMilli(now.getTime() + delay * 1000L));
-        outboxManager.markRetry(event.getId(), retryCount, nextRetryTime, terminal);
+        Date nextRetryTime = null;
+        if (terminal) {
+            // 死信终态不写下次重试时间：领取条件要求 next_retry_time <= now，
+            // NULL 使该行永久失去被领取的可能，杜绝无限重试。
+            LogHelp.error(log, "outbox event moved to dead letter. eventId={}, eventType={}, flowCode={}, "
+                            + "aggregateId={}, retryCount={}, manual intervention required",
+                    event.getId(), event.getEventType(), event.getFlowCode(), event.getAggregateId(), retryCount);
+        } else {
+            long delay = Math.min(BACKOFF_BASE_SECONDS << Math.min(retryCount, 10), BACKOFF_MAX_SECONDS);
+            nextRetryTime = Date.from(Instant.ofEpochMilli(now.getTime() + delay * 1000L));
+        }
+        outboxManager.markRetry(event.getId(), retryCount, nextRetryTime, terminal, event.getLockedAt());
     }
 }

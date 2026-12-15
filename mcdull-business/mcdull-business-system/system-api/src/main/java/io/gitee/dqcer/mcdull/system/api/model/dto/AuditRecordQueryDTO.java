@@ -17,8 +17,8 @@ import lombok.ToString;
 @ToString
 public class AuditRecordQueryDTO extends PagedDTO {
 
-    /** 业务类型码（过滤条件） */
-    private String bizTypeCode;
+    /** 审计目录码（过滤条件） */
+    private String catalogCode;
 
     /** 业务动作：1新增 2修改 3启用 4停用 5删除 */
     private Integer operation;

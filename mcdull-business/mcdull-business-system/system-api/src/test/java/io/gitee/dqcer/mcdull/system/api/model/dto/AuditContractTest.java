@@ -31,7 +31,8 @@ class AuditContractTest {
     @Test
     void saveDtoRequiresBizTypeOperationOperatorAndTime() {
         AuditRecordSaveDTO dto = new AuditRecordSaveDTO();
-        dto.setBizTypeCode("workflow");
+        dto.setCatalogCode("workflow");
+        dto.setOperatorId(7);
         dto.setOperation(2);
         dto.setOperator("zhangsan");
         dto.setOperationTime(new Date());
@@ -44,13 +45,14 @@ class AuditContractTest {
         AuditRecordSaveDTO dto = new AuditRecordSaveDTO();
         dto.setComment("变更内容");
 
-        assertEquals(4, VALIDATOR.validate(dto).size());
+        assertEquals(5, VALIDATOR.validate(dto).size());
     }
 
     @Test
     void applicationCodeIsOptional() {
         AuditRecordSaveDTO dto = new AuditRecordSaveDTO();
-        dto.setBizTypeCode("system:workflow:definition:edit");
+        dto.setCatalogCode("system:workflow:definition:edit");
+        dto.setOperatorId(7);
         dto.setOperation(2);
         dto.setOperator("zhangsan");
         dto.setOperationTime(new Date());
@@ -66,11 +68,13 @@ class AuditContractTest {
     void contractVoIsIndependentFromCommonAuditFieldDiff() {
         AuditRecordVO vo = new AuditRecordVO();
         vo.setId(1);
-        vo.setBizTypeCode("workflow");
+        vo.setCatalogCode("workflow");
+        vo.setOperatorId(7);
         vo.setComment("角色更新");
 
         assertEquals(1, vo.getId());
-        assertEquals("workflow", vo.getBizTypeCode());
+        assertEquals("workflow", vo.getCatalogCode());
+        assertEquals(7, vo.getOperatorId());
         assertEquals("角色更新", vo.getComment());
         for (java.lang.reflect.Field field : AuditRecordVO.class.getDeclaredFields()) {
             assertTrue(!field.getType().getName().startsWith("io.gitee.dqcer.mcdull.common"),

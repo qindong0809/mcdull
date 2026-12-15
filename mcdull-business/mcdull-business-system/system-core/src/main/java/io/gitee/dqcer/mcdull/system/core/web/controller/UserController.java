@@ -5,6 +5,7 @@ import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.framework.web.basic.BasicController;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
 import io.gitee.dqcer.mcdull.system.api.model.dto.UserListDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.*;
 import io.gitee.dqcer.mcdull.system.core.model.entity.UserConfigEntity;
@@ -130,7 +131,7 @@ public class UserController extends BasicController {
 
     @Operation(summary = "更新员工禁用/启用状态")
     @GetMapping("/employee/update/disabled/{userId}")
-    @SaCheckEL("stp.checkPermission('system:user:write')")
+    @SaCheckEL("stp.checkPermission('" + AuditCatalogCode.SYSTEM_USER + "')")
     public Result<Boolean> updateDisableFlag(@PathVariable(value = "userId") Integer userId) {
         userService.toggleActive(userId);
         return Result.success(true);

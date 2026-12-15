@@ -26,14 +26,14 @@ public class BizAuditVO implements VO {
     @Schema(description = "应用编码")
     private String applicationCode;
 
-    @Schema(description = "业务类型码")
-    private String bizTypeCode;
+    @Schema(description = "审计目录码")
+    private String catalogCode;
 
-    @Schema(description = "业务类型名称")
-    private String bizTypeName;
+    @Schema(description = "审计目录名称")
+    private String catalogName;
 
-    @Schema(description = "业务全称")
-    private String bizTypeRootName;
+    @Schema(description = "审计目录全称")
+    private String catalogRootName;
 
     @Schema(description = "业务索引")
     private String bizIndex;
@@ -47,7 +47,10 @@ public class BizAuditVO implements VO {
     @Schema(description = "业务内容")
     private String comment;
 
-    @Schema(description = "操作人")
+    @Schema(description = "操作人ID")
+    private Integer operatorId;
+
+    @Schema(description = "操作人登录名快照")
     private String operator;
 
     @Schema(description = "操作人名称")
