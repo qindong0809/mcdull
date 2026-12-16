@@ -127,13 +127,13 @@ public class AdminRoleServiceImpl extends ServiceImpl<AdminRoleMapper, AdminRole
                 if (permissionBOS != null && !permissionBOS.isEmpty()) {
                     List<RolePermissionVO> children = new ArrayList<>();
                     for (PermissionBO permissionBO : permissionBOS) {
-                    RolePermissionVO child = new RolePermissionVO();
-                    child.setId(permissionBO.getId());
-                    child.setTitle(permissionBO.getName());
-                    child.setType(3);
-                    child.setPermission(permissionBO.getCode());
-                    child.setParentId(permissionBO.getParentId());
-                    children.add(child);
+                        RolePermissionVO child = new RolePermissionVO();
+                        child.setId(permissionBO.getId());
+                        child.setTitle(permissionBO.getName());
+                        child.setType(3);
+                        child.setPermission(permissionBO.getCode());
+                        child.setParentId(permissionBO.getParentId());
+                        children.add(child);
                     }
                     permissionVO.setChildren(children);
                 }
