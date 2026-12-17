@@ -3,6 +3,7 @@ package io.gitee.dqcer.mcdull.system.core.web.service.impl;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.convert.Convert;
+import cn.hutool.core.date.DateUtil;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.lang.Pair;
 import cn.hutool.core.lang.Tuple;
@@ -52,6 +53,7 @@ import io.gitee.dqcer.mcdull.system.api.model.dto.UserListDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.*;
 import io.gitee.dqcer.mcdull.system.core.model.entity.DepartmentEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.RoleEntity;
+import io.gitee.dqcer.mcdull.system.core.model.entity.RoleUserEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.UserEntity;
 import io.gitee.dqcer.mcdull.system.api.model.enums.DictSelectTypeEnum;
 import io.gitee.dqcer.mcdull.system.core.model.enums.EmailTypeEnum;
@@ -684,8 +686,11 @@ public class UserServiceImpl
     }
 
     @Override
-    public void exportData() {
-        commonManager.exportExcel(new UserListDTO(), this::listByPage, StrUtil.EMPTY, this.getTitleList());
+    public void exportData(UserListDTO dto) {
+        if (ObjUtil.isNull(dto)) {
+            dto = new UserListDTO();
+        }
+        commonManager.exportExcel(dto, this::listByPage, StrUtil.EMPTY, this.getTitleList());
     }
 
     private List<Pair<String, Func1<UserVO, ?>>> getTitleList() {
@@ -837,6 +842,13 @@ public class UserServiceImpl
         return fieldBOList;
     }
 
+    private Date parseQueryDate(String value) {
+        if (StrUtil.isBlank(value)) {
+            return null;
+        }
+        return DateUtil.parse(value);
+    }
+
     public Page<UserEntity> selectPage(UserListDTO dto, List<Integer> deptIdList,
                                        List<Integer> notContainsUserIdList) {
         LambdaQueryWrapper<UserEntity> query = Wrappers.lambdaQuery();
@@ -857,6 +869,78 @@ public class UserServiceImpl
         if (ObjectUtil.isNotNull(disabledFlag)) {
             query.eq(BaseEntity::getInactive, disabledFlag);
         }
+
+        // 性别
+        Integer gender = dto.getGender();
+        if (ObjectUtil.isNotNull(gender)) {
+            query.eq(UserEntity::getGender, gender);
+        }
+        // 登录账号
+        String loginName = dto.getLoginName();
+        if (CharSequenceUtil.isNotBlank(loginName)) {
+            query.like(UserEntity::getLoginName, loginName);
+        }
+        // 邮箱
+        String email = dto.getEmail();
+        if (CharSequenceUtil.isNotBlank(email)) {
+            query.like(UserEntity::getEmail, email);
+        }
+        // 部门名称
+        String departmentName = dto.getDepartmentName();
+        if (CharSequenceUtil.isNotBlank(departmentName)) {
+            List<DepartmentEntity> deptList = departmentService.list(
+                    Wrappers.lambdaQuery(DepartmentEntity.class)
+                            .like(DepartmentEntity::getName, departmentName));
+            List<Integer> deptIdFilter = deptList.stream().map(IdEntity::getId).collect(Collectors.toList());
+            if (CollUtil.isEmpty(deptIdFilter)) {
+                query.eq(IdEntity::getId, -1);
+            } else {
+                query.in(UserEntity::getDepartmentId, deptIdFilter);
+            }
+        }
+        // 角色名称
+        String roleName = dto.getRoleName();
+        if (CharSequenceUtil.isNotBlank(roleName)) {
+            List<RoleEntity> roleList = roleService.list(
+                    Wrappers.lambdaQuery(RoleEntity.class)
+                            .like(RoleEntity::getRoleName, roleName));
+            List<Integer> roleIdFilter = roleList.stream().map(IdEntity::getId).collect(Collectors.toList());
+            List<Integer> roleUserIdFilter = CollUtil.isEmpty(roleIdFilter)
+                    ? Collections.emptyList()
+                    : userRoleService.list(Wrappers.lambdaQuery(RoleUserEntity.class)
+                            .in(RoleUserEntity::getRoleId, roleIdFilter)).stream()
+                            .map(RoleUserEntity::getUserId).distinct().collect(Collectors.toList());
+            if (CollUtil.isEmpty(roleUserIdFilter)) {
+                query.eq(IdEntity::getId, -1);
+            } else {
+                query.in(IdEntity::getId, roleUserIdFilter);
+            }
+        }
+        // 更新人姓名
+        String updatedByName = dto.getUpdatedByName();
+        if (CharSequenceUtil.isNotBlank(updatedByName)) {
+            List<UserEntity> updaterList = this.list(
+                    Wrappers.lambdaQuery(UserEntity.class)
+                            .like(UserEntity::getActualName, updatedByName));
+            List<Integer> updaterIdFilter = updaterList.stream().map(IdEntity::getId).collect(Collectors.toList());
+            if (CollUtil.isEmpty(updaterIdFilter)) {
+                query.eq(IdEntity::getId, -1);
+            } else {
+                query.in(BaseEntity::getUpdatedBy, updaterIdFilter);
+            }
+        }
+        // 创建/更新时间区间
+        Date createdTimeStart = parseQueryDate(dto.getCreatedTimeStart());
+        Date createdTimeEnd = parseQueryDate(dto.getCreatedTimeEnd());
+        if (ObjectUtil.isNotNull(createdTimeStart) && ObjectUtil.isNotNull(createdTimeEnd)) {
+            query.between(UserEntity::getCreatedTime, createdTimeStart, createdTimeEnd);
+        }
+        Date updatedTimeStart = parseQueryDate(dto.getUpdatedTimeStart());
+        Date updatedTimeEnd = parseQueryDate(dto.getUpdatedTimeEnd());
+        if (ObjectUtil.isNotNull(updatedTimeStart) && ObjectUtil.isNotNull(updatedTimeEnd)) {
+            query.between(UserEntity::getUpdatedTime, updatedTimeStart, updatedTimeEnd);
+        }
+
         String sortField = dto.getSortField();
         if (CharSequenceUtil.isNotBlank(sortField)) {
             query.orderBy(sortField.equals(LambdaUtil.getFieldName(UserEntity::getActualName)), dto.isAsc(), UserEntity::getActualName);

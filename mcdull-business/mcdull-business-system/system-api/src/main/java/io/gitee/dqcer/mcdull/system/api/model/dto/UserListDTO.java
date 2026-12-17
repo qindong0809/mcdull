@@ -31,4 +31,42 @@ public class UserListDTO extends PagedDTO {
 
     private Boolean deletedFlag;
 
+    /**
+     * 性别
+     */
+    private Integer gender;
+
+    /**
+     * 登录账号
+     */
+    private String loginName;
+
+    /**
+     * 邮箱
+     */
+    private String email;
+
+    /**
+     * 角色名称（模糊）
+     */
+    private String roleName;
+
+    /**
+     * 部门名称（模糊）
+     */
+    private String departmentName;
+
+    /**
+     * 更新人姓名（模糊）
+     */
+    private String updatedByName;
+
+    private String createdTimeStart;
+
+    private String createdTimeEnd;
+
+    private String updatedTimeStart;
+
+    private String updatedTimeEnd;
+
 }

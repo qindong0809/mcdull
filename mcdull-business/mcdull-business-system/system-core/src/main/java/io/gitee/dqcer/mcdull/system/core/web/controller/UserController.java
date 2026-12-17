@@ -75,8 +75,8 @@ public class UserController extends BasicController {
     @Operation(summary = "导出数据")
     @SaCheckEL("stp.checkPermission('system:user:export')")
     @PostMapping(value = "user/list/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
-    public void exportData() {
-        userService.exportData();
+    public void exportData(@RequestBody(required = false) UserListDTO dto) {
+        userService.exportData(dto);
     }
 
     @Operation(summary = "下载模板")

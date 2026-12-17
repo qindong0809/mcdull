@@ -42,16 +42,6 @@ public enum DictSelectTypeEnum {
     ROLE_DATA_SCOPE("sys_role_data_scope", "角色数据权限"),
 
     /**
-     * sys_notice_type
-     */
-    NOTICE_TYPE("sys_notice_type", "通知类型"),
-
-    /**
-     * sys_notice_status
-     */
-    NOTICE_STATUS("sys_notice_status", "通知状态"),
-
-    /**
      * sys_oper_type
      */
     OPER_TYPE("sys_oper_type", "操作类型"),

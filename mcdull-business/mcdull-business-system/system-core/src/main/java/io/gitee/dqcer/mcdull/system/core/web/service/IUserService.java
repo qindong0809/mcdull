@@ -238,7 +238,7 @@ public interface IUserService extends IRepository<UserEntity> {
      * 出口数据
      *
      */
-    void exportData();
+    void exportData(UserListDTO dto);
 
     /**
      * 下载模板
