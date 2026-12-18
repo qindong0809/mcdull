@@ -22,7 +22,9 @@ import io.gitee.dqcer.mcdull.system.core.model.entity.UserEntity;
 import io.gitee.dqcer.mcdull.system.core.model.vo.DepartmentInfoVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.DepartmentTreeInfoVO;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.DepartmentMapper;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
 import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditService;
+import io.gitee.dqcer.mcdull.system.core.web.support.AuditActorProvider;
 import io.gitee.dqcer.mcdull.system.core.web.service.IDepartmentService;
 import io.gitee.dqcer.mcdull.system.core.web.manager.IUserQueryManager;
 import jakarta.annotation.Resource;
@@ -88,7 +90,8 @@ public class DepartmentServiceImpl
         }
         DepartmentEntity menu = this.convertToEntity(dto);
         super.save(menu);
-        bizAuditService.saveByAddEnum(dto.getName(), menu.getId(), this.buildAuditLog(menu));
+        bizAuditService.saveByAddEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_DEPARTMENT,
+                dto.getName(), menu.getId(), this.buildAuditLog(menu));
         return true;
     }
 
@@ -139,8 +142,8 @@ public class DepartmentServiceImpl
         }
         this.settingUpdateValue(dto, entity);
         super.updateById(entity);
-        bizAuditService.saveByUpdateEnum(dto.getName(), id,
-                this.buildAuditLog(entity), this.buildAuditLog(getById(id)));
+        bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_DEPARTMENT,
+                dto.getName(), id, this.buildAuditLog(entity), this.buildAuditLog(getById(id)));
         return true;
     }
 
@@ -171,7 +174,8 @@ public class DepartmentServiceImpl
             }
         }
         super.removeById(id);
-        bizAuditService.saveByDeleteEnum(department.getName(), department.getId(), "");
+        bizAuditService.saveByDeleteEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_DEPARTMENT,
+                department.getName(), department.getId(), "");
         return true;
     }
 

@@ -28,8 +28,10 @@ import io.gitee.dqcer.mcdull.system.core.model.vo.FormVO;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.FormMapper;
 import io.gitee.dqcer.mcdull.system.core.web.manager.ICommonManager;
 import io.gitee.dqcer.mcdull.system.core.web.manager.IFormManager;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
 import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditService;
 import io.gitee.dqcer.mcdull.system.core.web.service.IFormRecordService;
+import io.gitee.dqcer.mcdull.system.core.web.support.AuditActorProvider;
 import io.gitee.dqcer.mcdull.system.core.web.service.IFormService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -89,7 +91,8 @@ public class FormServiceImpl
         }
         FormEntity formEntity = this.convertToEntity(dto);
         super.save(formEntity);
-        bizAuditService.saveByAddEnum(formEntity.getName(), formEntity.getId(), this.buildAuditLog(formEntity));
+        bizAuditService.saveByAddEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_FORM,
+                formEntity.getName(), formEntity.getId(), this.buildAuditLog(formEntity));
     }
 
     private Audit buildAuditLog(FormEntity entity) {
@@ -115,8 +118,8 @@ public class FormServiceImpl
         newEntity.setPublish(oldEntity.getPublish());
         newEntity.setId(dto.getId());
         super.updateById(newEntity);
-        bizAuditService.saveByUpdateEnum(oldEntity.getName(), oldEntity.getId(),
-                this.buildAuditLog(oldEntity), this.buildAuditLog(newEntity));
+        bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_FORM,
+                oldEntity.getName(), oldEntity.getId(), this.buildAuditLog(oldEntity), this.buildAuditLog(newEntity));
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -127,7 +130,8 @@ public class FormServiceImpl
             LogicCheckUtil.throwDataNotExistException(id);
         }
         super.removeById(id);
-        bizAuditService.saveByDeleteEnum(entity.getName(), entity.getId(), "");
+        bizAuditService.saveByDeleteEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_FORM,
+                entity.getName(), entity.getId(), "");
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -135,7 +139,8 @@ public class FormServiceImpl
     public void updateJsonText(FormUpdateJsonTextDTO dto) {
         FormEntity entity = super.getById(dto.getId());
         formManager.initFormAndFormItem(dto.getId(), dto.getJsonText());
-        bizAuditService.saveByUpdateEnum(entity.getName(), entity.getId(),
+        bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_FORM,
+                entity.getName(), entity.getId(),
                 this.buildAuditLog(entity), this.buildAuditLog(super.getById(dto.getId())));
     }
 

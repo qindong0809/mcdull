@@ -1,4 +1,4 @@
-package io.gitee.dqcer.mcdull.system.core.model.bo;
+package io.gitee.dqcer.mcdull.system.core.model.command;
 
 import lombok.EqualsAndHashCode;
 import lombok.Getter;

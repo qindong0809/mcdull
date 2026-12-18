@@ -45,10 +45,11 @@ import io.gitee.dqcer.mcdull.common.enums.InactiveEnum;
 import io.gitee.dqcer.mcdull.common.enums.SexEnum;
 import io.gitee.dqcer.mcdull.framework.mysql.util.LogicCheckUtil;
 import io.gitee.dqcer.mcdull.system.core.model.audit.UserAudit;
-import io.gitee.dqcer.mcdull.system.core.model.bo.AuditActor;
+import io.gitee.dqcer.mcdull.system.core.model.command.AuditActor;
 import io.gitee.dqcer.mcdull.system.api.model.bo.DynamicFieldBO;
 import io.gitee.dqcer.mcdull.system.core.model.convert.UserConvert;
 import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
+import io.gitee.dqcer.mcdull.system.core.web.support.AuditActorProvider;
 import io.gitee.dqcer.mcdull.system.api.model.dto.UserListDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.*;
 import io.gitee.dqcer.mcdull.system.core.model.entity.DepartmentEntity;
@@ -232,7 +233,8 @@ public class UserServiceImpl
         Integer userId = entity.getId();
         threadPoolTaskExecutor.execute(() -> this.sendCreateAccountEmail(entity));
         userRoleService.batchUserListByRoleId(userId, dto.getRoleIdList());
-        bizAuditService.saveByAddEnum(dto.getActualName(), userId, this.buildAuditLog(entity, dto.getRoleIdList()));
+        bizAuditService.saveByAddEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_USER,
+                dto.getActualName(), userId, this.buildAuditLog(entity, dto.getRoleIdList()));
         return userId;
     }
 
@@ -351,17 +353,8 @@ public class UserServiceImpl
             LogHelp.error(logger, "数据更新失败，id:{}", id);
             throw new BusinessException(I18nConstants.DB_OPERATION_FAILED);
         }
-        bizAuditService.saveByStatusEnum(this.currentAuditActor(), AuditCatalogCode.SYSTEM_USER,
+        bizAuditService.saveByStatusEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_USER,
                 dbData.getActualName(), id, !newInactive, null);
-    }
-
-    private AuditActor currentAuditActor() {
-        IUserSession session = UserContextHolder.current();
-        if (session == null || StrUtil.isBlank(session.getLoginName())) {
-            return AuditActor.system();
-        }
-        Integer userId = Convert.toInt(session.getUserId(), AuditActor.SYSTEM_USER_ID);
-        return AuditActor.of(userId, session.getLoginName());
     }
 
     @Override
@@ -378,7 +371,8 @@ public class UserServiceImpl
         }
         super.removeByIds(idList);
         for (UserEntity userEntity : userEntities) {
-            bizAuditService.saveByDeleteEnum(userEntity.getActualName(), userEntity.getId(), null);
+            bizAuditService.saveByDeleteEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_USER,
+                    userEntity.getActualName(), userEntity.getId(), null);
         }
         return true;
     }
@@ -411,7 +405,8 @@ public class UserServiceImpl
         updateDO.setId(id);
         super.updateById(updateDO);
         userRoleService.batchUserListByRoleId(id, dto.getRoleIdList());
-        bizAuditService.saveByUpdateEnum(entity.getActualName(), entity.getId(),
+        bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_USER,
+                entity.getActualName(), entity.getId(),
                 this.buildAuditLog(entity, roleIdList), this.buildAuditLog(super.getById(id), dto.getRoleIdList()));
         return updateDO.getId();
     }

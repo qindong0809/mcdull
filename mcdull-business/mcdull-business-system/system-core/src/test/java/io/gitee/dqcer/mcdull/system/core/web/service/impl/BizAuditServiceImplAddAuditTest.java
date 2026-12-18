@@ -33,11 +33,15 @@ class BizAuditServiceImplAddAuditTest {
 
     @BeforeEach
     void setUp() {
-        service = new BizAuditServiceImpl();
         baseMapper = mock(BizAuditMapper.class);
         bizAuditFieldService = mock(IBizAuditFieldService.class);
-        ReflectionTestUtils.setField(service, "baseMapper", baseMapper);
-        ReflectionTestUtils.setField(service, "bizAuditFieldService", bizAuditFieldService);
+
+        BizAuditWriter writer = new BizAuditWriter();
+        ReflectionTestUtils.setField(writer, "bizAuditMapper", baseMapper);
+        ReflectionTestUtils.setField(writer, "bizAuditFieldService", bizAuditFieldService);
+
+        service = new BizAuditServiceImpl();
+        ReflectionTestUtils.setField(service, "bizAuditWriter", writer);
 
         UnifySession session = new UnifySession();
         session.setTraceId("trace-add-audit");

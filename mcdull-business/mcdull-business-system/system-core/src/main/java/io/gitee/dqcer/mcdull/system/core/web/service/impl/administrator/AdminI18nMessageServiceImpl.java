@@ -27,7 +27,9 @@ import io.gitee.dqcer.mcdull.system.core.model.vo.administrator.I18nImportPrevie
 import io.gitee.dqcer.mcdull.system.core.model.vo.administrator.I18nMessageVO;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.administrator.AdminI18nLanguageMapper;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.administrator.AdminI18nMessageMapper;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
 import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditService;
+import io.gitee.dqcer.mcdull.system.core.web.support.AuditActorProvider;
 import io.gitee.dqcer.mcdull.system.core.web.service.administrator.IAdminI18nMessageService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -214,10 +216,12 @@ public class AdminI18nMessageServiceImpl
         AdminI18nAudit oldAudit = id == null ? null : buildAudit(baseMapper.selectById(id));
         if (id == null) {
             baseMapper.insert(entity);
-            bizAuditService.saveByAddEnum(keyCode, entity.getId(), buildAudit(entity));
+            bizAuditService.saveByAddEnum(AuditActorProvider.current(), AuditCatalogCode.PLATFORM_I18N,
+                    keyCode, entity.getId(), buildAudit(entity));
         } else {
             baseMapper.updateById(entity);
-            bizAuditService.saveByUpdateEnum(keyCode, id, oldAudit, buildAudit(entity));
+            bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.PLATFORM_I18N,
+                    keyCode, id, oldAudit, buildAudit(entity));
         }
         cleanCache();
     }
@@ -230,7 +234,8 @@ public class AdminI18nMessageServiceImpl
             LogicCheckUtil.throwDataNotExistException(idList);
         }
         baseMapper.deleteBatchIds(idList);
-        list.forEach(entity -> bizAuditService.saveByDeleteEnum(entity.getKeyCode(), entity.getId(), null));
+        list.forEach(entity -> bizAuditService.saveByDeleteEnum(AuditActorProvider.current(), AuditCatalogCode.PLATFORM_I18N,
+                entity.getKeyCode(), entity.getId(), null));
         cleanCache();
     }
 
@@ -256,7 +261,8 @@ public class AdminI18nMessageServiceImpl
             changed.setApplicationCode(entity.getApplicationCode());
             changed.setKeyCode(entity.getKeyCode());
             changed.setMessageJson(entity.getMessageJson());
-            bizAuditService.saveByUpdateEnum(entity.getKeyCode(), entity.getId(), oldAudit, buildAudit(changed));
+            bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.PLATFORM_I18N,
+                    entity.getKeyCode(), entity.getId(), oldAudit, buildAudit(changed));
         });
         cleanCache();
     }
@@ -589,7 +595,8 @@ public class AdminI18nMessageServiceImpl
         entity.setPublish(item.getPublish() == null || item.getPublish());
         entity.setInactive(Boolean.TRUE.equals(item.getInactive()));
         baseMapper.insert(entity);
-        bizAuditService.saveByAddEnum(item.getKeyCode(), entity.getId(), buildAudit(entity));
+        bizAuditService.saveByAddEnum(AuditActorProvider.current(), AuditCatalogCode.PLATFORM_I18N,
+                item.getKeyCode(), entity.getId(), buildAudit(entity));
     }
 
     private void updateExisting(AdminI18nMessageEntity existing, I18nImportItemDTO item) {
@@ -607,7 +614,8 @@ public class AdminI18nMessageServiceImpl
         existing.setPublish(item.getPublish() == null || item.getPublish());
         existing.setInactive(Boolean.TRUE.equals(item.getInactive()));
         baseMapper.updateById(existing);
-        bizAuditService.saveByUpdateEnum(item.getKeyCode(), existing.getId(), oldAudit, buildAudit(existing));
+        bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.PLATFORM_I18N,
+                item.getKeyCode(), existing.getId(), oldAudit, buildAudit(existing));
     }
 
     private String mergeTranslation(String scope, String applicationCode, String keyCode, String languageCode, JsonNode node) {

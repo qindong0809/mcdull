@@ -10,7 +10,8 @@ import io.gitee.dqcer.mcdull.system.api.model.dto.AuditRecordSaveDTO;
 import io.gitee.dqcer.mcdull.system.api.model.vo.AuditFieldDiffVO;
 import io.gitee.dqcer.mcdull.system.api.model.vo.AuditRecordVO;
 import io.gitee.dqcer.mcdull.system.api.service.AuditApi;
-import io.gitee.dqcer.mcdull.system.core.model.bo.AuditActor;
+import io.gitee.dqcer.mcdull.system.core.model.command.AuditActor;
+import io.gitee.dqcer.mcdull.system.core.model.command.AuditRecord;
 import io.gitee.dqcer.mcdull.system.core.model.dto.BizAuditQueryDTO;
 import io.gitee.dqcer.mcdull.system.core.model.enums.OperationTypeEnum;
 import io.gitee.dqcer.mcdull.system.core.model.vo.BizAuditVO;
@@ -42,12 +43,18 @@ public class AuditApiDefImpl implements AuditApi {
 
     @Override
     public InnerResult<Integer> save(AuditRecordSaveDTO dto) {
-        OperationTypeEnum op = IEnum.getByCode(OperationTypeEnum.class, dto.getOperation());
-        AuditActor actor = AuditActor.of(dto.getOperatorId(), dto.getOperator());
-        Integer id = bizAuditService.insert(
-                dto.getApplicationCode(), dto.getCatalogCode(), op, dto.getBizIndex(), dto.getBizId(),
-                dto.getComment(), actor, dto.getOperationTime(), dto.getExt());
-        return InnerResult.success(id);
+        AuditRecord record = AuditRecord.builder()
+                .applicationCode(dto.getApplicationCode())
+                .catalogCode(dto.getCatalogCode())
+                .operation(IEnum.getByCode(OperationTypeEnum.class, dto.getOperation()))
+                .bizIndex(dto.getBizIndex())
+                .bizId(dto.getBizId())
+                .comment(dto.getComment())
+                .actor(AuditActor.of(dto.getOperatorId(), dto.getOperator()))
+                .operationTime(dto.getOperationTime())
+                .ext(dto.getExt())
+                .build();
+        return InnerResult.success(bizAuditService.record(record));
     }
 
     @Override

@@ -10,8 +10,10 @@ import io.gitee.dqcer.mcdull.system.core.model.dto.PasswordPolicyDTO;
 import io.gitee.dqcer.mcdull.system.core.model.entity.PasswordPolicyEntity;
 import io.gitee.dqcer.mcdull.system.core.model.vo.PasswordPolicyVO;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.PasswordPolicyMapper;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
 import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditService;
 import io.gitee.dqcer.mcdull.system.core.web.service.IPasswordPolicyService;
+import io.gitee.dqcer.mcdull.system.core.web.support.AuditActorProvider;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,8 +60,8 @@ public class PasswordPolicyServiceImpl
         entity.setFailedLoginMaximumTime(dto.getFailedLoginMaximumTime());
         entity.setPasswordExpiredPeriod(dto.getPasswordExpiredPeriod());
         super.updateById(entity);
-        bizAuditService.saveByUpdateEnum(MODULE_NAME, entity.getId(),
-                this.buildAuditLog(oldEntity), this.buildAuditLog(entity));
+        bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_PASSWORD_POLICY,
+                MODULE_NAME, entity.getId(), this.buildAuditLog(oldEntity), this.buildAuditLog(entity));
     }
 
     private Audit buildAuditLog(PasswordPolicyEntity entity) {

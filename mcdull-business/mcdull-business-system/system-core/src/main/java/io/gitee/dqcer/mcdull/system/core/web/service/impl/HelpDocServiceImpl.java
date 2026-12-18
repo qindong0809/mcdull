@@ -20,6 +20,7 @@ import io.gitee.dqcer.mcdull.framework.base.util.PageUtil;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
 import io.gitee.dqcer.mcdull.framework.mysql.basic.BasicCurdServiceImpl;
 import io.gitee.dqcer.mcdull.framework.mysql.util.LogicCheckUtil;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
 import io.gitee.dqcer.mcdull.system.core.model.audit.HelpDocAudit;
 import io.gitee.dqcer.mcdull.system.core.model.dto.HelpDocAddDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.HelpDocQueryDTO;
@@ -31,6 +32,7 @@ import io.gitee.dqcer.mcdull.system.core.model.vo.HelpDocVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.HelpDocViewRecordVO;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.HelpDocMapper;
 import io.gitee.dqcer.mcdull.system.core.web.service.*;
+import io.gitee.dqcer.mcdull.system.core.web.support.AuditActorProvider;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -183,7 +185,8 @@ public class HelpDocServiceImpl
         entity.setUserViewCount(0);
         entity.setAttachment(dto.getAttachment());
         this.insert(entity);
-        bizAuditService.saveByAddEnum(dto.getTitle(), entity.getId(), this.buildAuditLog(entity));
+        bizAuditService.saveByAddEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_HELP_DOC,
+                dto.getTitle(), entity.getId(), this.buildAuditLog(entity));
     }
 
     private Audit buildAuditLog(HelpDocEntity entity) {
@@ -222,8 +225,8 @@ public class HelpDocServiceImpl
         docEntity.setSort(dto.getSort());
         docEntity.setAttachment(dto.getAttachment());
         super.updateById(docEntity);
-        bizAuditService.saveByUpdateEnum(dto.getTitle(), helpDocId,
-                this.buildAuditLog(oldEntity), this.buildAuditLog(docEntity));
+        bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_HELP_DOC,
+                dto.getTitle(), helpDocId, this.buildAuditLog(oldEntity), this.buildAuditLog(docEntity));
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -231,7 +234,8 @@ public class HelpDocServiceImpl
     public void delete(Integer helpDocId) {
         HelpDocEntity entity = super.mustGet(helpDocId);
         super.removeById(helpDocId);
-        bizAuditService.saveByDeleteEnum(entity.getTitle(), helpDocId, "");
+        bizAuditService.saveByDeleteEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_HELP_DOC,
+                entity.getTitle(), helpDocId, "");
     }
 
     @Override

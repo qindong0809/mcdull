@@ -31,7 +31,9 @@ import io.gitee.dqcer.mcdull.system.core.model.vo.DictKeyVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.DictValueVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.RemoteDictTypeVO;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.DictValueMapper;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
 import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditService;
+import io.gitee.dqcer.mcdull.system.core.web.support.AuditActorProvider;
 import io.gitee.dqcer.mcdull.system.core.web.service.IDictKeyService;
 import io.gitee.dqcer.mcdull.system.core.web.service.IDictValueService;
 import jakarta.annotation.Resource;
@@ -121,8 +123,8 @@ public class DictValueServiceImpl
         LogicCheckUtil.validNameExist(id, valueName, entityList, i -> (!i.getId().equals(id)) && i.getValueName().equals(valueName));
         LogicCheckUtil.validNameExist(id, valueCode, entityList, i -> (!i.getId().equals(id)) && i.getValueCode().equals(valueCode));
         this.updateEntity(dto);
-        bizAuditService.saveByUpdateEnum(valueName, id,
-                this.buildAuditLog(entity), this.buildAuditLog(super.getById(id)));
+        bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_DICT,
+                valueName, id, this.buildAuditLog(entity), this.buildAuditLog(super.getById(id)));
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -140,7 +142,8 @@ public class DictValueServiceImpl
             }
             super.removeByIds(idList);
             for (Integer id : idList) {
-                bizAuditService.saveByDeleteEnum(entity.getValueName(), id, null);
+                bizAuditService.saveByDeleteEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_DICT,
+                        entity.getValueName(), id, null);
             }
         }
     }

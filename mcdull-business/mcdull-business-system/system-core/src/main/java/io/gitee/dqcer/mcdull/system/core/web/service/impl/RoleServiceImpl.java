@@ -1,8 +1,10 @@
 package io.gitee.dqcer.mcdull.system.core.web.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.convert.Convert;
 import cn.hutool.core.map.MapUtil;
 import cn.hutool.core.util.ObjUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.gitee.dqcer.mcdull.common.audit.Audit;
@@ -11,10 +13,15 @@ import io.gitee.dqcer.mcdull.framework.base.constants.I18nConstants;
 import io.gitee.dqcer.mcdull.framework.base.dto.ReasonDTO;
 import io.gitee.dqcer.mcdull.framework.base.entity.IdEntity;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
+import io.gitee.dqcer.mcdull.framework.base.storage.IUserSession;
+import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.mysql.basic.BasicCurdServiceImpl;
 import io.gitee.dqcer.mcdull.common.enums.InactiveEnum;
 import io.gitee.dqcer.mcdull.framework.mysql.util.LogicCheckUtil;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
+import io.gitee.dqcer.mcdull.system.core.web.support.AuditActorProvider;
 import io.gitee.dqcer.mcdull.system.core.model.audit.RoleAudit;
+import io.gitee.dqcer.mcdull.system.core.model.command.AuditActor;
 import io.gitee.dqcer.mcdull.system.core.model.convert.RoleConvert;
 import io.gitee.dqcer.mcdull.system.core.model.dto.*;
 import io.gitee.dqcer.mcdull.system.core.model.entity.RoleEntity;
@@ -67,7 +74,8 @@ public class RoleServiceImpl
         }
         RoleEntity entity = RoleConvert.insertToEntity(dto);
         baseMapper.insert(entity);
-        bizAuditService.saveByAddEnum(dto.getRoleName(), entity.getId(), this.buildAuditLog(entity));
+        bizAuditService.saveByAddEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_ROLE,
+                dto.getRoleName(), entity.getId(), this.buildAuditLog(entity));
     }
 
     private Audit buildAuditLog(RoleEntity entity) {
@@ -83,7 +91,8 @@ public class RoleServiceImpl
     public void delete(Integer id) {
         RoleEntity dbData = super.mustGet(id);
         super.removeById(id);
-        bizAuditService.saveByDeleteEnum(dbData.getRoleName(), id, null);
+        bizAuditService.saveByDeleteEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_ROLE,
+                dbData.getRoleName(), id, null);
     }
 
     @Override
@@ -113,8 +122,8 @@ public class RoleServiceImpl
         role.setRoleCode(dto.getRoleCode());
         role.setRemark(dto.getRemark());
         this.updateById(role);
-        bizAuditService.saveByUpdateEnum(dto.getRoleName(), id, this.buildAuditLog(role),
-                this.buildAuditLog(this.getById(id)));
+        bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_ROLE,
+                dto.getRoleName(), id, this.buildAuditLog(role), this.buildAuditLog(this.getById(id)));
         return true;
     }
 

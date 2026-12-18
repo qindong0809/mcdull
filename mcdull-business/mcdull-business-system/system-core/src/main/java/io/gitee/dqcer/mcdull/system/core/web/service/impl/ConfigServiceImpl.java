@@ -30,7 +30,9 @@ import io.gitee.dqcer.mcdull.system.core.model.entity.FileEntity;
 import io.gitee.dqcer.mcdull.system.core.model.vo.ConfigInfoVO;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.ConfigMapper;
 import io.gitee.dqcer.mcdull.system.core.web.manager.ICommonManager;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
 import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditService;
+import io.gitee.dqcer.mcdull.system.core.web.support.AuditActorProvider;
 import io.gitee.dqcer.mcdull.system.core.web.service.IConfigService;
 import io.gitee.dqcer.mcdull.system.core.web.service.IFileService;
 import jakarta.annotation.Resource;
@@ -95,7 +97,8 @@ public class ConfigServiceImpl
         }
         ConfigEntity configEntity = ConfigConvert.convertToConfigEntity(dto);
         Integer configId = baseMapper.insert(configEntity);
-        bizAuditService.saveByAddEnum(dto.getConfigName(), configId, this.buildAuditLog(configEntity));
+        bizAuditService.saveByAddEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_CONFIG,
+                dto.getConfigName(), configId, this.buildAuditLog(configEntity));
     }
 
     private Audit buildAuditLog(ConfigEntity configEntity) {
@@ -124,8 +127,8 @@ public class ConfigServiceImpl
         ConfigEntity updateEntity = ConfigConvert.convertToConfigEntity(dto);
         updateEntity.setId(configId);
         super.updateById(updateEntity);
-        bizAuditService.saveByUpdateEnum(dto.getConfigName(), configId,
-                this.buildAuditLog(configEntity), this.buildAuditLog(super.getById(configId)));
+        bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_CONFIG,
+                dto.getConfigName(), configId, this.buildAuditLog(configEntity), this.buildAuditLog(super.getById(configId)));
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -142,7 +145,8 @@ public class ConfigServiceImpl
 
         for (ConfigEntity entity : entityList) {
             fileService.remove(entity.getId(), ConfigEntity.class);
-            bizAuditService.saveByDeleteEnum(entity.getConfigName(), entity.getId(), null);
+            bizAuditService.saveByDeleteEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_CONFIG,
+                    entity.getConfigName(), entity.getId(), null);
         }
     }
 

@@ -3,7 +3,7 @@ package io.gitee.dqcer.mcdull.system.core.web.service.impl;
 import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
-import io.gitee.dqcer.mcdull.system.core.model.bo.AuditActor;
+import io.gitee.dqcer.mcdull.system.core.model.command.AuditActor;
 import io.gitee.dqcer.mcdull.system.core.model.entity.UserEntity;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.UserMapper;
 import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditService;

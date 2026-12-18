@@ -45,8 +45,10 @@ import io.gitee.dqcer.mcdull.system.api.model.vo.RoleVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.*;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.MenuMapper;
 import io.gitee.dqcer.mcdull.system.core.web.manager.ICommonManager;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
 import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditService;
 import io.gitee.dqcer.mcdull.system.core.web.service.IMenuService;
+import io.gitee.dqcer.mcdull.system.core.web.support.AuditActorProvider;
 import io.gitee.dqcer.mcdull.system.core.web.service.IRoleMenuService;
 import io.gitee.dqcer.mcdull.system.core.web.service.IRoleService;
 import jakarta.annotation.Resource;
@@ -139,7 +141,8 @@ public class MenuServiceImpl
         }
         MenuEntity menu = this.convertToEntity(dto);
         this.save(menu);
-        bizAuditService.saveByAddEnum(dto.getMenuName(), menu.getId(), this.buildAuditLog(menu));
+        bizAuditService.saveByAddEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_MENU,
+                dto.getMenuName(), menu.getId(), this.buildAuditLog(menu));
     }
 
     private Audit buildAuditLog(MenuEntity menu) {
@@ -180,8 +183,8 @@ public class MenuServiceImpl
         }
         MenuEntity menu = this.setUpdateField(dto, entity);
         super.updateById(menu);
-        bizAuditService.saveByUpdateEnum(dto.getMenuName(), id,
-                this.buildAuditLog(oldEntity), this.buildAuditLog(menu));
+        bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_MENU,
+                dto.getMenuName(), id, this.buildAuditLog(oldEntity), this.buildAuditLog(menu));
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -193,7 +196,8 @@ public class MenuServiceImpl
         }
         super.removeByIds(menuIdList);
         for (MenuEntity entity : entityList) {
-            bizAuditService.saveByDeleteEnum(entity.getMenuName(), entity.getId(), null);
+            bizAuditService.saveByDeleteEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_MENU,
+                    entity.getMenuName(), entity.getId(), null);
         }
     }
 

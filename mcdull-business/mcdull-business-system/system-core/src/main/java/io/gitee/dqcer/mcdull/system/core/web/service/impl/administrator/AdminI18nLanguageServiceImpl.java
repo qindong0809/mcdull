@@ -15,7 +15,9 @@ import io.gitee.dqcer.mcdull.system.core.model.dto.administrator.I18nLanguageSav
 import io.gitee.dqcer.mcdull.system.core.model.entity.administrator.AdminI18nLanguageEntity;
 import io.gitee.dqcer.mcdull.system.core.model.vo.administrator.I18nLanguageVO;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.administrator.AdminI18nLanguageMapper;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
 import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditService;
+import io.gitee.dqcer.mcdull.system.core.web.support.AuditActorProvider;
 import io.gitee.dqcer.mcdull.system.core.web.service.administrator.IAdminI18nLanguageService;
 import io.gitee.dqcer.mcdull.system.core.web.service.administrator.IAdminI18nMessageService;
 import jakarta.annotation.Resource;
@@ -87,10 +89,12 @@ public class AdminI18nLanguageServiceImpl
         AdminI18nAudit oldAudit = id == null ? null : buildAudit(baseMapper.selectById(id));
         if (id == null) {
             baseMapper.insert(entity);
-            bizAuditService.saveByAddEnum(entity.getLanguageName(), entity.getId(), buildAudit(entity));
+            bizAuditService.saveByAddEnum(AuditActorProvider.current(), AuditCatalogCode.PLATFORM_I18N,
+                    entity.getLanguageName(), entity.getId(), buildAudit(entity));
         } else {
             baseMapper.updateById(entity);
-            bizAuditService.saveByUpdateEnum(entity.getLanguageName(), id, oldAudit, buildAudit(entity));
+            bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.PLATFORM_I18N,
+                    entity.getLanguageName(), id, oldAudit, buildAudit(entity));
         }
         i18nMessageService.cleanCache();
     }
@@ -108,7 +112,8 @@ public class AdminI18nLanguageServiceImpl
             }
         }
         baseMapper.deleteBatchIds(idList);
-        list.forEach(entity -> bizAuditService.saveByDeleteEnum(entity.getLanguageName(), entity.getId(), null));
+        list.forEach(entity -> bizAuditService.saveByDeleteEnum(AuditActorProvider.current(), AuditCatalogCode.PLATFORM_I18N,
+                entity.getLanguageName(), entity.getId(), null));
         i18nMessageService.cleanCache();
     }
 
@@ -125,7 +130,8 @@ public class AdminI18nLanguageServiceImpl
         update.setId(id);
         update.setIsDefault(true);
         baseMapper.updateById(update);
-        bizAuditService.saveByUpdateEnum(entity.getLanguageName(), id, oldAudit, buildAudit(baseMapper.selectById(id)));
+        bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.PLATFORM_I18N,
+                entity.getLanguageName(), id, oldAudit, buildAudit(baseMapper.selectById(id)));
         i18nMessageService.cleanCache();
     }
 

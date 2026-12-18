@@ -19,7 +19,9 @@ import io.gitee.dqcer.mcdull.system.core.model.dto.HelpDocCatalogUpdateDTO;
 import io.gitee.dqcer.mcdull.system.core.model.entity.HelpDocCatalogEntity;
 import io.gitee.dqcer.mcdull.system.core.model.vo.HelpDocCatalogVO;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.HelpDocCatalogMapper;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
 import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditService;
+import io.gitee.dqcer.mcdull.system.core.web.support.AuditActorProvider;
 import io.gitee.dqcer.mcdull.system.core.web.service.IHelpDocCatalogService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -70,7 +72,8 @@ public class HelpDocCatalogServiceImpl
         entity.setParentId(dto.getParentId());
         baseMapper.insert(entity);
 
-        bizAuditService.saveByAddEnum(dto.getName(), entity.getId(), this.buildAuditLog(entity));
+        bizAuditService.saveByAddEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_HELP_DOC_CATALOG,
+                dto.getName(), entity.getId(), this.buildAuditLog(entity));
     }
 
     private Audit buildAuditLog(HelpDocCatalogEntity entity) {
@@ -101,8 +104,8 @@ public class HelpDocCatalogServiceImpl
         helpDocCatalog.setName(dto.getName());
         helpDocCatalog.setSort(dto.getSort());
         super.updateById(helpDocCatalog);
-        bizAuditService.saveByUpdateEnum(dto.getName(), helpDocCatalogId,
-                this.buildAuditLog(oldEntity), this.buildAuditLog(helpDocCatalog));
+        bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_HELP_DOC_CATALOG,
+                dto.getName(), helpDocCatalogId, this.buildAuditLog(oldEntity), this.buildAuditLog(helpDocCatalog));
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -110,7 +113,8 @@ public class HelpDocCatalogServiceImpl
     public void delete(Integer id) {
         HelpDocCatalogEntity helpDocCatalog = super.mustGet(id);
         super.removeById(helpDocCatalog);
-        bizAuditService.saveByDeleteEnum(helpDocCatalog.getName(), id, null);
+        bizAuditService.saveByDeleteEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_HELP_DOC_CATALOG,
+                helpDocCatalog.getName(), id, null);
     }
 
     @Override

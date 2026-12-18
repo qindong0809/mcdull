@@ -28,7 +28,9 @@ import io.gitee.dqcer.mcdull.system.core.model.vo.ChangeLogAndVersionVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.ChangeLogVO;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.ChangeLogMapper;
 import io.gitee.dqcer.mcdull.system.core.web.manager.ICommonManager;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
 import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditService;
+import io.gitee.dqcer.mcdull.system.core.web.support.AuditActorProvider;
 import io.gitee.dqcer.mcdull.system.core.web.service.IChangeLogService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -67,7 +69,8 @@ public class ChangeLogServiceImpl
         }
         ChangeLogEntity entity = this.convertEntity(dto);
         baseMapper.insert(entity);
-        bizAuditService.saveByAddEnum(dto.getVersion(), entity.getId(), this.buildAuditLog(entity));
+        bizAuditService.saveByAddEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_CHANGE_LOG,
+                dto.getVersion(), entity.getId(), this.buildAuditLog(entity));
         return true;
     }
 
@@ -97,8 +100,8 @@ public class ChangeLogServiceImpl
         }
         this.settingUpdateField(dto, logEntity);
         baseMapper.updateById(logEntity);
-        bizAuditService.saveByUpdateEnum(dto.getVersion(), changeLogId,
-                this.buildAuditLog(oldEntity), this.buildAuditLog(logEntity));
+        bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_CHANGE_LOG,
+                dto.getVersion(), changeLogId, this.buildAuditLog(oldEntity), this.buildAuditLog(logEntity));
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -110,7 +113,8 @@ public class ChangeLogServiceImpl
         }
         super.removeByIds(idList);
         for (ChangeLogEntity entity : entityList) {
-            bizAuditService.saveByDeleteEnum(entity.getVersion(), entity.getId(), null);
+            bizAuditService.saveByDeleteEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_CHANGE_LOG,
+                    entity.getVersion(), entity.getId(), null);
         }
     }
 

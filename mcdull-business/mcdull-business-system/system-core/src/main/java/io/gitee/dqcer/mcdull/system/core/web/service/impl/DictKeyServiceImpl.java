@@ -25,7 +25,9 @@ import io.gitee.dqcer.mcdull.system.core.model.entity.DictKeyEntity;
 import io.gitee.dqcer.mcdull.system.core.model.vo.DictKeyVO;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.DictKeyMapper;
 import io.gitee.dqcer.mcdull.system.core.web.manager.ICommonManager;
+import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
 import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditService;
+import io.gitee.dqcer.mcdull.system.core.web.support.AuditActorProvider;
 import io.gitee.dqcer.mcdull.system.core.web.service.IDictKeyService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
@@ -81,7 +83,8 @@ public class DictKeyServiceImpl
             LogicCheckUtil.validNameExist(null, keyCode, listAll, entity -> entity.getKeyCode().equals(keyCode));
         }
         DictKeyEntity entity = this.insert(keyCode, keyName, dto.getRemark());
-        bizAuditService.saveByAddEnum(entity.getKeyName(), entity.getId(), this.buildAuditLog(entity));
+        bizAuditService.saveByAddEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_DICT,
+                entity.getKeyName(), entity.getId(), this.buildAuditLog(entity));
     }
 
     private Audit buildAuditLog(DictKeyEntity entity) {
@@ -101,7 +104,8 @@ public class DictKeyServiceImpl
         }
         super.removeByIds(idList);
         for (DictKeyEntity entity : list) {
-            bizAuditService.saveByDeleteEnum(entity.getKeyName(), entity.getId(), null);
+            bizAuditService.saveByDeleteEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_DICT,
+                    entity.getKeyName(), entity.getId(), null);
         }
     }
 
@@ -122,8 +126,8 @@ public class DictKeyServiceImpl
             LogicCheckUtil.validNameExist(dictKeyId, keyName, listAll,
                     entity -> (!entity.getId().equals(dictKeyId)) && (entity.getKeyName().equals(keyName)));
             this.update(dictKeyId, keyCode, keyName, dto.getRemark());
-            bizAuditService.saveByUpdateEnum(keyName, dictKeyId,
-                    this.buildAuditLog(dictKey), this.buildAuditLog(super.getById(dictKeyId)));
+            bizAuditService.saveByUpdateEnum(AuditActorProvider.current(), AuditCatalogCode.SYSTEM_DICT,
+                    keyName, dictKeyId, this.buildAuditLog(dictKey), this.buildAuditLog(super.getById(dictKeyId)));
         }
     }
 

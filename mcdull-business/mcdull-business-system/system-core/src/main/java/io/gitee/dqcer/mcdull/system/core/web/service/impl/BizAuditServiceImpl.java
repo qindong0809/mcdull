@@ -1,9 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.service.impl;
 
-import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.text.CharSequenceUtil;
-import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import io.gitee.dqcer.mcdull.common.audit.Audit;
 import io.gitee.dqcer.mcdull.common.audit.AuditUtil;
@@ -11,23 +9,16 @@ import io.gitee.dqcer.mcdull.common.enums.ApplicationCode;
 import io.gitee.dqcer.mcdull.framework.base.storage.IUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
-import io.gitee.dqcer.mcdull.framework.mysql.basic.BasicCurdServiceImpl;
 import io.gitee.dqcer.mcdull.system.api.constants.AuditCatalogCode;
-import io.gitee.dqcer.mcdull.system.core.model.bo.AuditActor;
-import io.gitee.dqcer.mcdull.system.core.model.entity.BizAuditEntity;
-import io.gitee.dqcer.mcdull.system.core.model.entity.BizAuditFieldEntity;
+import io.gitee.dqcer.mcdull.system.core.model.command.AuditActor;
+import io.gitee.dqcer.mcdull.system.core.model.command.AuditRecord;
 import io.gitee.dqcer.mcdull.system.core.model.enums.OperationTypeEnum;
-import io.gitee.dqcer.mcdull.system.core.web.mapper.BizAuditMapper;
-import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditFieldService;
 import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * 业务审计写入服务。
@@ -36,29 +27,31 @@ import java.util.UUID;
  * 供所有 CRUD Service 注入写审计而不形成循环。
  */
 @Service
-public class BizAuditServiceImpl extends BasicCurdServiceImpl<BizAuditMapper, BizAuditEntity> implements IBizAuditService {
+public class BizAuditServiceImpl implements IBizAuditService {
 
     @Resource
-    private IBizAuditFieldService bizAuditFieldService;
+    private BizAuditWriter bizAuditWriter;
 
-    @Transactional(rollbackFor = Exception.class)
+    @Override
+    public Integer record(AuditRecord record) {
+        return bizAuditWriter.write(record);
+    }
+
     @Override
     public Integer insert(String applicationCode, String catalogCode, OperationTypeEnum operationTypeEnum,
                           String bizIndex, Integer bizId, String comment, AuditActor actor, Date operationTime, String ext) {
-        BizAuditEntity entity = new BizAuditEntity();
-        entity.setApplicationCode(applicationCode);
-        entity.setCatalogCode(catalogCode);
-        entity.setComment(comment);
-        entity.setOperationTime(operationTime);
-        entity.setOperatorId(actor.getUserId());
-        entity.setOperator(actor.getLoginName());
-        entity.setOperation(operationTypeEnum.getCode());
-        entity.setBizId(bizId);
-        entity.setBizIndex(bizIndex);
-        entity.setExt(ext);
-        entity.setTraceId(this.currentTraceId());
-        super.save(entity);
-        return entity.getId();
+        AuditRecord record = AuditRecord.builder()
+                .applicationCode(applicationCode)
+                .catalogCode(catalogCode)
+                .operation(operationTypeEnum)
+                .bizIndex(bizIndex)
+                .bizId(bizId)
+                .comment(comment)
+                .actor(actor)
+                .operationTime(operationTime)
+                .ext(ext)
+                .build();
+        return bizAuditWriter.write(record);
     }
 
     @Override
@@ -97,16 +90,6 @@ public class BizAuditServiceImpl extends BasicCurdServiceImpl<BizAuditMapper, Bi
     }
 
     @Override
-    public void saveByStatusEnum(String bizIndex, Integer bizId, boolean active, String reason) {
-        this.saveByStatusEnum(this.currentAuditActor(), this.currentCatalogCode(), bizIndex, bizId, active, reason);
-    }
-
-    @Override
-    public void saveByStatusEnum(String catalogCode, String bizIndex, Integer bizId, boolean active, String reason) {
-        this.saveByStatusEnum(this.currentAuditActor(), catalogCode, bizIndex, bizId, active, reason);
-    }
-
-    @Override
     public void saveByStatusEnum(AuditActor actor, String catalogCode, String bizIndex, Integer bizId,
                                  boolean active, String reason) {
         this.common(ApplicationCode.SYSTEM.getCode(), catalogCode,
@@ -117,17 +100,8 @@ public class BizAuditServiceImpl extends BasicCurdServiceImpl<BizAuditMapper, Bi
     private <T extends Audit> void common(String applicationCode, String catalogCode, OperationTypeEnum typeEnum,
                                           String bizIndex, Integer bizId, T oldAuditBean, T newAuditBean, String reason,
                                           AuditActor actor) {
-        if (CharSequenceUtil.isBlank(catalogCode)) {
-            throw new IllegalArgumentException("catalogCode must not be blank");
-        }
-        if (ObjectUtil.isNull(bizId) || CharSequenceUtil.isBlank(bizIndex)) {
-            throw new IllegalArgumentException();
-        }
-        if (ObjectUtil.isNull(actor)) {
-            throw new IllegalArgumentException("audit actor must not be null");
-        }
         String comment = StrUtil.EMPTY;
-        List<AuditUtil.FieldDiff> diffList = new ArrayList<>();
+        List<AuditUtil.FieldDiff> diffList = List.of();
         if (typeEnum == OperationTypeEnum.UPDATE) {
             diffList = AuditUtil.compare(oldAuditBean, newAuditBean);
             comment = AuditUtil.compareStr(diffList, true);
@@ -139,11 +113,18 @@ public class BizAuditServiceImpl extends BasicCurdServiceImpl<BizAuditMapper, Bi
                 || typeEnum == OperationTypeEnum.ENABLE) {
             comment = reason;
         }
-        Integer bizAuditId = this.insert(applicationCode, catalogCode, typeEnum, bizIndex, bizId,
-                comment, actor, new Date(), null);
-        if (CollUtil.isNotEmpty(diffList)) {
-            this.insertAuditFieldList(diffList, bizAuditId);
-        }
+        AuditRecord record = AuditRecord.builder()
+                .applicationCode(applicationCode)
+                .catalogCode(catalogCode)
+                .operation(typeEnum)
+                .bizIndex(bizIndex)
+                .bizId(bizId)
+                .comment(comment)
+                .actor(actor)
+                .operationTime(new Date())
+                .diffList(diffList)
+                .build();
+        bizAuditWriter.write(record);
     }
 
     private AuditActor currentAuditActor() {
@@ -161,27 +142,5 @@ public class BizAuditServiceImpl extends BasicCurdServiceImpl<BizAuditMapper, Bi
             return session.getPermissionCode();
         }
         return AuditCatalogCode.SYSTEM;
-    }
-
-    private String currentTraceId() {
-        IMutableUserSession session = UserContextHolder.writable();
-        if (session != null && CharSequenceUtil.isNotBlank(session.getTraceId())) {
-            return session.getTraceId();
-        }
-        return UUID.randomUUID().toString();
-    }
-
-    private void insertAuditFieldList(List<AuditUtil.FieldDiff> diffList, Integer bizAuditId) {
-        List<BizAuditFieldEntity> list = new ArrayList<>();
-        for (AuditUtil.FieldDiff fieldDiff : diffList) {
-            BizAuditFieldEntity auditField = new BizAuditFieldEntity();
-            auditField.setBizAuditId(bizAuditId);
-            auditField.setFieldName(fieldDiff.getFieldName());
-            auditField.setOldValue(fieldDiff.getBeforeValue());
-            auditField.setNewValue(fieldDiff.getAfterValue());
-            auditField.setSortOrder(fieldDiff.getSortOrder());
-            list.add(auditField);
-        }
-        bizAuditFieldService.saveBatch(list, list.size());
     }
 }
