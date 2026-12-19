@@ -4,10 +4,7 @@ import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
-import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
-import io.gitee.dqcer.mcdull.common.audit.Audit;
 import io.gitee.dqcer.mcdull.framework.enforcer.ArchitectureEnforcer;
-import io.gitee.dqcer.mcdull.system.core.web.service.IBizAuditService;
 
 /**
  * system 模块架构守护测试。
@@ -76,11 +73,4 @@ class SystemArchitectureTest {
     @ArchTest
     static final ArchRule NO_DEPRECATED_FRAMEWORK_ENUMS =
             ArchitectureEnforcer.businessMustNotDependOnFrameworkValueEnumsRule();
-
-    @ArchTest
-    static final ArchRule NO_LEGACY_AUDIT_OVERLOADS = ArchRuleDefinition.noClasses()
-            .should().callMethod(IBizAuditService.class, "saveByAddEnum", String.class, Integer.class, Audit.class)
-            .orShould().callMethod(IBizAuditService.class, "saveByUpdateEnum", String.class, Integer.class, Audit.class, Audit.class)
-            .orShould().callMethod(IBizAuditService.class, "saveByDeleteEnum", String.class, Integer.class, String.class)
-            .because("审计写入必须显式传操作人与目录码；旧重载会静默兜底为 system 目录，已标记待移除");
 }

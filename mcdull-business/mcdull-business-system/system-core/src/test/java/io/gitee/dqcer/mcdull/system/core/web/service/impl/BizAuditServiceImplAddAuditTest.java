@@ -3,6 +3,7 @@ package io.gitee.dqcer.mcdull.system.core.web.service.impl;
 import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.system.core.model.audit.UserAudit;
+import io.gitee.dqcer.mcdull.system.core.model.command.AuditActor;
 import io.gitee.dqcer.mcdull.system.core.model.entity.BizAuditEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.BizAuditFieldEntity;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.BizAuditMapper;
@@ -67,7 +68,7 @@ class BizAuditServiceImplAddAuditTest {
         audit.setLoginName("lisi");
         audit.setActualName("李四");
 
-        service.saveByAddEnum("李四", 7, audit);
+        service.saveByAddEnum(AuditActor.of(9, "zhangsan"), "system:user:write", "李四", 7, audit);
 
         ArgumentCaptor<BizAuditEntity> entityCaptor = ArgumentCaptor.forClass(BizAuditEntity.class);
         verify(baseMapper).insert(entityCaptor.capture());
