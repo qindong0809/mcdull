@@ -64,7 +64,7 @@ class LoginServiceImplMenuFilterTest {
         systemMenu.setCode("system:user:query");
 
         List<MenuVO> result = (List<MenuVO>) ReflectionTestUtils.invokeMethod(
-                service, "filterMenuByApp", List.of(administratorMenu, systemMenu), "administrator");
+                service, "filterMenuByApp", List.of(administratorMenu, systemMenu), "platform");
 
         assertEquals(1, result.size());
         assertEquals(500, result.get(0).getMenuId());
