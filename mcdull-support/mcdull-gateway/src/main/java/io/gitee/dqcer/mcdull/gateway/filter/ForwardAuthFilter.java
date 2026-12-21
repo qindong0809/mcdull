@@ -1,8 +1,10 @@
 package io.gitee.dqcer.mcdull.gateway.filter;
 
 import cn.dev33.satoken.same.SaSameUtil;
+import io.gitee.dqcer.mcdull.framework.base.constants.FilterOrderConstants;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
+import org.springframework.core.Ordered;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
@@ -15,7 +17,7 @@ import reactor.core.publisher.Mono;
  * @since 2023/7/27
  */
 @Component
-public class ForwardAuthFilter implements GlobalFilter {
+public class ForwardAuthFilter implements GlobalFilter, Ordered {
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
@@ -28,5 +30,10 @@ public class ForwardAuthFilter implements GlobalFilter {
             .build();
         ServerWebExchange newExchange = exchange.mutate().request(newRequest).build();
         return chain.filter(newExchange);
+    }
+
+    @Override
+    public int getOrder() {
+        return FilterOrderConstants.GATEWAY_FORWARD_AUTH;
     }
 }

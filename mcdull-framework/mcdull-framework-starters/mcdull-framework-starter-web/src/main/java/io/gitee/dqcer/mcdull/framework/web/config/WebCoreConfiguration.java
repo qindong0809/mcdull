@@ -3,6 +3,7 @@ package io.gitee.dqcer.mcdull.framework.web.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import io.gitee.dqcer.mcdull.framework.base.constants.FilterOrderConstants;
 import io.gitee.dqcer.mcdull.framework.spi.AsyncContextPropagator;
 import io.gitee.dqcer.mcdull.framework.spi.RequestDataRouting;
 //import io.gitee.dqcer.mcdull.framework.web.aspect.OperationLogsAspect;
@@ -18,7 +19,6 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
-import org.springframework.web.filter.CommonsRequestLoggingFilter;
 
 /**
  * Web 核心配置
@@ -40,24 +40,10 @@ public class WebCoreConfiguration {
     public FilterRegistrationBean<HttpTraceLogFilter> traceLogFilterRegistrationBean(ObjectProvider<RequestDataRouting> dataRoutingProvider) {
         FilterRegistrationBean<HttpTraceLogFilter> filterRegistrationBean = new FilterRegistrationBean<>();
         filterRegistrationBean.setFilter(new HttpTraceLogFilter(dataRoutingProvider.getIfAvailable(() -> RequestDataRouting.NOOP)));
-        filterRegistrationBean.setOrder(2);
+        filterRegistrationBean.setOrder(FilterOrderConstants.REQUEST_CONTEXT);
         filterRegistrationBean.setEnabled(true);
         filterRegistrationBean.addUrlPatterns("/*");
         return filterRegistrationBean;
-    }
-
-    @Bean
-    public FilterRegistrationBean<CommonsRequestLoggingFilter> loggingFilter() {
-        FilterRegistrationBean<CommonsRequestLoggingFilter> registrationBean = new FilterRegistrationBean<>();
-        CommonsRequestLoggingFilter filter = new CommonsRequestLoggingFilter();
-        // 设置记录的请求信息级别
-        filter.setIncludeClientInfo(true);
-        filter.setIncludeQueryString(true);
-        filter.setIncludePayload(true);
-        filter.setIncludeHeaders(false);
-        filter.setMaxPayloadLength(1000);
-        registrationBean.setFilter(filter);
-        return registrationBean;
     }
 
     @Bean

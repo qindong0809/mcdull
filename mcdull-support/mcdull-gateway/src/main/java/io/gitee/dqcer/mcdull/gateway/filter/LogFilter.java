@@ -1,5 +1,6 @@
 package io.gitee.dqcer.mcdull.gateway.filter;
 
+import io.gitee.dqcer.mcdull.framework.base.constants.FilterOrderConstants;
 import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
 import io.gitee.dqcer.mcdull.framework.base.util.RandomUtil;
 import org.slf4j.Logger;
@@ -97,6 +98,6 @@ public class LogFilter extends AbstractFilter implements GlobalFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return Ordered.HIGHEST_PRECEDENCE;
+        return FilterOrderConstants.GATEWAY_TRACE_LOG;
     }
 }

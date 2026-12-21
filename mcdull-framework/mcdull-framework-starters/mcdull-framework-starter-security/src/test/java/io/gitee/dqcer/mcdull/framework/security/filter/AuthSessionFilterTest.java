@@ -64,6 +64,15 @@ class AuthSessionFilterTest {
     }
 
     @Test
+    void noAuthPathsBypassBothChecks() {
+        gatewayProperties.setNoAuth(List.of("/platform/auth/login"));
+        assertFalse(filter.shouldCheckSameToken("/platform/auth/login"),
+                "免鉴权配置应同时跳过 Same-Token 校验，避免两处白名单判定漂移");
+        assertTrue(filter.shouldSkipAuth("/platform/auth/login"));
+        assertTrue(filter.shouldCheckSameToken("/platform/user/list"), "其它路径不受影响");
+    }
+
+    @Test
     void innerApiSkipsLoginButNotSameToken() {
         assertTrue(filter.shouldSkipAuth("/inner/system/user/1"), "内部接口没有用户会话，跳过登录态校验");
         assertTrue(filter.shouldCheckSameToken("/inner/system/user/1"), "但仍必须有内部信任凭证");

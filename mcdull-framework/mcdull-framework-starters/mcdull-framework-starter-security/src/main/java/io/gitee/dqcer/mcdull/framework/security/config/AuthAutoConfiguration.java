@@ -2,6 +2,7 @@ package io.gitee.dqcer.mcdull.framework.security.config;
 
 import cn.dev33.satoken.same.SaSameUtil;
 import cn.dev33.satoken.stp.StpInterface;
+import io.gitee.dqcer.mcdull.framework.base.constants.FilterOrderConstants;
 import io.gitee.dqcer.mcdull.framework.security.AnnotationAuthConfig;
 import io.gitee.dqcer.mcdull.framework.security.RemoteUserDetailsService;
 import io.gitee.dqcer.mcdull.framework.security.advice.SaTokenExceptionAdvice;
@@ -68,8 +69,8 @@ public class AuthAutoConfiguration {
             FilterRegistrationBean<AuthSessionFilter> registrationBean = new FilterRegistrationBean<>();
             registrationBean.setFilter(new AuthSessionFilter(
                     gatewayProperties, securityProperties, saTokenExceptionAdvice));
-            // 晚于 starter-web 的 HttpTraceLogFilter(order=2)：需要它先建好 UnifySession 再回填登录态
-            registrationBean.setOrder(3);
+            // 晚于 REQUEST_CONTEXT：需要它先建好 UnifySession 再回填登录态
+            registrationBean.setOrder(FilterOrderConstants.AUTH_SESSION);
             registrationBean.setEnabled(true);
             registrationBean.addUrlPatterns("/*");
             return registrationBean;

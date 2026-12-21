@@ -1,10 +1,10 @@
 package io.gitee.dqcer.mcdull.system.core.config;
 
+import io.gitee.dqcer.mcdull.framework.base.constants.FilterOrderConstants;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
-import org.springframework.core.Ordered;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
@@ -37,7 +37,7 @@ public class WebConfig {
         // 对接口配置跨域设置
         source.registerCorsConfiguration("/**", config);
         FilterRegistrationBean<CorsFilter> bean = new FilterRegistrationBean<>(new CorsFilter(source));
-        bean.setOrder(Ordered.HIGHEST_PRECEDENCE);
+        bean.setOrder(FilterOrderConstants.CORS);
         bean.addUrlPatterns("/*");
         return bean;
     }

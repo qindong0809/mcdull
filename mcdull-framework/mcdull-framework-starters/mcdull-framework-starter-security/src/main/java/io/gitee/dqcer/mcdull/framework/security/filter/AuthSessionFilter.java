@@ -149,6 +149,8 @@ public class AuthSessionFilter extends OncePerRequestFilter {
     /**
      * 是否需要校验 Same-Token。
      * <p>包内可见，便于单测直接覆盖"哪些路径必须持有内部凭证"。
+     * <p>免鉴权配置（mcdull.gateway.no-auth）与登录态判定共用：配置放行的路径本就是公开入口，
+     * 再校验内部凭证没有意义，也避免两处白名单判定漂移。
      *
      * @param path 请求路径
      * @return true 表示必须校验
@@ -157,7 +159,7 @@ public class AuthSessionFilter extends OncePerRequestFilter {
         if (!gatewayProperties.isSameTokenEnabled()) {
             return false;
         }
-        if (this.matchesPermitPath(path)) {
+        if (this.matchesPermitPath(path) || this.matchesNoAuthPath(path)) {
             return false;
         }
         return Arrays.stream(SAME_TOKEN_EXCLUDE_PATTERNS)
@@ -165,17 +167,18 @@ public class AuthSessionFilter extends OncePerRequestFilter {
     }
 
     public boolean shouldSkipAuth(String path) {
-        if (this.matchesPermitPath(path)) {
+        if (this.matchesPermitPath(path) || this.matchesNoAuthPath(path)) {
             return true;
         }
-        List<String> allNoAuthList = new ArrayList<>();
-        List<String> noAuthList = gatewayProperties.getNoAuth();
-        if (CollUtil.isNotEmpty(noAuthList)) {
-            allNoAuthList.addAll(noAuthList);
-        }
-        allNoAuthList.addAll(Arrays.asList(EXCLUDE_PATTERNS));
-        allNoAuthList.add(GlobalConstant.IGNORE_URL + GlobalConstant.ALL_PATTERNS);
-        return allNoAuthList.stream().anyMatch(url -> PATH_MATCHER.match(url, path));
+        List<String> fallbackList = new ArrayList<>(Arrays.asList(EXCLUDE_PATTERNS));
+        fallbackList.add(GlobalConstant.IGNORE_URL + GlobalConstant.ALL_PATTERNS);
+        return fallbackList.stream().anyMatch(url -> PATH_MATCHER.match(url, path));
+    }
+
+    private boolean matchesNoAuthPath(String path) {
+        List<String> noAuth = gatewayProperties.getNoAuth();
+        return CollUtil.isNotEmpty(noAuth)
+                && noAuth.stream().anyMatch(pattern -> PATH_MATCHER.match(pattern, path));
     }
 
     private boolean matchesPermitPath(String path) {

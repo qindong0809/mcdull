@@ -16,6 +16,13 @@
   <description>微服务全链路标签染色与路由隔离 Starter</description>
 
   <dependencies>
+    <!-- FilterOrderConstants 等基础常量：仅编译期需要，不传递运行时依赖 -->
+    <dependency>
+      <groupId>${project.groupId}</groupId>
+      <artifactId>mcdull-framework-base</artifactId>
+      <version>${project.version}</version>
+      <scope>provided</scope>
+    </dependency>
     <!-- 跨 starter 的线程上下文传播契约 -->
     <dependency>
         <groupId>${project.groupId}</groupId>

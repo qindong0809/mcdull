@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.gateway.config;
 
 
+import io.gitee.dqcer.mcdull.framework.base.constants.FilterOrderConstants;
 import io.gitee.dqcer.mcdull.gateway.handler.ExceptionHandler;
 import io.gitee.dqcer.mcdull.gateway.properties.GatewayProperties;
 import org.slf4j.Logger;
@@ -11,7 +12,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
-import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.web.cors.CorsConfiguration;
@@ -55,7 +55,7 @@ public class GatewayConfiguration {
      */
     @Bean
     @Profile("local")
-    @Order(Ordered.HIGHEST_PRECEDENCE)
+    @Order(FilterOrderConstants.CORS)
     public CorsWebFilter corsWebFilter() {
         log.info("CorsWebFilter ...");
         UrlBasedCorsConfigurationSource configurationSource = new UrlBasedCorsConfigurationSource(new PathPatternParser());

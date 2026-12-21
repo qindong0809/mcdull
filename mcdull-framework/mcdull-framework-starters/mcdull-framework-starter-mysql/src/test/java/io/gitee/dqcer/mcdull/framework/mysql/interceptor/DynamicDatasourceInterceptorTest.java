@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class DynamicDatasourceInterceptorTest {
@@ -79,6 +80,17 @@ class DynamicDatasourceInterceptorTest {
         request.addHeader(HttpHeaderConstants.T_ID, "42");
 
         assertTrue(interceptor.preHandle(request, response, new Object()));
+    }
+
+    @Test
+    void shouldBindAndUnbindDefaultSourceInMetadataMode() {
+        routingProperties.setMode(TenantRoutingMode.METADATA);
+
+        assertTrue(interceptor.preHandle(request, response, new Object()));
+        verify(switchableDataSource).switchDataSource();
+
+        interceptor.afterCompletion(request, response, new Object(), null);
+        verify(switchableDataSource).removeDataSource();
     }
 
     @Test

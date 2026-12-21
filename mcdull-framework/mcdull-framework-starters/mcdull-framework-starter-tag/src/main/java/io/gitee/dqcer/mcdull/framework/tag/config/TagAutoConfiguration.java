@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.framework.tag.config;
 
 import feign.RequestInterceptor;
+import io.gitee.dqcer.mcdull.framework.base.constants.FilterOrderConstants;
 import io.gitee.dqcer.mcdull.framework.spi.AsyncContextPropagator;
 import io.gitee.dqcer.mcdull.framework.tag.context.EnvTagContextPropagator;
 import io.gitee.dqcer.mcdull.framework.tag.context.EnvTagContextHolder;
@@ -100,7 +101,7 @@ public class TagAutoConfiguration {
                 }
             };
             FilterRegistrationBean<OncePerRequestFilter> registration = new FilterRegistrationBean<>(filter);
-            registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
+            registration.setOrder(FilterOrderConstants.ENV_TAG);
             return registration;
         }
     }

@@ -44,6 +44,7 @@ public class DynamicDatasourceInterceptor implements HandlerInterceptor {
     private static final Logger log = LoggerFactory.getLogger(DynamicDatasourceInterceptor.class);
 
     private static final String ATTR_TENANT_KEY = DynamicDatasourceInterceptor.class.getName() + ".TENANT_KEY";
+    private static final String ATTR_ROUTING_MODE = DynamicDatasourceInterceptor.class.getName() + ".ROUTING_MODE";
 
     private final SwitchableDataSource switchableDataSource;
     private final DataSourceProperties properties;
@@ -66,6 +67,9 @@ public class DynamicDatasourceInterceptor implements HandlerInterceptor {
         TenantDataSourceResolver resolver = resolverProvider.orderedStream().findFirst()
                 .orElse(TenantDataSourceResolver.NOOP);
         TenantRoutingMode mode = resolveMode(resolver);
+        request.setAttribute(ATTR_ROUTING_MODE, mode);
+        // 默认池绑定收敛到此处：请求侧唯一入口，避免 Filter 在鉴权前就切库
+        switchableDataSource.switchDataSource();
 
         // ① 非租户应用 / 元数据服务：保持原行为
         if (mode == TenantRoutingMode.OFF || mode == TenantRoutingMode.METADATA) {
@@ -125,6 +129,15 @@ public class DynamicDatasourceInterceptor implements HandlerInterceptor {
 
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
+        Object modeAttr = request.getAttribute(ATTR_ROUTING_MODE);
+        if (!(modeAttr instanceof TenantRoutingMode mode)) {
+            return;
+        }
+        request.removeAttribute(ATTR_ROUTING_MODE);
+        if (mode == TenantRoutingMode.OFF || mode == TenantRoutingMode.METADATA) {
+            switchableDataSource.removeDataSource();
+            return;
+        }
         Object key = request.getAttribute(ATTR_TENANT_KEY);
         if (!(key instanceof String expectedKey)) {
             return;

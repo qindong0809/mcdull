@@ -21,24 +21,6 @@ public abstract class AbstractWebMvcConfigurer implements WebMvcConfigurer {
     @Value("${file.storage.local.upload-path:/home/upload/}")
     private String uploadPath;
 
-    protected static final String [] EXCLUDE_PATTERNS = {
-            GlobalConstant.LOGIN_URL,
-            GlobalConstant.INNER_API + GlobalConstant.ALL_PATTERNS,
-            GlobalConstant.IGNORE_URL + GlobalConstant.ALL_PATTERNS,
-            GlobalConstant.FAVICON_ICO,
-            GlobalConstant.ACTUATOR_ALL,
-            "/upload" + GlobalConstant.ALL_PATTERNS,
-            "/doc.html/**",
-            "/doc-ui.html/**",
-            "/doc-resources/**",
-            "/webjars/**",
-            "/error",
-            "/home/upload" + GlobalConstant.ALL_PATTERNS,
-            "/v3/def-docs/**",
-            "/v3/api-docs/**",
-    };
-
-
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         String path = uploadPath.endsWith("/") ? uploadPath : uploadPath + "/";

@@ -12,6 +12,9 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 class HttpTraceLogFilterTest {
 
@@ -59,6 +62,17 @@ class HttpTraceLogFilterTest {
 
         assertNull(UserContextHolder.current());
         assertNull(MDC.get(HttpHeaderConstants.LOG_TRACE_ID));
+    }
+
+    @Test
+    void contextFilterDoesNotSwitchDataSource() throws Exception {
+        RequestDataRouting routing = mock(RequestDataRouting.class);
+        HttpTraceLogFilter customFilter = new HttpTraceLogFilter(routing);
+
+        customFilter.doFilter(request(null), new MockHttpServletResponse(), new MockFilterChain());
+
+        verify(routing, never()).switchDataSource();
+        verify(routing).removeDataSource();
     }
 
     private String[] capture(MockHttpServletRequest request) throws Exception {

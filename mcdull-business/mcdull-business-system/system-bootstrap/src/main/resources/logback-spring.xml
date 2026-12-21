@@ -21,7 +21,6 @@
   <logger name="com.alibaba.nacos.client.naming" level="WARN"/>
   <logger name="org.springframework.context" level="WARN"/>
   <logger name="org.springframework.beans" level="WARN"/>
-  <logger name="org.springframework.web.filter.CommonsRequestLoggingFilter" level="INFO"/>
   <logger name="springfox.bean.validators" level="ERROR"/>
   <logger name="springfox.documentation" level="ERROR"/>
   <logger name="io.gitee.dqcer" level="INFO"/>

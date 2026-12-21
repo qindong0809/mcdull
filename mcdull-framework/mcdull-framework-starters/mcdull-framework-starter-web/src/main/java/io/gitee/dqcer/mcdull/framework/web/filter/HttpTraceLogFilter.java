@@ -60,7 +60,8 @@ public class HttpTraceLogFilter extends OncePerRequestFilter {
                 filterChain.doFilter(request, response);
                 return;
             }
-            dataRouting.switchDataSource();
+            // 切库决策归 DynamicDatasourceInterceptor：鉴权成功后才绑定数据源。
+            // 此处仅保留 finally 的 removeDataSource() 作为异常路径兜底清理。
             filterChain.doFilter(request, response);
         } finally {
             LogHelp.debug(log, "Clean UnifySession.");
