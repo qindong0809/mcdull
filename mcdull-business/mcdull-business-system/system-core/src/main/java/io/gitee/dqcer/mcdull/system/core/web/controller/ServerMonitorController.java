@@ -2,6 +2,7 @@ package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.system.core.web.service.IServerMonitorService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,7 +16,7 @@ import java.util.Map;
 
 @RestController
 @Tag(name = "服务监控")
-@RequestMapping
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class ServerMonitorController {
 
     @Resource
@@ -23,7 +24,7 @@ public class ServerMonitorController {
 
     @Operation(summary = "查询服务监控")
     @GetMapping("/monitor/server")
-    @SaCheckEL("stp.checkPermission('system:monitor_server:read')")
+    @SaCheckEL("stp.hasPermission('platform:monitor_server:read') or stpAdmin.hasPermission('platform:monitor_server:read')")
     public Result<Map<String, Object>> queryMonitor(){
         return Result.success(serviceMonitorService.getServers());
     }

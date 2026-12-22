@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import cn.hutool.core.collection.ListUtil;
 import cn.hutool.core.convert.Convert;
 import com.alibaba.fastjson2.JSON;
@@ -19,6 +20,7 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -33,6 +35,7 @@ import java.util.Map;
  */
 @Tag(name = "缓存信息")
 @RestController
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class CacheController extends BasicController {
 
     @Resource
@@ -40,13 +43,13 @@ public class CacheController extends BasicController {
 
     @Operation(summary = "缓存列表")
     @PostMapping("/cache/names")
-    @SaCheckEL("stp.checkPermission('system:support:cache:list')")
+    @SaCheckEL("stp.hasPermission('platform:support:cache:list') or stpAdmin.hasPermission('platform:support:cache:list')")
     public Result<PagedVO<KeyValueVO<String, String>>> cacheNames(@RequestBody @Valid CacheQueryDTO dto) {
         return Result.success(cacheService.queryPage(dto));
     }
 
     @Operation(summary = "导出数据")
-    @SaCheckEL("stp.checkPermission('system:support:cache:export')")
+    @SaCheckEL("stp.hasPermission('platform:support:cache:export') or stpAdmin.hasPermission('platform:support:cache:export')")
     @PostMapping(value = "/cache/cache/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportData(@RequestBody @Valid CacheQueryDTO dto) {
         super.locker(null, () -> cacheService.exportData(dto));
@@ -54,7 +57,7 @@ public class CacheController extends BasicController {
 
     @Operation(summary = "移除缓存")
     @PostMapping("/cache/remove")
-    @SaCheckEL("stp.checkPermission('system:support:cache:delete')")
+    @SaCheckEL("stp.hasPermission('platform:support:cache:delete') or stpAdmin.hasPermission('platform:support:cache:delete')")
     public Result<Boolean> removeCache(@RequestBody @Valid CacheDeleteDTO dto) {
         String key = dto.getKey();
         return Result.success(super.locker(key, () -> cacheService.removeCache(dto.getCaffeineCacheFlag(), key)));
@@ -62,7 +65,7 @@ public class CacheController extends BasicController {
 
     @Operation(summary = "对应value")
     @PostMapping("/cache/key/value")
-    @SaCheckEL("stp.checkPermission('system:support:cache:value')")
+    @SaCheckEL("stp.hasPermission('platform:support:cache:value') or stpAdmin.hasPermission('platform:support:cache:value')")
     public Result<Object> cacheKeys(@RequestBody @Valid CacheDeleteDTO dto) {
         Object o = cacheService.cacheKey(dto.getCaffeineCacheFlag(), dto.getKey());
         if (o instanceof Collection) {

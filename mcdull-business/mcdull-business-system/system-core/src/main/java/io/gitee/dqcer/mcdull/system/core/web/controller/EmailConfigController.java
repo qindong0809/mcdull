@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.system.core.model.dto.EmailConfigDTO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.EmailConfigVO;
@@ -18,7 +19,7 @@ import jakarta.validation.Valid;
  */
 @RestController
 @Tag(name = "邮箱配置")
-@RequestMapping
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class EmailConfigController {
 
     @Resource
@@ -26,14 +27,14 @@ public class EmailConfigController {
 
     @Operation(summary = "详情")
     @GetMapping("email-config/detail")
-    @SaCheckEL("stp.checkPermission('system:support:email_config:read')")
+    @SaCheckEL("stp.hasPermission('platform:support:email_config:read') or stpAdmin.hasPermission('platform:support:email_config:read')")
     public Result<EmailConfigVO> detail() {
         return Result.success(sysInfoService.detail());
     }
 
     @Operation(summary = "更新")
     @PostMapping("email-config/update")
-    @SaCheckEL("stp.checkPermission('system:support:email_config:write')")
+    @SaCheckEL("stp.hasPermission('platform:support:email_config:write') or stpAdmin.hasPermission('platform:support:email_config:write')")
     public Result<Boolean> update(@RequestBody @Valid EmailConfigDTO dto) {
         sysInfoService.update(dto);
         return Result.success(true);

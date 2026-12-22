@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.base.vo.LabelValueVO;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
@@ -32,6 +33,7 @@ import java.util.List;
  */
 @Tag(name = "菜单管理")
 @RestController
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class MenuController extends BasicController {
 
     @Resource
@@ -52,7 +54,7 @@ public class MenuController extends BasicController {
 
     @Operation(summary = "添加菜单")
     @PostMapping("/menu/add")
-    @SaCheckEL("stp.checkPermission('system:menu:write')")
+    @SaCheckEL("stp.hasPermission('platform:menu:write') or stpAdmin.hasPermission('platform:menu:write')")
     public Result<Boolean> addMenu(@RequestBody @Valid MenuAddDTO dto) {
         menuService.insert(dto);
         return Result.success(true);
@@ -60,7 +62,7 @@ public class MenuController extends BasicController {
 
     @Operation(summary = "更新菜单")
     @PostMapping("/menu/update")
-    @SaCheckEL("stp.checkPermission('system:menu:write')")
+    @SaCheckEL("stp.hasPermission('platform:menu:write') or stpAdmin.hasPermission('platform:menu:write')")
     public Result<Boolean> updateMenu(@RequestBody @Valid MenuUpdateDTO dto) {
         menuService.update(dto);
         return Result.success(true);
@@ -73,21 +75,21 @@ public class MenuController extends BasicController {
 
     @Operation(summary = "批量删除")
     @GetMapping("/menu/batchDelete")
-    @SaCheckEL("stp.checkPermission('system:menu:write')")
+    @SaCheckEL("stp.hasPermission('platform:menu:write') or stpAdmin.hasPermission('platform:menu:write')")
     public Result<Boolean> batchDeleteMenu(@RequestParam("menuIdList") List<Integer> menuIdList) {
         menuService.delete(menuIdList);
         return Result.success(true);
     }
 
     @Operation(summary = "导出数据")
-    @SaCheckEL("stp.checkPermission('system:menu:export')")
+    @SaCheckEL("stp.hasPermission('platform:menu:export') or stpAdmin.hasPermission('platform:menu:export')")
     @PostMapping(value = "/menu/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportData(@Validated MenuListDTO dto) {
         super.locker(null, () -> menuService.exportData(dto));
     }
 
     @Operation(summary = "导入数据")
-    @SaCheckEL("stp.checkPermission('system:menu:export')")
+    @SaCheckEL("stp.hasPermission('platform:menu:export') or stpAdmin.hasPermission('platform:menu:export')")
     @PostMapping("/menu/record-import")
     public Result<Boolean> importMenu(@RequestParam("file") MultipartFile file) {
         return Result.success(super.locker(null, () -> {

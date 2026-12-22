@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import cn.hutool.core.lang.Pair;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
@@ -27,7 +28,7 @@ import java.io.IOException;
 */
 @RestController
 @Tag(name = "文件管理")
-@RequestMapping
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class FileController {
 
     @Resource
@@ -35,7 +36,7 @@ public class FileController {
 
     @Operation(summary = "分页查询")
     @PostMapping("/file/queryPage")
-    @SaCheckEL("stp.checkPermission('system:support:file:query')")
+    @SaCheckEL("stp.hasPermission('platform:support:file:query') or stpAdmin.hasPermission('platform:support:file:query')")
     public Result<PagedVO<FileVO>> queryPage(@RequestBody @Valid FileQueryDTO dto) {
         return Result.success(fileService.queryPage(dto));
     }

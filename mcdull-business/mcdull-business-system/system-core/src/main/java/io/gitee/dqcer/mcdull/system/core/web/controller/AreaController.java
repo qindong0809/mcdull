@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.vo.LabelValueVO;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
@@ -24,6 +25,7 @@ import java.util.List;
  */
 @RestController
 @Tag(name = "行政区域")
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class AreaController extends BasicController {
 
     @Resource
@@ -36,7 +38,7 @@ public class AreaController extends BasicController {
     }
 
     @Operation(summary = "导出数据")
-    @SaCheckEL("stp.checkPermission('system:area:export')")
+    @SaCheckEL("stp.hasPermission('platform:area:export') or stpAdmin.hasPermission('platform:area:export')")
     @PostMapping(value = "/system/area/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportData(@RequestBody @Valid AreaQueryDTO dto) {
         super.locker(null, () -> areaService.exportData(dto));

@@ -55,7 +55,7 @@ public class AdminAuthController extends BasicController {
         return Result.success(Dict.create().set("token", token));
     }
 
-    //    @SaCheckEL("stpAdmin.checkPermission('system:area:export')")
+    //    @SaCheckEL("stpAdmin.checkPermission('platform:area:export')")
 
     @Operation(summary = "Token")
     @PostMapping(GlobalConstant.ADMINISTRATOR_PATH +"/auth/login")

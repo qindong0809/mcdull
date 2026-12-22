@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
@@ -14,6 +15,7 @@ import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @Tag(name = "业务操作记录")
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class BizAuditController extends BasicController {
 
     @Resource
@@ -36,7 +39,7 @@ public class BizAuditController extends BasicController {
     }
 
     @Operation(summary = "导出数据")
-    @SaCheckEL("stp.checkPermission('system:biz_audit:export')")
+    @SaCheckEL("stp.hasPermission('platform:biz_audit:export') or stpAdmin.hasPermission('platform:biz_audit:export')")
     @PostMapping(value = "/system/biz-audit/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportData(@RequestBody @Valid BizAuditQueryDTO dto) {
         super.locker(null, () -> bizAuditQueryService.exportData(dto));

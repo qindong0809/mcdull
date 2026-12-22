@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.system.api.model.dto.SerialNumberGenerateDTO;
@@ -24,7 +25,7 @@ import java.util.List;
 */
 @RestController
 @Tag(name = "编号规则")
-@RequestMapping
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class SerialNumberController {
 
     @Resource
@@ -35,7 +36,7 @@ public class SerialNumberController {
 
     @Operation(summary = "生成单号")
     @PostMapping("/serialNumber/generate")
-    @SaCheckEL("stp.checkPermission('system:support:serialNumber:generate')")
+    @SaCheckEL("stp.hasPermission('platform:support:serialNumber:generate') or stpAdmin.hasPermission('platform:support:serialNumber:generate')")
     public Result<List<String>> generate(@RequestBody @Valid SerialNumberGenerateDTO dto) {
         return Result.success(serialNumberService.generate(dto));
     }
@@ -48,7 +49,7 @@ public class SerialNumberController {
 
     @Operation(summary = "获取生成记录")
     @PostMapping("/serialNumber/queryRecord")
-    @SaCheckEL("stp.checkPermission('system:support:serialNumber:record')")
+    @SaCheckEL("stp.hasPermission('platform:support:serialNumber:record') or stpAdmin.hasPermission('platform:support:serialNumber:record')")
     public Result<PagedVO<SerialNumberRecordEntity>> queryRecord(@RequestBody @Valid
                                                                      SerialNumberRecordQueryDTO queryForm) {
         return Result.success(serialNumberRecordService.query(queryForm));

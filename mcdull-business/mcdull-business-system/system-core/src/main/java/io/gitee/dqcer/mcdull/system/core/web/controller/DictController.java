@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.framework.web.basic.BasicController;
@@ -27,6 +28,7 @@ import java.util.List;
  */
 @Tag(name = "数据字典")
 @RestController
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class DictController extends BasicController {
 
     @Resource
@@ -48,7 +50,7 @@ public class DictController extends BasicController {
     }
 
     @Operation(summary = "导出数据")
-    @SaCheckEL("stp.checkPermission('system:support:dict:export')")
+    @SaCheckEL("stp.hasPermission('platform:support:dict:export') or stpAdmin.hasPermission('platform:support:dict:export')")
     @PostMapping(value = "/dict/key/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportData(@RequestBody @Valid DictKeyQueryDTO dto) {
         super.locker(null, () -> dictKeyService.exportData(dto));
@@ -56,7 +58,7 @@ public class DictController extends BasicController {
 
     @Operation(summary = "添加字典")
     @PostMapping("/dict/key/add")
-    @SaCheckEL("stp.checkPermission('system:support:dict:add')")
+    @SaCheckEL("stp.hasPermission('platform:support:dict:add') or stpAdmin.hasPermission('platform:support:dict:add')")
     public Result<Boolean> keyAdd(@Valid @RequestBody DictKeyAddDTO keyAddDTO) {
         dictKeyService.insert(keyAddDTO);
         return Result.success(true);
@@ -64,7 +66,7 @@ public class DictController extends BasicController {
 
     @Operation(summary = "删除字典")
     @PostMapping("/dict/key/delete")
-    @SaCheckEL("stp.checkPermission('system:support:dict:delete')")
+    @SaCheckEL("stp.hasPermission('platform:support:dict:delete') or stpAdmin.hasPermission('platform:support:dict:delete')")
     public Result<Boolean> keyDelete(@RequestBody List<Integer> keyIdList) {
         dictKeyService.delete(keyIdList);
         return Result.success(true);
@@ -72,7 +74,7 @@ public class DictController extends BasicController {
 
     @Operation(summary = "编辑字典")
     @PostMapping("/dict/key/edit")
-    @SaCheckEL("stp.checkPermission('system:support:dict:edit')")
+    @SaCheckEL("stp.hasPermission('platform:support:dict:edit') or stpAdmin.hasPermission('platform:support:dict:edit')")
     public Result<Boolean> keyEdit(@Valid @RequestBody DictKeyUpdateDTO keyUpdateDTO) {
         dictKeyService.update(keyUpdateDTO);
         return Result.success(true);
@@ -80,7 +82,7 @@ public class DictController extends BasicController {
 
     @Operation(summary = "数据字典缓存-刷新- Result<")
     @GetMapping("/dict/cache/refresh")
-    @SaCheckEL("stp.checkPermission('system:support:dict:refresh')")
+    @SaCheckEL("stp.hasPermission('platform:support:dict:refresh') or stpAdmin.hasPermission('platform:support:dict:refresh')")
     public Result<String> cacheRefresh() {
         dictValueService.clean();
         return Result.success();

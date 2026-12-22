@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.system.core.model.dto.UnzipEntryTokenDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.UnzipExportDTO;
@@ -15,6 +16,7 @@ import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @Tag(name = "文件解压")
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class FileArchiveController {
 
     @Resource
@@ -34,14 +37,14 @@ public class FileArchiveController {
 
     @Operation(summary = "ZIP 目录预检")
     @PostMapping("/file/unzip/inspect")
-    @SaCheckEL("stp.checkPermission('system:support:file:unzip')")
+    @SaCheckEL("stp.hasPermission('platform:support:file:unzip') or stpAdmin.hasPermission('platform:support:file:unzip')")
     public Result<UnzipInspectVO> inspect(@RequestBody @Valid UnzipInspectDTO dto) {
         return Result.success(fileArchiveService.inspect(dto));
     }
 
     @Operation(summary = "申请条目临时令牌")
     @PostMapping("/file/unzip/entry/token")
-    @SaCheckEL("stp.checkPermission('system:support:file:unzip')")
+    @SaCheckEL("stp.hasPermission('platform:support:file:unzip') or stpAdmin.hasPermission('platform:support:file:unzip')")
     public Result<ArchiveTokenVO> entryToken(@RequestBody @Valid UnzipEntryTokenDTO dto) {
         return Result.success(fileArchiveTokenService.createEntryToken(dto));
     }
@@ -55,7 +58,7 @@ public class FileArchiveController {
 
     @Operation(summary = "申请多选临时导出令牌")
     @PostMapping("/file/unzip/export/token")
-    @SaCheckEL("stp.checkPermission('system:support:file:unzip')")
+    @SaCheckEL("stp.hasPermission('platform:support:file:unzip') or stpAdmin.hasPermission('platform:support:file:unzip')")
     public Result<ArchiveTokenVO> exportToken(@RequestBody @Valid UnzipExportDTO dto) {
         return Result.success(fileArchiveTokenService.createExportToken(dto));
     }

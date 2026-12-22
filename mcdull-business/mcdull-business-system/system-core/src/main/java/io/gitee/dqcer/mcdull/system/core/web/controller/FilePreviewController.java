@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import cn.hutool.core.util.StrUtil;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
@@ -22,6 +23,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.MediaTypeFactory;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -39,6 +41,7 @@ import java.nio.charset.StandardCharsets;
  */
 @RestController
 @Tag(name = "文件预览与解压")
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class FilePreviewController {
 
     @Resource
@@ -52,14 +55,14 @@ public class FilePreviewController {
 
     @Operation(summary = "预览能力清单")
     @GetMapping("/file/preview/capabilities")
-    @SaCheckEL("stp.checkPermission('system:support:file:preview')")
+    @SaCheckEL("stp.hasPermission('platform:support:file:preview') or stpAdmin.hasPermission('platform:support:file:preview')")
     public Result<PreviewCapabilityVO> capabilities() {
         return Result.success(fileCapabilityService.getCapabilities());
     }
 
     @Operation(summary = "申请预览令牌")
     @PostMapping("/file/preview/token")
-    @SaCheckEL("stp.checkPermission('system:support:file:preview')")
+    @SaCheckEL("stp.hasPermission('platform:support:file:preview') or stpAdmin.hasPermission('platform:support:file:preview')")
     public Result<PreviewTokenVO> createToken(@RequestBody @Valid PreviewTokenCreateDTO dto) {
         return Result.success(filePreviewTokenService.create(dto));
     }

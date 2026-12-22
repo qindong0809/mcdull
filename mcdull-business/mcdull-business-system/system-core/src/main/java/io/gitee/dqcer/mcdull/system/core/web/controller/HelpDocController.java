@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.framework.web.basic.BasicController;
@@ -27,6 +28,7 @@ import java.util.List;
  */
 @Tag(name = "帮助文档")
 @RestController
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class HelpDocController extends BasicController {
 
     @Resource
@@ -56,14 +58,14 @@ public class HelpDocController extends BasicController {
 
     @Operation(summary = "【管理】-分页查询")
     @PostMapping("/helpDoc/query")
-    @SaCheckEL("stp.checkPermission('system:support:helpDoc:query')")
+    @SaCheckEL("stp.hasPermission('platform:support:helpDoc:query') or stpAdmin.hasPermission('platform:support:helpDoc:query')")
     public Result<PagedVO<HelpDocVO>> query(@RequestBody @Valid HelpDocQueryDTO queryForm) {
         return Result.success(helpDocService.query(queryForm));
     }
 
     @Operation(summary = "【管理】-获取详情")
     @GetMapping("/helpDoc/getDetail/{helpDocId}")
-    @SaCheckEL("stp.checkPermission('system:support:helpDoc:add')")
+    @SaCheckEL("stp.hasPermission('platform:support:helpDoc:add') or stpAdmin.hasPermission('platform:support:helpDoc:add')")
     public Result<HelpDocDetailVO> getDetail(@PathVariable(value = "helpDocId") Integer helpDocId) {
         return Result.success(helpDocService.getDetail(helpDocId));
     }

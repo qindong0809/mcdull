@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
@@ -25,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 */
 @RestController
 @Tag(name = "登录日志")
-@RequestMapping
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class LoginLogController extends BasicController {
 
     @Resource
@@ -34,13 +35,13 @@ public class LoginLogController extends BasicController {
 
     @Operation(summary = "分页查询")
     @PostMapping("/loginLog/page/query")
-    @SaCheckEL("stp.checkPermission('system:support:loginLog:query')")
+    @SaCheckEL("stp.hasPermission('platform:support:loginLog:query') or stpAdmin.hasPermission('platform:support:loginLog:query')")
     public Result<PagedVO<LoginLogVO>> queryByPage(@RequestBody LoginLogQueryDTO queryForm) {
         return Result.success(loginLogService.queryByPage(queryForm));
     }
 
     @Operation(summary = "导出数据")
-    @SaCheckEL("stp.checkPermission('system:loginLog:export')")
+    @SaCheckEL("stp.hasPermission('platform:loginLog:export') or stpAdmin.hasPermission('platform:loginLog:export')")
     @PostMapping(value = "/system/loginLog/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportData(@RequestBody @Valid LoginLogQueryDTO dto) {
         super.locker(null, () -> loginLogService.exportData(dto));

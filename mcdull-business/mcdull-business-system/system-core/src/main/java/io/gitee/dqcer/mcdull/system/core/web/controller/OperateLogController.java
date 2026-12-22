@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.vo.KeyValueVO;
 import io.gitee.dqcer.mcdull.framework.base.vo.NameValueVO;
@@ -25,7 +26,7 @@ import java.util.List;
 */
 @RestController
 @Tag(name = "请求监控")
-@RequestMapping
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class OperateLogController extends BasicController {
 
     @Resource
@@ -46,21 +47,21 @@ public class OperateLogController extends BasicController {
 
     @Operation(summary = "分页查询")
     @PostMapping("/operateLog/page/query")
-    @SaCheckEL("stp.checkPermission('system:support:operateLog:query')")
+    @SaCheckEL("stp.hasPermission('platform:support:operateLog:query') or stpAdmin.hasPermission('platform:support:operateLog:query')")
     public Result<PagedVO<OperateLogVO>> queryByPage(@RequestBody OperateLogQueryDTO dto) {
         return Result.success(operateLogService.queryByPage(dto));
     }
 
     @Operation(summary = "导出数据")
     @PostMapping(value ="/system/operateLog/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
-    @SaCheckEL("stp.checkPermission('system:operateLog:export')")
+    @SaCheckEL("stp.hasPermission('platform:operateLog:export') or stpAdmin.hasPermission('platform:operateLog:export')")
     public void exportData(@RequestBody OperateLogQueryDTO dto) {
         super.locker(null, () -> operateLogService.exportData(dto));
     }
 
     @Operation(summary = "详情")
     @GetMapping("/operateLog/detail/{operateLogId}")
-    @SaCheckEL("stp.checkPermission('system:support:operateLog:detail')")
+    @SaCheckEL("stp.hasPermission('platform:support:operateLog:detail') or stpAdmin.hasPermission('platform:support:operateLog:detail')")
     public Result<OperateLogVO> detail(@PathVariable(value = "operateLogId") Integer operateLogId) {
         return Result.success(operateLogService.detail(operateLogId));
     }

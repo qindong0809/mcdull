@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.framework.web.basic.BasicController;
@@ -23,7 +24,7 @@ import java.util.List;
 */
 @RestController
 @Tag(name = "会话信息")
-@RequestMapping
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class SessionController extends BasicController {
 
     @Resource
@@ -31,13 +32,13 @@ public class SessionController extends BasicController {
 
     @Operation(summary = "分页查询")
     @PostMapping("/session/queryPage")
-    @SaCheckEL("stp.checkPermission('system:monitor:session_read')")
+    @SaCheckEL("stp.hasPermission('platform:monitor:session_read') or stpAdmin.hasPermission('platform:monitor:session_read')")
     public Result<PagedVO<SessionVO>> queryPage(@RequestBody @Valid SessionQueryDTO dto) {
         return Result.success(sessionService.queryPage(dto));
     }
 
     @Operation(summary = "导出数据")
-    @SaCheckEL("stp.checkPermission('system:session:export')")
+    @SaCheckEL("stp.hasPermission('platform:session:export') or stpAdmin.hasPermission('platform:session:export')")
     @PostMapping(value = "/system/session/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportData(@RequestBody @Valid SessionQueryDTO dto) {
         super.locker(null, () -> sessionService.exportData(dto));
@@ -46,7 +47,7 @@ public class SessionController extends BasicController {
 
     @Operation(summary = "批量强退")
     @GetMapping("/session/batchKickout")
-    @SaCheckEL("stp.checkPermission('system:monitor:session_kickout')")
+    @SaCheckEL("stp.hasPermission('platform:monitor:session_kickout') or stpAdmin.hasPermission('platform:monitor:session_kickout')")
     public Result<Boolean> batchDeleteMenu(@RequestParam("loginIdList") List<Integer> loginIdList) {
         sessionService.batchKickout(loginIdList);
         return Result.success(true);

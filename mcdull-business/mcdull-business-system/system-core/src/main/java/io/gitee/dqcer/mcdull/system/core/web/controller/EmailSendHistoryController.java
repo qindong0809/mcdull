@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.system.core.web.controller;
 
 import cn.dev33.satoken.annotation.SaCheckEL;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.framework.web.basic.BasicController;
@@ -25,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @Tag(name = "Email发送记录")
-@RequestMapping
+@RequestMapping({"", GlobalConstant.ADMINISTRATOR_PATH})
 public class EmailSendHistoryController extends BasicController {
 
     @Resource
@@ -38,7 +39,7 @@ public class EmailSendHistoryController extends BasicController {
     }
 
     @Operation(summary = "导出数据")
-    @SaCheckEL("stp.checkPermission('system:emails_send:export')")
+    @SaCheckEL("stp.hasPermission('platform:emails_send:export') or stpAdmin.hasPermission('platform:emails_send:export')")
     @PostMapping(value = "/system/emails-send/record-export", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public void exportData(@RequestBody @Valid EmailSendHistoryQueryDTO dto) {
         super.locker(null, 1000, () -> emailSendHistoryService.exportData(dto));
