@@ -31,8 +31,10 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
@@ -175,7 +177,12 @@ public class TenantInitExecutor {
 
             progress(task, TenantInitStepEnum.DB_EXISTS_CHECK, 10, "预检目标库 " + task.getDatabaseName());
             boolean exists = databaseExists(serverUrl, datasource.getUsername(), password, task.getDatabaseName());
-            if (exists && !Boolean.TRUE.equals(task.getDatabaseCreated()) && !Boolean.TRUE.equals(task.getForceFlag())) {
+            // 非 force 且目标库已存在时，仅当该库不是本租户已初始化的库（如未知同名库）才拒绝；
+            // 已归属本租户的库允许继续，按 sys_sql_log 台账增量补齐新开通应用的脚本
+            boolean ownedByTenant = task.getDatabaseName().equals(tenant.getDatabaseName())
+                    && TenantInitStatusEnum.SUCCESS.getCode().equals(tenant.getInitStatus());
+            if (exists && !ownedByTenant && !Boolean.TRUE.equals(task.getDatabaseCreated())
+                    && !Boolean.TRUE.equals(task.getForceFlag())) {
                 fail(task, stepCode, "system.tenant.database.exists");
                 return;
             }
@@ -189,6 +196,9 @@ public class TenantInitExecutor {
                 progress(task, TenantInitStepEnum.CREATE_DATABASE, 35, "CREATE DATABASE 完成");
             }
 
+            Set<String> appliedApps = exists
+                    ? appliedApps(datasource.getJdbcUrl(), datasource.getUsername(), password, task.getDatabaseName())
+                    : new HashSet<>();
             List<String> apps = JSON.parseArray(task.getApplicationCodes(), String.class);
             Map<String, String> scriptStatuses = new HashMap<>();
             if (apps != null) {
@@ -196,6 +206,15 @@ public class TenantInitExecutor {
                 for (String app : apps) {
                     index++;
                     int percent = 35 + (50 / Math.max(apps.size(), 1)) * index;
+                    // 已按台账执行过的应用（如先前已初始化的 system）跳过，避免重复建表；
+                    // 未执行的应用（如新开通的 ticket）必须执行脚本，缺失即失败，禁止静默跳过
+                    if (appliedApps.contains(app)) {
+                        log.info("skip applied init script app={}, database={}", app, task.getDatabaseName());
+                        scriptStatuses.put(app, "skipped");
+                        task.setScriptStatuses(JSON.toJSONString(scriptStatuses));
+                        updateTask(task);
+                        continue;
+                    }
                     progress(task, TenantInitStepEnum.APP_SCRIPT, percent, "执行 " + app + " 初始化脚本");
                     executeScript(datasource.getJdbcUrl(), datasource.getUsername(), password, task.getDatabaseName(), app);
                     scriptStatuses.put(app, "success");
@@ -218,12 +237,38 @@ public class TenantInitExecutor {
             progress(task, TenantInitStepEnum.DONE, 100, "初始化成功");
         } catch (Exception e) {
             log.error("tenant init task failed, taskNo={}", taskNo, e);
+            String errorCode = e instanceof BusinessException && "system.tenant.init.script.missing".equals(e.getMessage())
+                    ? "system.tenant.init.script.missing" : "system.tenant.init.failed";
             try {
-                fail(task, stepCode, "system.tenant.init.failed");
+                fail(task, stepCode, errorCode);
             } catch (Exception failEx) {
                 log.error("mark tenant init task failed, taskNo={}", taskNo, failEx);
             }
         }
+    }
+
+    /**
+     * 从目标库 sys_sql_log 台账读取已执行过的应用脚本编码集合。
+     * 台账表不存在时返回空集合，由调用方按全量脚本执行。
+     */
+    private Set<String> appliedApps(String jdbcUrl, String username, String password, String databaseName) {
+        Set<String> applied = new HashSet<>();
+        try (Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
+             Statement statement = connection.createStatement()) {
+            statement.execute("USE `" + databaseName + "`");
+            try (ResultSet rs = statement.executeQuery(
+                    "SELECT DISTINCT `system` FROM `sys_sql_log`")) {
+                while (rs.next()) {
+                    String system = rs.getString(1);
+                    if (system != null && !system.isBlank()) {
+                        applied.add(system);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.info("read sys_sql_log for database={} skipped: {}", databaseName, e.getMessage());
+        }
+        return applied;
     }
 
     private void executeScript(String jdbcUrl, String username, String password, String databaseName, String app) throws Exception {
@@ -237,8 +282,7 @@ public class TenantInitExecutor {
             }
         }
         if (script == null) {
-            log.warn("no init script for app={}, skip. dir={}", app, appDir);
-            return;
+            throw new BusinessException("system.tenant.init.script.missing");
         }
         log.info("apply init script app={}, script={}, database={}", app, script, databaseName);
         String content = Files.readString(script, StandardCharsets.UTF_8);

@@ -9,7 +9,6 @@ import io.gitee.dqcer.mcdull.system.core.web.service.administrator.IAdminMenuSer
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -17,7 +16,7 @@ import java.util.stream.Collectors;
 /**
  * 后台管理菜单与权限。
  *
- * <p>数据来自独立的 administrator_menu 表，按 parent_id=0 找到后台根节点，返回其子节点作为顶层菜单。</p>
+ * <p>数据来自独立的 platform_menu 表，以 parent_id=0 为根构建完整的菜单树，所有一级目录均为顶层菜单。</p>
  */
 @Service
 public class AdminMenuServiceImpl implements IAdminMenuService {
@@ -28,19 +27,11 @@ public class AdminMenuServiceImpl implements IAdminMenuService {
     @Override
     public List<MenuInfoBO> menuList() {
         List<AdminMenuEntity> all = loadAll();
-        Integer rootId = all.stream()
-                .filter(menu -> Objects.equals(menu.getParentId(), 0))
-                .map(AdminMenuEntity::getId)
-                .findFirst()
-                .orElse(null);
-        if (rootId == null) {
-            return Collections.emptyList();
-        }
         List<MenuInfoBO> menus = all.stream()
                 .filter(menu -> menu.getMenuType() != null && menu.getMenuType() <= 2)
                 .map(this::toMenuBO)
                 .collect(Collectors.toList());
-        return buildMenuTree(menus, rootId);
+        return buildMenuTree(menus, 0);
     }
 
     @Override
