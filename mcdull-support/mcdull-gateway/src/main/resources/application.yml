@@ -60,6 +60,22 @@ spring:
                 - Path=/api/workflow/**
               filters:
                 - StripPrefix=1
+
+            # Ticket 工单接口；后端 Controller 自带 /ticket 前缀，StripPrefix=1 仅剥离 /api
+            - id: ticket-bootstrap-api
+              uri: lb://ticket-bootstrap
+              predicates:
+                - Path=/api/ticket/**
+              filters:
+                - StripPrefix=1
+
+            # Assistant 生产 AI 助手；后端 Controller 自带 /assistant 前缀，StripPrefix=1 仅剥离 /api
+            - id: assistant-bootstrap-api
+              uri: lb://assistant-bootstrap
+              predicates:
+                - Path=/api/assistant/**
+              filters:
+                - StripPrefix=1
           # 全局默认过滤器收归本地
           default-filters:
             - name: RequestRateLimiter

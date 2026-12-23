@@ -10,11 +10,13 @@ import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.system.core.model.entity.TenantEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.TenantMenuEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.TenantUserEntity;
+import io.gitee.dqcer.mcdull.system.core.model.dto.TenantAdminAddDTO;
 import io.gitee.dqcer.mcdull.system.core.model.entity.UserEntity;
 import io.gitee.dqcer.mcdull.system.core.model.enums.TenantInitStatusEnum;
 import io.gitee.dqcer.mcdull.system.core.model.vo.MenuTreeVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.TenantUserVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.TenantVO;
+import io.gitee.dqcer.mcdull.system.core.web.manager.TenantAdminManager;
 import io.gitee.dqcer.mcdull.system.core.web.manager.TenantCacheEvictManager;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.TenantMapper;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.TenantMenuMapper;
@@ -45,6 +47,8 @@ public class TenantAuthServiceImpl implements ITenantAuthService {
     private IMenuService menuService;
     @Resource
     private TenantCacheEvictManager cacheEvictManager;
+    @Resource
+    private TenantAdminManager tenantAdminManager;
 
     @Override
     public List<TenantUserVO> listUsers(Integer tenantId) {
@@ -85,6 +89,11 @@ public class TenantAuthServiceImpl implements ITenantAuthService {
             tenantUserMapper.insert(entity);
             cacheEvictManager.clearUser(userId);
         }
+    }
+
+    @Override
+    public Integer createAdmin(TenantAdminAddDTO dto) {
+        return tenantAdminManager.createAdmin(dto);
     }
 
     @Override

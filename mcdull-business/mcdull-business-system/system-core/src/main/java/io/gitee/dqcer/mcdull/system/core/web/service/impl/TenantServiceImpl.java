@@ -7,6 +7,7 @@ import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.base.util.PageUtil;
 import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
 import io.gitee.dqcer.mcdull.framework.mysql.basic.BasicCurdServiceImpl;
+import io.gitee.dqcer.mcdull.common.enums.ApplicationCode;
 import io.gitee.dqcer.mcdull.system.api.vo.EnabledTenantVO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.TenantAddDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.TenantQueryDTO;
@@ -169,6 +170,11 @@ public class TenantServiceImpl extends BasicCurdServiceImpl<TenantMapper, Tenant
     private void validate(TenantAddDTO dto, Integer excludeId) {
         if (!TenantIsolationModeEnum.DATABASE.getCode().equals(dto.getIsolationMode())) {
             throw new BusinessException("system.tenant.isolation.unsupported");
+        }
+        // 系统设置为租户必选应用：租户管理员据此进入系统设置并管理本租户人员与系统
+        List<String> apps = dto.getApplicationCode();
+        if (apps == null || !apps.contains(ApplicationCode.SYSTEM.getCode())) {
+            throw new BusinessException("system.tenant.application.system.required");
         }
         if (TenantOwnerTypeEnum.TRIAL.getCode().equals(dto.getOwnerType()) && dto.getExpireTime() == null) {
             throw new BusinessException("system.tenant.expire.required");

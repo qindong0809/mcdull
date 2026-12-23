@@ -25,6 +25,7 @@
         <module>mcdull-business-demo</module>
         <module>mcdull-business-workflow</module>
         <module>mcdull-business-focus</module>
+        <module>mcdull-ticket</module>
     </modules>
 
     <dependencyManagement>

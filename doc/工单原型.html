@@ -1,0 +1,322 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ticket V2.2 - 企业内部服务平台</title>
+<style>
+:root{
+ --primary:#3475dc;--navy:#23364c;--bg:#f5f7fa;--line:#e7ebf0;
+ --text:#354052;--muted:#8792a2;--green:#20a477;--orange:#e7a13b;
+ --red:#e36b70;--white:#fff;
+ font-family:"Segoe UI","Microsoft YaHei",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-size:14px}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+a{color:var(--primary);text-decoration:none;cursor:pointer}
+.topnav{height:56px;background:var(--navy);color:#fff;display:flex;align-items:center;padding:0 3.4%;gap:0;position:sticky;top:0;z-index:10}
+.brand{font-size:19px;font-weight:750;letter-spacing:.5px;margin-right:35px;white-space:nowrap}
+.brand em{font-style:normal;color:#7eafff}
+.navlink{height:56px;padding:0 17px;display:flex;align-items:center;color:#dce4ee;cursor:pointer;font-weight:550;white-space:nowrap}
+.navlink:hover,.navlink.active{background:#ffffff23;color:white}
+.navright{margin-left:auto;display:flex;align-items:center;gap:20px}
+.navright button{border:0;background:none;color:white}
+.new-ticket{background:#e87575!important;border-radius:4px;padding:9px 19px!important}
+.avatar{width:32px;height:32px;border-radius:50%;background:#f4e5ce;color:#6d5b45;display:grid;place-items:center}
+.employee{background:white;min-height:calc(100vh - 56px)}
+.search-area{padding:20px 20px 17px;border-bottom:1px solid var(--line)}
+.searchbox{height:54px;max-width:990px;margin:auto;border:1px solid #d9dee5;box-shadow:0 2px 5px #00000012;display:flex;align-items:center;padding:0 14px;gap:12px}
+.searchbox span{font-size:22px;color:#a5aeb9}
+.searchbox input{border:0;outline:0;flex:1;font-size:16px;min-width:0}
+.announcement{min-height:115px;padding:24px 4%;border-bottom:1px solid var(--line)}
+.announcement-head{display:flex;align-items:center;gap:15px;font-size:22px}
+.announcement-icon{font-size:28px}
+.announcement-content{margin:13px 0 0 45px;color:#778394;font-size:13px}
+.shortcuts{background:#f7fbfc;border-bottom:1px solid var(--line);padding:34px 4% 30px}
+.shortcut-grid{max-width:1450px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:15px}
+.shortcut{text-align:center;cursor:pointer;padding:2px 10px 10px;border-radius:8px}
+.shortcut:hover{background:#edf5f8}
+.shortcut-icon{width:104px;height:104px;border:1px solid #aeb8c1;border-radius:50%;display:grid;place-items:center;margin:0 auto 17px;background:white;font-size:39px;color:#317a96;transition:.2s}
+.shortcut:hover .shortcut-icon{border-color:var(--primary);transform:translateY(-3px)}
+.shortcut h3{font-size:20px;font-weight:500;margin:0 0 10px}
+.shortcut p{font-size:14px;color:#697587;line-height:1.6;margin:0 auto;max-width:220px}
+.home-bottom{padding:26px 3.3%;display:grid;grid-template-columns:1fr 1fr;gap:25px}
+.home-column{padding:10px 18px}
+.home-column:first-child{border-right:1px solid #d9dfe5}
+.section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.section-title h2{font-size:21px;font-weight:550;margin:0}
+.section-title a{font-size:14px}
+.simple-list{list-style:none;padding:0;margin:0}
+.simple-list li{padding:11px 5px;display:flex;align-items:center;gap:14px;color:#687486;cursor:pointer}
+.simple-list li:hover{color:var(--primary);background:#f8fafc}
+.list-icon{font-size:18px;color:#df8b8d;width:20px;text-align:center}
+.article-icon{color:#8b929a}
+.page-wrap{max-width:1420px;margin:auto;padding:30px 32px}
+.page-heading{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:23px;gap:15px}
+.page-heading h1{font-size:24px;margin:0 0 7px;font-weight:650}
+.page-heading p{margin:0;color:var(--muted);font-size:13px}
+.btn{border:1px solid #dce2ea;background:white;border-radius:6px;padding:9px 14px;color:#526075}
+.btn:hover{border-color:#9bb6e7;color:var(--primary)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:white}
+.btn.danger{color:var(--red)}
+.btn.small{padding:6px 10px;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.card{background:white;border:1px solid var(--line);border-radius:9px;padding:19px}
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(4,1fr);margin-bottom:18px}
+.stat-label{font-size:12px;color:var(--muted)}
+.stat-value{font-size:27px;font-weight:700;margin:13px 0 5px}
+.stat-foot{font-size:11px;color:var(--muted)}
+.panel{background:white;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.panel-head{padding:16px 19px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.panel-head h3{margin:0;font-size:15px}
+.filters{padding:13px 16px;display:flex;gap:9px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.field{border:1px solid #dfe4eb;border-radius:6px;padding:8px 10px;outline:none;background:white;min-width:125px;color:#536075}
+.field:focus{border-color:#8ba9e8}
+table{border-collapse:collapse;width:100%;white-space:nowrap}
+th{text-align:left;background:#fafbfd;color:#8994a3;font-size:11px;padding:12px 15px}
+td{padding:13px 15px;border-top:1px solid #eff1f4;font-size:12px}
+tbody tr:hover{background:#fafcff}
+.tag{display:inline-block;border-radius:4px;padding:4px 8px;font-size:10px;background:#eef1f5;color:#68778c}
+.tag.blue{background:#eaf1ff;color:#3475dc}.tag.green{background:#e8f7f0;color:#16946a}
+.tag.orange{background:#fff4e5;color:#c4862d}.tag.red{background:#fff0f0;color:#d85c64}
+.link{color:var(--primary);cursor:pointer}
+.muted{color:var(--muted)}
+.service-grid{grid-template-columns:repeat(3,1fr)}
+.service-card{background:white;border:1px solid var(--line);border-radius:9px;padding:20px;cursor:pointer}
+.service-card:hover{border-color:#a3bdec;box-shadow:0 5px 18px #263d6010}
+.service-symbol{width:43px;height:43px;border-radius:9px;background:#edf4ff;color:#3475dc;display:grid;place-items:center;font-size:22px;margin-bottom:13px}
+.service-card h3{font-size:15px;margin:0 0 8px}
+.service-card p{color:var(--muted);font-size:12px;line-height:1.6;min-height:38px}
+.service-card small{color:var(--primary)}
+/* 运营后台 */
+.admin-shell{display:flex;min-height:calc(100vh - 56px)}
+.sidebar{width:225px;background:#1c2c42;color:#d2dbea;flex-shrink:0;padding:20px 12px}
+.sidebar-title{font-size:10px;color:#8294ad;padding:15px 12px 7px;letter-spacing:1px}
+.side-item{padding:11px 12px;border-radius:6px;margin:3px 0;cursor:pointer;color:#b9c6d7}
+.side-item:hover,.side-item.active{background:#3475dc;color:white}
+.admin-main{flex:1;min-width:0}
+.admin-main .page-wrap{padding-top:26px}
+.admin-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:17px}
+.bar-chart{height:180px;display:flex;align-items:end;gap:15px;padding:10px}
+.bar-column{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;height:100%;gap:8px}
+.bar{width:60%;max-width:35px;background:linear-gradient(#7da9f3,#3475dc);border-radius:4px 4px 0 0}
+.bar-column small{font-size:10px;color:var(--muted)}
+.progress{height:7px;background:#edf0f5;border-radius:10px;overflow:hidden}
+.progress span{display:block;height:100%;background:var(--primary)}
+/* 表单设计器 */
+.designer{display:grid;grid-template-columns:190px minmax(350px,1fr) 245px;gap:13px;align-items:start}
+.designer-panel{background:white;border:1px solid var(--line);border-radius:8px;padding:15px}
+.designer-panel h3{font-size:13px;margin:0 0 13px}
+.component{border:1px solid var(--line);border-radius:6px;padding:10px;margin-bottom:7px;cursor:pointer;font-size:12px}
+.component:hover{border-color:#8ba9e8;background:#f5f8ff}
+.canvas{background:#edf1f6;padding:18px;border-radius:8px;min-height:500px}
+.canvas-inner{background:white;max-width:640px;margin:auto;padding:26px;min-height:450px;border-radius:6px}
+.canvas-inner h2{font-size:18px;margin:0 0 7px}
+.canvas-inner>p{font-size:11px;color:var(--muted);margin-bottom:23px}
+.form-field{padding:11px;border:1px solid transparent;border-radius:6px;margin-bottom:7px;cursor:pointer}
+.form-field.selected{border-color:#82a5ed;background:#f5f8ff}
+.form-field label{display:block;font-size:12px;font-weight:600;margin-bottom:7px}
+.form-field input,.form-field textarea,.form-field select{width:100%;border:1px solid #e2e6ed;border-radius:5px;padding:9px;background:#fafbfd}
+.property{margin-bottom:13px}
+.property label{display:block;font-size:11px;color:#778396;margin-bottom:5px}
+.property input,.property select{width:100%;padding:8px;border:1px solid #dfe4eb;border-radius:5px}
+.modal-bg{display:none;position:fixed;inset:0;background:#16243b77;z-index:30;align-items:center;justify-content:center;padding:18px}
+.modal-bg.show{display:flex}
+.modal{background:white;width:min(600px,100%);max-height:90vh;overflow:auto;border-radius:10px}
+.modal-head,.modal-foot{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.modal-foot{border:0;border-top:1px solid var(--line);justify-content:flex-end;gap:8px}
+.modal-head h3{margin:0;font-size:16px}
+.modal-body{padding:20px}
+.form-group{margin-bottom:15px}
+.form-group label{display:block;font-size:12px;font-weight:600;margin-bottom:7px}
+.form-group input,.form-group select,.form-group textarea{width:100%;border:1px solid #dfe4eb;border-radius:6px;padding:10px}
+.form-group textarea{min-height:85px}
+.toast{position:fixed;right:24px;top:75px;background:#26384e;color:white;padding:13px 18px;border-radius:7px;display:none;z-index:50}
+.toast.show{display:block}
+@media(max-width:900px){
+ .topnav{padding:0 12px;overflow-x:auto}.brand{margin-right:10px}.navlink{padding:0 10px;font-size:12px}
+ .shortcut-grid{grid-template-columns:repeat(3,1fr)}.home-bottom{grid-template-columns:1fr}
+ .home-column:first-child{border:0;border-bottom:1px solid var(--line)}
+ .sidebar{width:175px}.designer{grid-template-columns:150px 1fr}.designer>.designer-panel:last-child{grid-column:1/-1}
+ .stats{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:600px){
+ .shortcut-grid{grid-template-columns:repeat(2,1fr)}.shortcut-icon{width:78px;height:78px}
+ .shortcut h3{font-size:16px}.page-wrap{padding:20px 12px}
+ .admin-shell{display:block}.sidebar{width:100%;display:flex;overflow:auto;padding:8px}
+ .sidebar-title{display:none}.side-item{white-space:nowrap}
+ .admin-grid,.service-grid{grid-template-columns:1fr}.designer{grid-template-columns:1fr}
+ .designer>.designer-panel:last-child{grid-column:auto}
+ .navright{gap:8px}.navright .bell{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+ <div class="modal">
+  <div class="modal-head"><h3 id="modalTitle">详情</h3><button class="btn small" onclick="closeModal()">关闭 ×</button></div>
+  <div class="modal-body" id="modalBody"></div>
+  <div class="modal-foot" id="modalFoot"></div>
+ </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+let role="employee",page="home",selectedField=0;
+let tickets=[
+ ["TK20261223001","办公设备报修","IT 服务","张三","高","处理中","李明","今天 09:32"],
+ ["TK20261223002","软件权限申请","账号权限","王五","中","待受理","—","今天 09:18"],
+ ["TK20261223003","会议室设备故障","办公设施","赵六","高","待分派","—","今天 08:56"],
+ ["TK20261223004","新员工账号开通","账号权限","陈七","中","已解决","周敏","昨天"],
+ ["TK20261223005","VPN 连接异常","IT 服务","刘洋","低","处理中","李明","昨天"]
+];
+let formFields=[
+ {type:"text",name:"申请主题",required:true,placeholder:"请输入申请主题"},
+ {type:"select",name:"服务类型",required:true,placeholder:"请选择服务类型"},
+ {type:"textarea",name:"问题描述",required:true,placeholder:"请详细描述问题"},
+ {type:"text",name:"联系电话",required:false,placeholder:"请输入联系电话"}
+];
+const employeeNav=[
+ ["home","HOME"],["solutions","SOLUTIONS"],["myTickets","TICKETS"],
+ ["catalog","SERVICE CATALOG"],["onboarding","EMPLOYEE ONBOARDING"]
+];
+const opsNav=[
+ ["dashboard","运营总览"],["tickets","工单受理"],["processing","我的处理"],
+ ["sla","SLA 监控"],["team","团队运营"]
+];
+const configNav=[
+ ["forms","动态表单设计器"],["serviceConfig","服务目录配置"],
+ ["workflow","流程配置"],["calendar","工作日历"],["rules","SLA 规则"]
+];
+const names={
+ home:"HOME",solutions:"SOLUTIONS",myTickets:"TICKETS",catalog:"SERVICE CATALOG",
+ onboarding:"EMPLOYEE ONBOARDING",dashboard:"运营总览",tickets:"工单受理",
+ processing:"我的处理",sla:"SLA 监控",team:"团队运营",forms:"动态表单设计器",
+ serviceConfig:"服务目录配置",workflow:"流程配置",calendar:"工作日历",rules:"SLA 规则",
+ approvals:"待我审批",report:"报告问题",request:"申请服务"
+};
+function switchRole(r){role=r;page=r==="employee"?"home":r==="operator"?"dashboard":"forms";render()}
+function go(p){page=p;render();window.scrollTo(0,0)}
+function nav(){
+ let links=role==="employee"?employeeNav:role==="operator"?opsNav:configNav;
+ return `<header class="topnav">
+ <div class="brand">TICKET<em>.</em></div>
+ ${links.map(([id,label])=>`<div class="navlink ${page===id?"active":""}" onclick="go('${id}')">${label}</div>`).join("")}
+ <div class="navright">
+ <button class="bell" onclick="toast('暂无新通知')">♧ <sup>2</sup></button>
+ <div class="avatar">Q</div>
+ <button class="new-ticket" onclick="go('report')">New Ticket</button>
+ <select onchange="switchRole(this.value)" style="max-width:125px;padding:7px;border-radius:5px;border:0">
+ <option value="employee" ${role==="employee"?"selected":""}>员工门户</option>
+ <option value="operator" ${role==="operator"?"selected":""}>运营工作台</option>
+ <option value="admin" ${role==="admin"?"selected":""}>配置管理</option>
+ </select>
+ </div></header>`;
+}
+function render(){
+ document.getElementById("app").innerHTML=nav()+
+ (role==="employee"?`<main class="employee">${employeeView()}</main>`:
+ `<div class="admin-shell"><aside class="sidebar">
+ <div style="font-weight:700;padding:8px 12px 15px;color:white">TICKET WORKSPACE</div>
+ <div class="sidebar-title">${role==="operator"?"工单运营":"业务配置"}</div>
+ ${(role==="operator"?opsNav:configNav).map(([id,n])=>`<div class="side-item ${page===id?"active":""}" onclick="go('${id}')">${n}</div>`).join("")}
+ </aside><main class="admin-main">${adminView()}</main></div>`);
+}
+function employeeView(){
+ if(page==="home")return `<div class="search-area"><div class="searchbox"><span>⌕</span><input id="globalSearch" placeholder="Enter your search term here..." onkeydown="if(event.key==='Enter')searchAll()"></div></div>
+ <section class="announcement"><div class="announcement-head"><span class="announcement-icon">📢</span><span>Announcements</span><a onclick="toast('已打开全部公告')">View all</a></div><div class="announcement-content">系统维护通知：内部服务平台维护安排及服务时间调整。<a onclick="toast('公告详情')">查看详情</a></div></section>
+ <section class="shortcuts"><div class="shortcut-grid">
+ ${shortcut("▤","Your Tickets","All your tickets, responses & activities","myTickets")}
+ ${shortcut("☑","Pending Approvals","Requests waiting for your Approval","approvals")}
+ ${shortcut("🎟","Report an Incident","Raise an incident with your support team","report")}
+ ${shortcut("🛒","Request New Service","Raise a request for a new device or service","request")}
+ ${shortcut("▣","Browse Solutions","Find the answers to your queries in our exhaustive solutions","solutions")}
+ </div></section>
+ <section class="home-bottom">
+ <div class="home-column"><div class="section-title"><h2>Popular Services</h2><a onclick="go('catalog')">View all services</a></div>
+ <ul class="simple-list">
+ ${serviceLink("Project Environment Study File Share Access")}${serviceLink("AWS Infrastructure")}${serviceLink("AWS KIRO")}${serviceLink("ShareFile Access")}${serviceLink("SmartSheet Access Management")}
+ </ul></div>
+ <div class="home-column"><div class="section-title"><h2>Popular Solutions</h2><a onclick="go('solutions')">View all articles</a></div>
+ <ul class="simple-list">
+ ${articleLink("How to create Ticket requests")}${articleLink("Office Issues")}${articleLink("Adobe Creative Cloud")}${articleLink("Internal Projects - Sponsor Onboard")}${articleLink("Internal Projects - Create a new user")}
+ </ul></div></section>`;
+ if(page==="catalog")return employeePage("服务目录","查找并申请企业内部服务。",`<div class="grid service-grid">${serviceCard("▧","IT 服务","电脑、网络、软件及技术支持")}${serviceCard("♙","账号与权限","账号开通、系统权限及密码重置")}${serviceCard("⌂","办公设施","设备报修、会议室及门禁")}${serviceCard("▣","行政服务","办公用品、工位及行政支持")}${serviceCard("♧","人事服务","入职、离职、证明及员工信息")}${serviceCard("◇","其他服务","其他内部服务需求")}</div>`);
+ if(page==="solutions")return employeePage("Solutions","知识库和常见问题解决方案。",`<div class="searchbox" style="margin-bottom:20px"><span>⌕</span><input placeholder="搜索知识文章..."></div><div class="panel">${["如何连接企业 VPN","如何申请业务系统访问权限","办公网络常见问题排查","如何申请 Adobe Creative Cloud","新员工入职服务指南"].map(x=>`<div class="simple-list"><li onclick="toast('打开文章：${x}')">▤　${x} <span style="margin-left:auto">阅读 →</span></li></div>`).join("")}</div>`);
+ if(page==="myTickets")return employeePage("Your Tickets","查看您提交的申请及工单处理进度。",ticketTable());
+ if(page==="approvals")return employeePage("Pending Approvals","查看并处理等待您审批的申请。",approvalTable());
+ if(page==="report"||page==="request")return employeePage(page==="report"?"Report an Incident":"Request New Service","填写信息并提交内部服务申请。",applicationForm());
+ if(page==="onboarding")return employeePage("Employee Onboarding","员工入职服务入口。",`<div class="grid service-grid">${serviceCard("♙","新员工账号开通","提交新员工账号申请")}${serviceCard("▧","设备及办公用品","申请电脑及办公设备")}${serviceCard("⌂","工位与门禁","申请工位、门禁及办公权限")}</div>`);
+ return employeePage("服务门户","欢迎使用 Ticket 企业内部服务平台。",ticketTable());
+}
+function shortcut(icon,title,desc,target){return `<div class="shortcut" onclick="go('${target}')"><div class="shortcut-icon">${icon}</div><h3>${title}</h3><p>${desc}</p></div>`}
+function serviceLink(s){return `<li onclick="go('request')"><span class="list-icon">♢</span>${s}</li>`}
+function articleLink(s){return `<li onclick="toast('打开知识文章：${s}')"><span class="list-icon article-icon">▤</span>${s}</li>`}
+function employeePage(title,desc,body){return `<div class="page-wrap"><div class="page-heading"><div><h1>${title}</h1><p>${desc}</p></div><div class="actions"><button class="btn primary" onclick="go('request')">＋ New Ticket</button></div></div>${body}</div>`}
+function serviceCard(icon,title,desc){return `<div class="service-card" onclick="go('request')"><div class="service-symbol">${icon}</div><h3>${title}</h3><p>${desc}</p><small>申请服务 →</small></div>`}
+function applicationForm(){return `<div class="card" style="max-width:850px">
+ <div class="form-group"><label>服务类型 *</label><select id="applyType"><option>IT 服务</option><option>账号与权限</option><option>办公设施</option><option>行政服务</option></select></div>
+ <div class="form-group"><label>申请主题 *</label><input id="applyTitle" placeholder="请输入申请主题"></div>
+ <div class="form-group"><label>问题描述 *</label><textarea id="applyDesc" placeholder="请详细描述申请内容、背景和期望结果"></textarea></div>
+ <div class="form-group"><label>优先级</label><select id="priority"><option>普通</option><option>高</option><option>低</option></select></div>
+ <div class="form-group"><label>附件</label><button class="btn" onclick="toast('附件上传需接入文件服务')">＋ 添加附件</button></div>
+ <div class="actions" style="justify-content:flex-end"><button class="btn" onclick="go('home')">取消</button><button class="btn primary" onclick="submitTicket()">提交申请</button></div></div>`}
+function ticketTable(){
+ return `<div class="panel"><div class="filters"><input class="field" id="ticketQuery" placeholder="搜索工单编号或主题"><select class="field" id="ticketStatus"><option value="">全部状态</option><option>待受理</option><option>待分派</option><option>处理中</option><option>已解决</option></select><button class="btn small" onclick="filterTickets()">筛选</button></div><div style="overflow:auto"><table><thead><tr><th>工单编号</th><th>主题</th><th>服务类型</th><th>申请人</th><th>优先级</th><th>状态</th><th>处理人</th><th>更新时间</th><th>操作</th></tr></thead><tbody id="ticketRows">${ticketRows(tickets)}</tbody></table></div><div style="padding:13px;color:#8994a3;font-size:11px">演示数据 · 共 ${tickets.length} 条</div></div>`;
+}
+function ticketRows(rows){return rows.map(t=>`<tr><td><a onclick="detail('${t[0]}')">${t[0]}</a></td><td>${t[1]}</td><td>${t[2]}</td><td>${t[3]}</td><td>${t[4]}</td><td>${tag(t[5])}</td><td>${t[6]}</td><td>${t[7]}</td><td><a onclick="detail('${t[0]}')">查看</a></td></tr>`).join("")}
+function filterTickets(){let q=document.getElementById("ticketQuery").value.toLowerCase(),s=document.getElementById("ticketStatus").value;let rows=tickets.filter(t=>(!q||t.join(" ").toLowerCase().includes(q))&&(!s||t[5]===s));document.getElementById("ticketRows").innerHTML=ticketRows(rows)}
+function approvalTable(){return `<div class="panel"><table><thead><tr><th>申请编号</th><th>申请事项</th><th>申请人</th><th>提交时间</th><th>状态</th><th>操作</th></tr></thead><tbody>${["系统访问权限申请","办公设备采购申请","外部协作账号开通"].map((x,i)=>`<tr><td>AP2026122300${i+1}</td><td>${x}</td><td>${["王五","赵六","陈七"][i]}</td><td>今天 09:15</td><td>${tag("待审批")}</td><td><a onclick="approve('AP2026122300${i+1}')">审批</a></td></tr>`).join("")}</tbody></table></div>`}
+function tag(s){let c=s==="已解决"||s==="已完成"?"green":s==="处理中"||s==="待审批"?"blue":s==="待受理"||s==="待分派"?"orange":"";
+ return `<span class="tag ${c}">${s}</span>`}
+function adminView(){
+ let title=names[page]||"工作台";
+ return `<div class="page-wrap">${page==="dashboard"?dashboard():page==="tickets"||page==="processing"?adminTickets():page==="sla"?slaPage():page==="team"?teamPage():page==="forms"?formDesigner():configPage()}</div>`;
+}
+function heading(t,d,action=""){return `<div class="page-heading"><div><h1>${t}</h1><p>${d}</p></div><div class="actions">${action}</div></div>`}
+function stat(label,value,foot){return `<div class="card"><div class="stat-label">${label}</div><div class="stat-value">${value}</div><div class="stat-foot">${foot}</div></div>`}
+function dashboard(){return heading("运营总览","掌握工单规模、服务效率及团队运营情况。",`<button class="btn" onclick="toast('报表导出为演示操作')">导出报表</button>`)+
+ `<div class="grid stats">${stat("工单总量","1,286","较上月增长 12.8%")}${stat("待处理工单","86","高优先级 12 单")}${stat("平均解决时长","4.2h","较上月缩短 8.5%")}${stat("SLA 达成率","96.8%","较上月提升 2.1%")}</div>
+ <div class="admin-grid"><div class="card"><div class="panel-head"><h3>工单趋势</h3><span class="muted">近 7 天</span></div><div class="bar-chart">${[42,58,48,75,60,88,69].map((v,i)=>`<div class="bar-column"><div class="bar" style="height:${v}%"></div><small>${["周一","周二","周三","周四","周五","周六","周日"][i]}</small></div>`).join("")}</div></div><div class="card"><h3>工单状态分布</h3>${progressLine("处理中",42)}${progressLine("待受理",25)}${progressLine("待分派",18)}${progressLine("已解决",86)}</div></div>
+ <div style="margin-top:18px">${adminTickets(true)}</div>`}
+function progressLine(n,v){return `<div style="margin:17px 0"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:7px"><span>${n}</span><b>${v}%</b></div><div class="progress"><span style="width:${v}%"></span></div></div>`}
+function adminTickets(compact=false){return heading(compact?"最新工单":"工单管理","统一查看、筛选、受理和分派工单。",`<button class="btn primary" onclick="go('tickets')">进入工单管理</button>`)+ticketTable()}
+function slaPage(){return heading("SLA 监控","监控响应时限、解决时限和 SLA 达成情况。")+
+ `<div class="grid stats">${stat("SLA 达成率","96.8%","目标 ≥ 95%")}${stat("即将超时","8","需要关注")}${stat("已超时","3","需要跟进")}${stat("平均响应时间","18min","本月统计")}</div><div class="panel"><div class="panel-head"><h3>SLA 执行监控</h3><span class="muted">实时监控 · 演示数据</span></div>${["TK20261223001 · 办公设备报修","TK20261223002 · 软件权限申请","TK20261223003 · 会议室设备故障","TK20261223005 · VPN 连接异常"].map((x,i)=>`<div style="padding:16px 20px;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;margin-bottom:10px;font-size:12px"><b>${x}</b><span class="tag ${i===2?"red":i===0?"orange":"blue"}">${["响应剩余 15 分钟","响应剩余 42 分钟","解决时限已超时","解决剩余 2 小时"][i]}</span></div><div class="progress"><span style="width:${[82,45,100,61][i]}%;background:${i===2?"#e36b70":i===0?"#e7a13b":"#3475dc"}"></span></div></div>`).join("")}</div>`}
+function teamPage(){return heading("团队运营","查看处理组工作负载、人员工作情况和处理效率。")+
+ `<div class="grid stats">${stat("处理组","6","当前启用")}${stat("服务人员","24","参与处理")}${stat("人均工单","53.6","本月累计")}${stat("团队完成率","97.2%","本月统计")}</div><div class="panel"><table><thead><tr><th>处理组</th><th>负责人</th><th>当前待处理</th><th>本月已完成</th><th>完成率</th></tr></thead><tbody>${[["IT 服务组","李明",18,246,"97%"],["账号权限组","周敏",12,186,"98%"],["办公设施组","王强",9,128,"96%"],["行政服务组","赵静",7,105,"99%"]].map(x=>`<tr>${x.map(y=>`<td>${y}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`}
+function formDesigner(){return heading("动态表单设计器","配置服务申请表单字段、属性和校验规则。",`<button class="btn" onclick="previewForm()">预览表单</button><button class="btn primary" onclick="toast('表单设计已保存（演示）')">保存设计</button>`)+
+ `<div class="designer"><div class="designer-panel"><h3>组件库</h3>${["单行文本","多行文本","下拉选择","单选框","复选框","日期选择","附件上传"].map((x,i)=>`<div class="component" onclick="addField('${["text","textarea","select","radio","checkbox","date","file"][i]}')">＋　${x}</div>`).join("")}<h3 style="margin-top:20px">布局组件</h3><div class="component" onclick="addField('section')">＋　分组标题</div></div>
+ <div class="canvas"><div class="canvas-inner"><h2>IT 服务申请表单</h2><p>请填写以下信息，提交后将进入 IT 服务处理流程。</p><div id="formCanvas">${renderFields()}</div></div></div>
+ <div class="designer-panel"><h3>字段属性</h3><div id="properties">${properties()}</div></div></div>`}
+function renderFields(){return formFields.map((f,i)=>`<div class="form-field ${i===selectedField?"selected":""}" onclick="selectField(${i})"><label>${f.name}${f.required?" *":""}</label>${f.type==="textarea"?`<textarea placeholder="${f.placeholder}" disabled></textarea>`:f.type==="select"?`<select disabled><option>${f.placeholder}</option></select>`:`<input placeholder="${f.placeholder||"请输入"}" disabled>`}</div>`).join("")}
+function properties(){let f=formFields[selectedField];if(!f)return "请选择字段";return `<div class="property"><label>字段名称</label><input value="${f.name}" oninput="updateProp('name',this.value)"></div><div class="property"><label>提示文字</label><input value="${f.placeholder||""}" oninput="updateProp('placeholder',this.value)"></div><div class="property"><label>字段类型</label><input value="${f.type}" readonly></div><div class="property"><label>是否必填</label><select onchange="updateProp('required',this.value==='true')"><option value="true" ${f.required?"selected":""}>是</option><option value="false" ${!f.required?"selected":""}>否</option></select></div><button class="btn danger small" onclick="deleteField()">删除字段</button>`}
+function addField(type){let label={text:"单行文本",textarea:"多行文本",select:"下拉选择",radio:"单选框",checkbox:"复选框",date:"日期选择",file:"附件上传",section:"分组标题"};formFields.push({type,name:label[type],required:false,placeholder:"请输入"+label[type]});selectedField=formFields.length-1;render()}
+function selectField(i){selectedField=i;render()}
+function updateProp(k,v){formFields[selectedField][k]=v;document.getElementById("formCanvas").innerHTML=renderFields();document.getElementById("properties").innerHTML=properties()}
+function deleteField(){if(formFields.length===1)return toast("至少保留一个字段");formFields.splice(selectedField,1);selectedField=Math.max(0,selectedField-1);render()}
+function previewForm(){openModal("表单预览",formFields.map(f=>`<div class="form-group"><label>${f.name}${f.required?" *":""}</label><input placeholder="${f.placeholder||""}"></div>`).join(""),`<button class="btn" onclick="closeModal()">关闭</button>`)}
+function configPage(){let content={
+ serviceConfig:["服务目录配置","维护服务项目、分类、关联表单和处理组。",["电脑及网络支持","系统权限申请","办公设备报修","办公用品申请"]],
+ workflow:["流程配置","配置申请审批与工单处理流程。",["标准服务流程","需要审批的服务流程","紧急服务流程"]],
+ calendar:["工作日历","配置 SLA 计算使用的工作时间和节假日。",["周一至周五：09:00-12:00，13:00-18:00","元旦：1月1日 - 1月3日","春节：2月15日 - 2月23日","劳动节：5月1日 - 5月5日"]],
+ rules:["SLA 规则","配置不同优先级的响应时限和解决时限。",["紧急服务：15分钟响应，4小时解决","普通服务：1小时响应，8小时解决","低优先级：4小时响应，2个工作日解决"]]
+ }[page]||["配置管理","维护业务配置。",[]];
+ return heading(content[0],content[1],`<button class="btn primary" onclick="toast('新增配置为演示操作')">＋ 新增</button>`)+`<div class="panel"><div class="panel-head"><h3>${content[0]}</h3></div><table><thead><tr><th>名称</th><th>说明 / 配置内容</th><th>状态</th><th>操作</th></tr></thead><tbody>${content[2].map((x,i)=>`<tr><td>${x}</td><td>${i===0?"默认配置":"业务配置项"}</td><td>${tag("已启用")}</td><td><a onclick="toast('编辑配置（演示）')">编辑</a></td></tr>`).join("")}</tbody></table></div>`}
+function detail(id){let t=tickets.find(x=>x[0]===id);if(!t)return;openModal("工单详情",`<h3>${t[1]}</h3><p class="muted">${t[0]}</p><div class="grid" style="grid-template-columns:1fr 1fr;gap:14px"><div>服务分类：${t[2]}</div><div>申请人：${t[3]}</div><div>优先级：${t[4]}</div><div>当前状态：${t[5]}</div><div>处理人：${t[6]}</div><div>更新时间：${t[7]}</div></div><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><b>处理记录</b><p class="muted">工单已创建，当前处于${t[5]}状态。</p>`,`<button class="btn" onclick="closeModal()">关闭</button><button class="btn primary" onclick="advance('${id}')">更新状态</button>`)}
+function advance(id){let t=tickets.find(x=>x[0]===id),states=["待受理","待分派","处理中","已解决"];t[5]=states[(states.indexOf(t[5])+1)%4];closeModal();render();toast("工单状态已更新")}
+function submitTicket(){let title=document.getElementById("applyTitle").value;if(!title)return toast("请填写申请主题");let id="TK"+Date.now().toString().slice(-8);tickets.unshift([id,title,document.getElementById("applyType").value,"当前用户",document.getElementById("priority").value==="高"?"高":"中","待受理","—","刚刚"]);toast("提交成功："+id);setTimeout(()=>go("myTickets"),500)}
+function approve(id){openModal("审批处理",`<p>申请编号：${id}</p><div class="form-group"><label>审批意见</label><textarea placeholder="请输入审批意见"></textarea></div>`,`<button class="btn" onclick="closeModal()">取消</button><button class="btn" onclick="closeModal();toast('已驳回')">驳回</button><button class="btn primary" onclick="closeModal();toast('已同意')">同意</button>`)}
+function searchAll(){let q=document.getElementById("globalSearch").value;if(!q)return;go("myTickets");setTimeout(()=>{document.getElementById("ticketQuery").value=q;filterTickets()},0)}
+function openModal(title,body,foot=""){document.getElementById("modalTitle").textContent=title;document.getElementById("modalBody").innerHTML=body;document.getElementById("modalFoot").innerHTML=foot;document.getElementById("modalBg").classList.add("show")}
+function closeModal(){document.getElementById("modalBg").classList.remove("show")}
+let toastTimer;function toast(msg){let e=document.getElementById("toast");e.textContent=msg;e.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.classList.remove("show"),2600)}
+render();
+</script>
+</body>
+</html>

@@ -14,6 +14,7 @@
         <module>mcdull-monitor-server</module>
         <module>mcdull-ai</module>
         <module>mcdull-agent</module>
+        <module>mcdull-assistant</module>
     </modules>
 
     <artifactId>mcdull-support</artifactId>

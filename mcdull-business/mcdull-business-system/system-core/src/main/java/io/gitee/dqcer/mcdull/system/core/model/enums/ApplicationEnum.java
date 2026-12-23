@@ -24,6 +24,12 @@ public enum ApplicationEnum implements IEnum<String> {
     WORKFLOW("workflow", "工作流", "workflow:", "/workflow/",
             "tenant", "business", "workflow", true, true, null),
 
+    TICKET("ticket", "工单服务", "ticket:", "/ticket/",
+            "tenant", "business", "ticket", true, true, null),
+
+    ASSISTANT("assistant", "AI 助手", "assistant:", "/assistant/",
+            "tenant", "ai", "ai", false, true, null),
+
     AI("ai", "智能助手", "ai:", "/ai/",
             "tenant", "ai", "ai", false, true, null),
 

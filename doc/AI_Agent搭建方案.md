@@ -5,6 +5,7 @@
 > 核心思路：**对业务开发者无感**——从前端界面呈现出发定义 Schema，上线前由 Schema 生成知识库，运行期 Agent 只读知识库解惑。Knowledge Base 是唯一事实源，文档漂移问题从根上消失。
 >
 > 状态：方案已确认（Schema 驱动 + 构建期知识库 + 运行期检索）。输入端来源待定但不影响主链路。
+> 归属对齐（与 `doc/工单系统详细设计方案.md` 决策 2.4 统一）：Agent 运行时归属 `mcdull-support/mcdull-assistant`（非 `mcdull-business/mcdull-business-agent`），与 `mcdull-ai` / `mcdull-agent` 两个学习 demo 隔离；应用身份 `assistant`、权限前缀 `assistant:`、路径 `/assistant/**`，单栈 Spring AI。
 
 ---
 
@@ -235,7 +236,7 @@ flowchart LR
 | 组件 | 落点 | 归属理由 |
 |---|---|---|
 | 语义片段渲染 / 知识库构建器 | `mcdull-devtools` | 构建期工具，运行时用不到，禁止被业务依赖 |
-| Agent 运行时 | `mcdull-business/mcdull-business-agent` | 面向内部操作的业务能力 |
+| Agent 运行时 | `mcdull-support/mcdull-assistant` | 按工单方案决策 2.4 统一归属，独立 AI 微服务，与学习 demo 隔离 |
 | `PermissionProjector` | domain（领域服务） | 按 `visibleTo` 投影可见片段，血缘链三者均可见才放行 |
 | `SemanticCardRegistry` | domain（领域服务） | 加载知识库，`assertVisible()` 拒绝越权命中 |
 | `IntentRouter` | domain（领域服务） | 规则优先路由三类意图，模型兜底 |
@@ -247,13 +248,13 @@ flowchart LR
 模块结构（遵循现有四段式，首期无对外 Feign 契约，不建 starter）：
 
 ```
-mcdull-business-agent/
-├── agent-api/        DTO / VO / 枚举，被动契约（ArchUnit 强制无 Bean）
-├── agent-core/       domain / application / infrastructure / web
-└── agent-bootstrap/  启动类 + application.yml
+mcdull-support/mcdull-assistant/
+├── assistant-api/        DTO / VO / 枚举 / *ApiDef，被动契约（ArchUnit 强制无 Bean）
+├── assistant-core/       domain / model / web（controller/service/config，16 条适用 ArchUnit，无 DB 不声明 layerChecks）
+└── assistant-bootstrap/  启动类 + application.yml
 ```
 
-包名沿用 `io.gitee.dqcer.mcdull.agent.*`，类名不得与 `mcdull-support/mcdull-agent` demo 重复。
+包名沿用 `io.gitee.dqcer.mcdull.assistant.*`；首期已落地工单处理建议契约（`AssistantAdviceApiDef`），后续按本节扩展 Schema 知识库与 `PermissionProjector`。`mcdull-ai`（`/ai/*`）与 `mcdull-agent`（LangChain4j / 6080）保持学习 demo 定位，不参与生产、不接入网关。
 
 ---
 

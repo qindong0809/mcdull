@@ -1,0 +1,51 @@
+server:
+  port: ${TICKET_SERVER_PORT:6090}
+
+spring:
+  data:
+    redis:
+      host: ${TICKET_REDIS_HOST:localhost}
+      port: ${TICKET_REDIS_PORT:6379}
+      password: ${TICKET_REDIS_PASSWORD:}
+      database: ${TICKET_REDIS_DB:1}
+      timeout: ${TICKET_REDIS_TIMEOUT:3s}
+
+mcdull:
+  datasource:
+    druid-console:
+      # 仅本地开启；生产默认关闭，且开启需显式 allow-in-prod
+      enabled: true
+      login-user: druid
+      login-password: ${TICKET_DRUID_CONSOLE_PASSWORD}
+  security:
+    # 仅本地：放行监控面板，避免被登录态与 Same-Token 拦截（生产不配置）
+    permit-paths:
+      - /druid/**
+  gateway:
+    no-auth:
+      - /doc.html
+      - /swagger-ui/**
+      - /swagger-ui.html
+      - /v3/api-docs/**
+      - /webjars/**
+      - /favicon.ico
+      - /error
+  tag:
+    enabled: false
+    strict: false
+    clean-header: false
+
+logging:
+  level:
+    io.gitee.dqcer.mcdull.ticket: debug
+    io.gitee.dqcer.mcdull.system.api.service: debug
+    io.gitee.dqcer.mcdull.framework.feign: debug
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+knife4j:
+  enable: true

@@ -1,5 +1,6 @@
 package io.gitee.dqcer.mcdull.system.core.web.service;
 
+import io.gitee.dqcer.mcdull.system.core.model.dto.TenantAdminAddDTO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.MenuTreeVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.TenantUserVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.TenantVO;
@@ -14,6 +15,9 @@ public interface ITenantAuthService {
     void addUsers(Integer tenantId, List<Integer> userIds);
 
     void removeUsers(Integer tenantId, List<Integer> userIds);
+
+    /** 平台侧直连目标租户库新建管理员（administrator_flag=1） */
+    Integer createAdmin(TenantAdminAddDTO dto);
 
     List<MenuTreeVO> menuTree(Integer tenantId, String applicationCode);
 

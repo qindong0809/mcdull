@@ -18,6 +18,10 @@ public enum ApplicationCode implements IEnum<String> {
 
     WORKFLOW("workflow", "工作流"),
 
+    TICKET("ticket", "工单服务"),
+
+    ASSISTANT("assistant", "AI 助手"),
+
     AI("ai", "智能助手"),
 
     GOV("gov", "Agent 治理"),

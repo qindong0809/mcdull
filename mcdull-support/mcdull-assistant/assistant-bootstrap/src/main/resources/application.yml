@@ -1,0 +1,53 @@
+spring:
+  application:
+    name: assistant-bootstrap
+  profiles:
+    # 不设默认值：缺失时直接启动失败，避免生产误用本地配置
+    active: ${SPRING_PROFILES_ACTIVE}
+  cloud:
+    nacos:
+      server-addr: ${NACOS_ADDR:mcdull.io:8848}
+      username: ${NACOS_USER:nacos}
+      password: ${NACOS_PWD:nacos}
+      discovery:
+        namespace: ${NACOS_NAMESPACE:}
+        metadata:
+          env-tag: ${ENV_TAG:${user.name}}
+  ai:
+    zhipuai:
+      api-key: ${ZHIPUAI_API_KEY}
+      chat:
+        options:
+          model: ${ZHIPUAI_MODEL:glm-4-plus}
+
+sa-token:
+  token-name: Authorization
+  timeout: -1
+  active-timeout: 864000
+
+mcdull:
+  gateway:
+    no-auth:
+      - /favicon.ico
+      - /error
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${SPRING_PROFILES_ACTIVE}
+
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_API_DOCS_ENABLED:false}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SPRINGDOC_SWAGGER_UI_ENABLED:false}
+    path: /swagger-ui.html

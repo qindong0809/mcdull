@@ -1,5 +1,6 @@
 c053a5b9c7016ecabebeecbbcfb16d013820bc0d08a1eed234edad97df18cbbd  v2.0.0/tenant/system/v2.0.0_system.full.sql
 65c6eb9fc3ceb35a5958836345c74bc4c92d3c35ba61ba9624283d027deea4b8  v2.0.0/administrator/v2.0.0_administrator.full.sql
 3f89865736f59c0f6243d14a229e8702d05aea2a1850f0b84f0b7a2fe09f1657  v2.0.0/tenant/workflow/v2.0.0_workflow.full.sql
+2aa5a5952abe7b1daa7b91ea63489ddcf8fe8ed90d3e7d0ac10f098ba55576e9  v2.0.0/tenant/ticket/v2.0.0_ticket.full.sql
 9e8d4b09070d0f493b4dcd4c5b19f68aae994da9c6dec6823af6f7fc84b44ef6  v2.0.0/tenant/system/v2.0.0_system_reset.sql
 fbd006d0c790eff1418c4cb13be695b7f40603e8c317917879792415e2376814  v2.0.0/administrator/v2.0.0_administrator_reset.sql

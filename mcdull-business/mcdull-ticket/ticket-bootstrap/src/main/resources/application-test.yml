@@ -1,0 +1,24 @@
+server:
+  port: ${TICKET_SERVER_PORT:6090}
+
+spring:
+  data:
+    redis:
+      host: ${TICKET_REDIS_HOST}
+      port: ${TICKET_REDIS_PORT:6379}
+      password: ${TICKET_REDIS_PASSWORD:}
+      database: ${TICKET_REDIS_DB:1}
+      timeout: ${TICKET_REDIS_TIMEOUT:3s}
+
+mcdull:
+  tag:
+    enabled: ${TICKET_TAG_ENABLED:true}
+    strict: false
+    clean-header: false
+
+logging:
+  level:
+    io.gitee.dqcer.mcdull.ticket: info
+
+knife4j:
+  production: true

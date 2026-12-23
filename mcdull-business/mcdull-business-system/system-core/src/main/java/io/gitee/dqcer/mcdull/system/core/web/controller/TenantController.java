@@ -7,6 +7,7 @@ import io.gitee.dqcer.mcdull.framework.base.vo.PagedVO;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.Result;
 import io.gitee.dqcer.mcdull.framework.web.basic.BasicController;
 import io.gitee.dqcer.mcdull.system.core.model.dto.IdDTO;
+import io.gitee.dqcer.mcdull.system.core.model.dto.TenantAdminAddDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.StatusDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.TenantAddDTO;
 import io.gitee.dqcer.mcdull.system.core.model.dto.TenantInitDTO;
@@ -157,6 +158,13 @@ public class TenantController extends BasicController {
     public Result<Boolean> removeUsers(@RequestBody @Valid TenantUserDTO dto) {
         tenantAuthService.removeUsers(dto.getTenantId(), dto.getUserIds());
         return Result.success(true);
+    }
+
+    @Operation(summary = "新建租户管理员")
+    @PostMapping("/tenant/admin/add")
+    @SaCheckEL("stpAdmin.checkPermission('platform:tenant:write')")
+    public Result<Integer> addAdmin(@RequestBody @Valid TenantAdminAddDTO dto) {
+        return Result.success(tenantAuthService.createAdmin(dto));
     }
 
     @Operation(summary = "租户菜单树")

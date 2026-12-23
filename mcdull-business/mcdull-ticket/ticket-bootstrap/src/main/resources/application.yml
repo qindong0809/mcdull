@@ -1,0 +1,81 @@
+spring:
+  application:
+    name: ticket-bootstrap
+  profiles:
+    # 不设默认值：缺失时直接启动失败，避免生产误用本地配置
+    active: ${SPRING_PROFILES_ACTIVE}
+  cloud:
+    nacos:
+      server-addr: ${NACOS_ADDR:mcdull.io:8848}
+      username: ${NACOS_USER:nacos}
+      password: ${NACOS_PWD:nacos}
+      discovery:
+        namespace: ${NACOS_NAMESPACE:}
+        metadata:
+          env-tag: ${ENV_TAG:${user.name}}
+
+  datasource:
+    type: com.alibaba.druid.pool.DruidDataSource
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    poolType: Druid
+    initialSize: 1
+    minIdle: 1
+    maxActive: 10
+    maxWait: 60000
+    timeBetweenEvictionRunsMillis: 60000
+    minEvictableIdleTimeMillis: 300000
+    validationQuery: select 'x'
+    testWhileIdle: true
+    testOnBorrow: false
+    testOnReturn: false
+    poolPreparedStatements: true
+    maxOpenPreparedStatements: 20
+    logSlowSql: true
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${SPRING_PROFILES_ACTIVE}
+
+sa-token:
+  token-name: Authorization
+  timeout: -1
+  active-timeout: 864000
+
+mcdull:
+  # 数据源密钥不在本地配置：system-starter 启动期从 system 拉取一次
+  tenant:
+    # 业务服务：必须按 tid 切租户库，禁止 master 兜底
+    mode: tenant
+  gateway:
+    no-auth:
+      - /favicon.ico
+      - /error
+  oss:
+    max-file-size: 10000
+    max-request-size: 10000
+
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_API_DOCS_ENABLED:false}
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: ${SPRINGDOC_SWAGGER_UI_ENABLED:false}
+    path: /swagger-ui.html
+
+knife4j:
+  enable: ${KNIFE4J_ENABLED:false}
+  setting:
+    language: zh_cn
