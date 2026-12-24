@@ -553,7 +553,7 @@ mcdull/
 │   └── mcdull-devtools-notify  # api 契约发布通知 Maven 插件
 ├── mcdull-business/           # 业务层 — 具体业务实现
 │   ├── mcdull-business-common     # 业务通用组件
-│   ├── mcdull-business-system     # 系统管理（用户、角色、权限、代码生成）
+│   ├── mcdull-business-system     # 系统管理（用户、角色、权限）
 │   ├── mcdull-business-blaze      # 核心业务模块
 │   ├── mcdull-business-focus      # Focus 业务模块
 │   ├── mcdull-business-workflow   # 工作流业务

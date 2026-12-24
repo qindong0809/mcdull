@@ -35,12 +35,6 @@ public final class AuditCatalogCode {
     /** 字典管理目录 */
     public static final String SYSTEM_DICT = "system:support:dict:write";
 
-    /** 帮助文档目录 */
-    public static final String SYSTEM_HELP_DOC = "system:support:helpDoc:write";
-
-    /** 帮助文档分类目录 */
-    public static final String SYSTEM_HELP_DOC_CATALOG = "system:support:helpDocCatalog:write";
-
     /** 参数配置目录 */
     public static final String SYSTEM_CONFIG = "system:support:config:write";
 

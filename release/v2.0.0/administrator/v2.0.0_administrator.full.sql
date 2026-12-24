@@ -122,6 +122,101 @@ CREATE TABLE IF NOT EXISTS scheduler_task_execution (
     KEY idx_started (started_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '定时任务执行历史';
 
+create table `platform_tenant` (
+    `id`             int not null auto_increment comment '主键',
+    `tenant_name`    varchar(128) not null comment '租户名称',
+    `datasource_id`  int not null comment '数据源ID（platform_datasource.id）',
+    `database_name`  varchar(64)  default null comment '数据库名称（初始化后自动赋值，不可修改）生成规则 tenant_{id}，同时作为路由 lookupKey',
+    `owner_type`     tinyint      not null default 1 comment '归属类型：1=企业 2=团队 3=个人 4=试用 5=内部',
+    `isolation_mode` tinyint      not null default 1 comment '隔离模式：1=独立库(当前支持) 2=共享库-行隔离(预留，需框架配套后开放)',
+    `expire_time`    datetime     default null comment '到期时间（试用租户用；NULL=长期有效）',
+    `init_status`    tinyint      not null default 0 comment '租户库初始化状态：0=未初始化 1=初始化中 2=成功 3=失败（初始化脚本统一放在指定目录与app一一对应）',
+    `application_code`  varchar(512) default null comment '关联应用code JSON集合',
+    `tenant_name_key` varchar(128) generated always as (case when `del_flag` = 0 then `tenant_name` else null end) stored comment '活跃租户名唯一键：删除后置 NULL 允许重建',
+    `created_by`     int not null comment '创建人',
+    `created_time`   datetime not null comment '创建时间',
+    `updated_by`     int default null comment '更新人',
+    `updated_time`   datetime default null comment '更新时间',
+    `inactive`       tinyint(1) not null default 0 comment '状态（true=已失活 false=未失活）',
+    `del_flag`       tinyint(1) not null default 0 comment '删除标识（true=已删除 false=未删除）',
+    `remark`         varchar(512) default null comment '备注',
+    primary key (`id`),
+    unique key `uk_tenant_name_active` (`tenant_name_key`)
+) comment = '租户主表';
+
+create table `platform_datasource` (
+    `id`               int not null auto_increment comment '主键',
+    `datasource_name`  varchar(128) not null comment '数据源名称（下拉显示用）',
+    `jdbc_url`         varchar(512) not null comment 'JDBC URL',
+    `username`         varchar(64)  not null comment '数据库账号',
+    `password_cipher`  varchar(512) not null comment '数据库密码密文（AES+Base64，密钥独立配置）',
+    `created_by`       int not null comment '创建人',
+    `created_time`     datetime not null comment '创建时间',
+    `updated_by`       int default null comment '更新人',
+    `updated_time`     datetime default null comment '更新时间',
+    `inactive`         tinyint(1) not null default 0 comment '状态（true=已失活 false=未失活）',
+    `del_flag`         tinyint(1) not null default 0 comment '删除标识',
+    `remark`           varchar(512) default null comment '备注',
+    primary key (`id`)
+)  comment = '数据源配置表';
+
+create table `platform_tenant_user` (
+    `id`           int not null auto_increment comment '主键',
+    `tenant_id`    int not null comment '租户ID',
+    `user_id`      int not null comment '用户ID（sys_user.id）',
+    `created_by`   int not null comment '创建人',
+    `created_time` datetime not null comment '创建时间',
+    `updated_by`   int default null comment '更新人',
+    `updated_time` datetime default null comment '更新时间',
+    `inactive`     tinyint(1) not null default 0 comment '状态',
+    `del_flag`     tinyint(1) not null default 0 comment '删除标识',
+    primary key (`id`),
+    unique key `uk_tenant_user` (`tenant_id`, `user_id`)
+) comment = '租户-用户关系';
+
+create table `platform_tenant_menu` (
+    `id`           int not null auto_increment comment '主键',
+    `tenant_id`    int not null comment '租户ID',
+    `menu_id`      int not null comment '菜单ID（sys_menu.id，master 库全局菜单树）',
+    `created_by`   int not null comment '创建人',
+    `created_time` datetime not null comment '创建时间',
+    `updated_by`   int default null comment '更新人',
+    `updated_time` datetime default null comment '更新时间',
+    `inactive`     tinyint(1) not null default 0 comment '状态',
+    `del_flag`     tinyint(1) not null default 0 comment '删除标识',
+    primary key (`id`),
+    unique key `uk_tenant_menu` (`tenant_id`, `menu_id`)
+)  comment = '租户-菜单白名单';
+
+CREATE TABLE IF NOT EXISTS `platform_tenant_init_task` (
+    `id`               bigint not null auto_increment comment '主键',
+    `task_no`          varchar(64) not null comment '任务号（SSE 订阅标识）',
+    `tenant_id`        int not null comment '租户ID',
+    `datasource_id`    int not null comment '数据源ID',
+    `database_name`    varchar(64) not null comment '目标库名 tenant_{id}',
+    `status`           tinyint not null default 0 comment '0运行中 1成功 2失败',
+    `current_step_code` varchar(32) default null comment 'DB_EXISTS_CHECK/CREATE_DATABASE/APP_SCRIPT/WRITE_BACK/DONE',
+    `progress`         int not null default 0 comment '进度 0-100',
+    `database_created` tinyint not null default 0 comment '本次任务是否由系统创建数据库',
+    `force_flag`       tinyint not null default 0 comment '是否重新初始化',
+    `application_codes` text comment 'application_code JSON 数组字符串',
+    `script_statuses`  text comment '各应用脚本执行状态 JSON',
+    `step_logs`        text comment '初始化步骤日志 JSON 数组，供轮询重建进度日志',
+    `error_code`       varchar(64) default null comment '错误码',
+    `error_message`    varchar(512) default null comment '脱敏错误摘要',
+    `started_time`     datetime default null comment '开始时间',
+    `finished_time`    datetime default null comment '结束时间',
+    `created_by`       int default null comment '创建人',
+    `created_time`     datetime default null comment '创建时间',
+    `updated_by`       int default null comment '更新人',
+    `updated_time`     datetime default null comment '更新时间',
+    `inactive`         tinyint(1) not null default 0 comment '状态',
+    `del_flag`         tinyint(1) not null default 0 comment '删除标识',
+    primary key (`id`),
+    unique key `uk_init_task_no` (`task_no`),
+    key `idx_init_task_tenant` (`tenant_id`, `status`)
+) engine=InnoDB default charset=utf8mb4 comment='租户初始化任务记录';
+
 -- 后台管理菜单与权限
 INSERT INTO `platform_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES
 (300, '后台管理', 1, 0, 1, NULL, 'platform:group', NULL, 0, NULL, 0, 1, 0, 0, 0, sysdate(), NULL, NULL, 'platform'),
@@ -363,9 +458,7 @@ INSERT INTO `platform_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`
 (1130, '单号管理', 2, 1050, 6, NULL, 'platform:support:serialnumber:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1133, '缓存管理', 2, 1050, 11, NULL, 'platform:support:cache:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1143, '登录日志', 2, 1213, 2, NULL, 'platform:support:loginlog:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
-(1147, '帮助文档', 2, 1218, 1, NULL, 'platform:helpdoc:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1148, '意见反馈', 2, 1218, 2, NULL, 'platform:feedback:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
-(1151, '代码生成', 2, 0, 600, NULL, 'platform:support:codegenerator:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1152, '更新日志', 2, 1218, 3, NULL, 'platform:support:changelog:page', NULL, 0, NULL, 0, 1, 0, 0, 44, sysdate(), NULL, NULL, 'platform'),
 (1153, '清除缓存', 3, 1133, 2, 1, 'platform:support:cache:delete', NULL, 0, NULL, 1, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1154, '获取缓存key', 3, 1133, 3, 1, 'platform:support:cache:list', NULL, 0, NULL, 1, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
@@ -378,10 +471,6 @@ INSERT INTO `platform_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`
 (1162, '刷新缓存', 3, 1110, NULL, 1, 'platform:support:dict:refresh', 1110, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1163, '新建', 3, 1109, NULL, 1, 'platform:support:config:add', 1109, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1164, '编辑', 3, 1109, NULL, 1, 'platform:support:config:update', 1109, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
-(1168, '查询', 3, 1147, 11, 1, 'platform:support:helpDoc:query', 1147, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
-(1169, '新建', 3, 1147, 12, 1, 'platform:support:helpDoc:add', 1147, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
-(1170, '新建目录', 3, 1147, 1, 1, 'platform:support:helpDocCatalog:addCategory', 1147, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
-(1171, '修改目录', 3, 1147, 2, 1, 'platform:support:helpDocCatalog:update', 1147, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1190, '查询', 3, 1152, NULL, 1, 'platform:support:changeLog:query', 1152, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1191, '新建', 3, 1152, NULL, 1, 'platform:support:changeLog:add', 1152, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1192, '批量删除', 3, 1152, NULL, 1, 'platform:support:changeLog:batchDelete', 1152, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
@@ -389,8 +478,6 @@ INSERT INTO `platform_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`
 (1198, '删除', 3, 1152, NULL, 1, 'platform:support:changeLog:delete', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1199, '查询', 3, 1109, NULL, 1, 'platform:support:config:query', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1200, '查询', 3, 1193, NULL, 1, 'platform:support:file:query', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
-(1201, '删除', 3, 1147, 14, 1, 'platform:support:helpDoc:delete', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
-(1202, '更新', 3, 1147, 13, 1, 'platform:support:helpDoc:update', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1203, '查询', 3, 1143, NULL, 1, 'platform:support:loginLog:query', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1204, '查询', 3, 1081, NULL, 1, 'platform:support:operateLog:query', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),
 (1205, '详情', 3, 1081, NULL, 1, 'platform:support:operateLog:detail', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'platform'),

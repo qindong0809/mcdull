@@ -12,7 +12,7 @@ import java.util.Date;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("sys_tenant")
+@TableName("platform_tenant")
 public class TenantEntity extends BaseEntity<Integer> {
 
     private String tenantName;

@@ -21,11 +21,6 @@ public enum FileFolderTypeEnum implements IEnum<Integer> {
     NOTICE(2, FileFolderTypeEnum.FOLDER_PUBLIC + "/notice/", "公告"),
 
     /**
-     * 帮助中心
-     */
-    HELP_DOC(3, FileFolderTypeEnum.FOLDER_PUBLIC + "/help-doc/", "帮助中心"),
-
-    /**
      * 意见反馈
      */
     FEEDBACK(4, FileFolderTypeEnum.FOLDER_PUBLIC + "/feedback/", "意见反馈"),

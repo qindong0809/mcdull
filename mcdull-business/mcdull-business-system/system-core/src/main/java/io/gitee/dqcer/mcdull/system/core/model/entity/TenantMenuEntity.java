@@ -10,7 +10,7 @@ import lombok.EqualsAndHashCode;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("sys_tenant_menu")
+@TableName("platform_tenant_menu")
 public class TenantMenuEntity extends BaseEntity<Integer> {
 
     private Integer tenantId;

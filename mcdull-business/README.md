@@ -21,7 +21,6 @@
 - **mcdull-business-system**: 系统管理模块
   - 用户管理、角色权限
   - 系统配置、参数管理
-  - 代码生成器
   - 系统监控和日志管理
 
 - **mcdull-business-blaze**: 核心业务模块

@@ -7,11 +7,6 @@
 
 SET FOREIGN_KEY_CHECKS = 0;
 
-DROP TABLE IF EXISTS `sys_tenant_init_task`;
-DROP TABLE IF EXISTS `sys_tenant_menu`;
-DROP TABLE IF EXISTS `sys_tenant_user`;
-DROP TABLE IF EXISTS `sys_datasource`;
-DROP TABLE IF EXISTS `sys_tenant`;
 DROP TABLE IF EXISTS `sys_user_filter`;
 DROP TABLE IF EXISTS `blaze_order_detail`;
 DROP TABLE IF EXISTS `sys_user_config`;
@@ -34,13 +29,8 @@ DROP TABLE IF EXISTS `sys_serial_number_record`;
 DROP TABLE IF EXISTS `sys_serial_number`;
 DROP TABLE IF EXISTS `sys_operate_log`;
 DROP TABLE IF EXISTS `sys_login_log`;
-DROP TABLE IF EXISTS `sys_code_generator_config`;
 DROP TABLE IF EXISTS `sys_feedback`;
 DROP TABLE IF EXISTS `sys_change_log`;
-DROP TABLE IF EXISTS `sys_help_doc_view_record`;
-DROP TABLE IF EXISTS `sys_help_doc_relation`;
-DROP TABLE IF EXISTS `sys_help_doc`;
-DROP TABLE IF EXISTS `sys_help_doc_catalog`;
 DROP TABLE IF EXISTS `sys_table_column`;
 DROP TABLE IF EXISTS `sys_folder`;
 DROP TABLE IF EXISTS `sys_file_biz`;

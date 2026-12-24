@@ -10,7 +10,7 @@ import lombok.EqualsAndHashCode;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("sys_datasource")
+@TableName("platform_datasource")
 public class DatasourceEntity extends BaseEntity<Integer> {
 
     private String datasourceName;

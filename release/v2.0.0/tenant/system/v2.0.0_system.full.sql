@@ -270,58 +270,6 @@ create table `sys_table_column`  (
 primary key (`id`) using btree
 )  comment = '表格的自定义列存储';
 
-create table `sys_help_doc_catalog`  (
-`id` int not null auto_increment comment '帮助文档目录',
-`name` varchar(1000) not null comment '名称',
-`sort` int(0) not null default 0 comment '排序字段',
-`parent_id` int not null comment '父级id',
-`del_flag` tinyint(0) not null default 0 comment '删除标识（true/已删除 false/未删除）',
-`created_time` datetime not null comment '创建时间',
-`updated_time` datetime default null comment '更新时间',
-primary key (`id`) using btree
-) comment = '帮助文档-目录';
-
-create table `sys_help_doc`  (
-`id` int not null auto_increment,
-`help_doc_catalog_id` int not null comment '类型1公告 2动态',
-`title` varchar(200)  not null comment '标题',
-`content_text` text  not null comment '文本内容',
-`content_html` text  not null comment 'html内容',
-`attachment` varchar(1000)  null default null comment '附件',
-`sort` int(0) not null default 0 comment '排序',
-`page_view_count` int(0) not null default 0 comment '页面浏览量pv',
-`user_view_count` int(0) not null default 0 comment '用户浏览量uv',
-`author` varchar(1000)  null default null comment '作者',
-`del_flag` tinyint(0) not null default 0 comment '删除标识（true/已删除 false/未删除）',
-`created_time` datetime not null comment '创建时间',
-`updated_time` datetime default null comment '更新时间',
-primary key (`id`) using btree
-) comment = '帮助文档';
-
-create table `sys_help_doc_relation`  (
-`id` int not null auto_increment,
-`relation_id` int not null comment '关联id',
-`relation_name` varchar(255) null default null comment '关联名称',
-`help_doc_id` int not null comment '文档id',
-`del_flag` tinyint(0) not null default 0 comment '删除标识（true/已删除 false/未删除）',
-`created_time` datetime not null comment '创建时间',
-`updated_time` datetime default null comment '更新时间',
-primary key (`id`, `relation_id`, `help_doc_id`) using btree,
-unique index `uni_menu_help_doc`(`relation_id`, `help_doc_id`) using btree
-) comment = '帮助文档-关联表';
-
-create table `sys_help_doc_view_record`  (
-`id` int not null auto_increment,
-`help_doc_id` int not null comment 'help doc id',
-`user_id` int not null comment '用户id',
-`page_view_count` int(0) null default 0 comment '查看次数',
-`del_flag` tinyint(0) not null default 0 comment '删除标识（true/已删除 false/未删除）',
-`created_time` datetime not null comment '创建时间',
-`updated_time` datetime default null comment '更新时间',
-primary key (`id`, `help_doc_id`, `user_id`) using btree,
-unique index `uk_notice_employee`(`help_doc_id`, `user_id`) using btree comment '资讯用户'
-) comment = '帮助文档-查看记录';
-
 create table `sys_change_log`  (
 `id` int not null auto_increment comment '更新日志id',
 `version` varchar(255) not null comment '版本',
@@ -348,23 +296,6 @@ create table `sys_feedback`  (
 `updated_time` datetime default null comment '更新时间',
 primary key (`id`) using btree
 ) comment = '意见反馈';
-
-create table `sys_code_generator_config`  (
-`id` int not null auto_increment comment '主键',
-`table_name` varchar(255) not null comment '表名',
-`basic` text null comment '基础命名信息',
-`fields` text null comment '字段列表',
-`insert_and_update` text null comment '新建、修改',
-`delete_info` text null comment '删除',
-`query_fields` text null comment '查询',
-`table_fields` text null comment '列表',
-`detail` text null comment '详情',
-`del_flag` tinyint(0) not null default 0 comment '删除标识（true/已删除 false/未删除）',
-`created_time` datetime not null comment '创建时间',
-`updated_time` datetime default null comment '更新时间',
-primary key (`id`, `table_name`) using btree,
-unique index `table_unique`(`table_name`) using btree
-) comment = '代码生成器的每个表的配置' ;
 
 create table `sys_login_log`  (
 `id` int(0) not null auto_increment comment '主键',
@@ -726,101 +657,6 @@ create table `sys_user_filter` (
   primary key (`id`)
 )  comment='用户表格过滤记录';
 
-create table `sys_tenant` (
-    `id`             int not null auto_increment comment '主键',
-    `tenant_name`    varchar(128) not null comment '租户名称',
-    `datasource_id`  int not null comment '数据源ID（sys_datasource.id）',
-    `database_name`  varchar(64)  default null comment '数据库名称（初始化后自动赋值，不可修改）生成规则 tenant_{id}，同时作为路由 lookupKey',
-    `owner_type`     tinyint      not null default 1 comment '归属类型：1=企业 2=团队 3=个人 4=试用 5=内部',
-    `isolation_mode` tinyint      not null default 1 comment '隔离模式：1=独立库(当前支持) 2=共享库-行隔离(预留，需框架配套后开放)',
-    `expire_time`    datetime     default null comment '到期时间（试用租户用；NULL=长期有效）',
-    `init_status`    tinyint      not null default 0 comment '租户库初始化状态：0=未初始化 1=初始化中 2=成功 3=失败（初始化脚本统一放在指定目录与app一一对应）',
-    `application_code`  varchar(512) default null comment '关联应用code JSON集合',
-    `tenant_name_key` varchar(128) generated always as (case when `del_flag` = 0 then `tenant_name` else null end) stored comment '活跃租户名唯一键：删除后置 NULL 允许重建',
-    `created_by`     int not null comment '创建人',
-    `created_time`   datetime not null comment '创建时间',
-    `updated_by`     int default null comment '更新人',
-    `updated_time`   datetime default null comment '更新时间',
-    `inactive`       tinyint(1) not null default 0 comment '状态（true=已失活 false=未失活）',
-    `del_flag`       tinyint(1) not null default 0 comment '删除标识（true=已删除 false=未删除）',
-    `remark`         varchar(512) default null comment '备注',
-    primary key (`id`),
-    unique key `uk_tenant_name_active` (`tenant_name_key`)
-) comment = '租户主表';
-
-create table `sys_datasource` (
-    `id`               int not null auto_increment comment '主键',
-    `datasource_name`  varchar(128) not null comment '数据源名称（下拉显示用）',
-    `jdbc_url`         varchar(512) not null comment 'JDBC URL',
-    `username`         varchar(64)  not null comment '数据库账号',
-    `password_cipher`  varchar(512) not null comment '数据库密码密文（AES+Base64，密钥独立配置）',
-    `created_by`       int not null comment '创建人',
-    `created_time`     datetime not null comment '创建时间',
-    `updated_by`       int default null comment '更新人',
-    `updated_time`     datetime default null comment '更新时间',
-    `inactive`         tinyint(1) not null default 0 comment '状态（true=已失活 false=未失活）',
-    `del_flag`         tinyint(1) not null default 0 comment '删除标识',
-    `remark`           varchar(512) default null comment '备注',
-    primary key (`id`)
-)  comment = '数据源配置表';
-
-create table `sys_tenant_user` (
-    `id`           int not null auto_increment comment '主键',
-    `tenant_id`    int not null comment '租户ID',
-    `user_id`      int not null comment '用户ID（sys_user.id）',
-    `created_by`   int not null comment '创建人',
-    `created_time` datetime not null comment '创建时间',
-    `updated_by`   int default null comment '更新人',
-    `updated_time` datetime default null comment '更新时间',
-    `inactive`     tinyint(1) not null default 0 comment '状态',
-    `del_flag`     tinyint(1) not null default 0 comment '删除标识',
-    primary key (`id`),
-    unique key `uk_tenant_user` (`tenant_id`, `user_id`)
-) comment = '租户-用户关系';
-
-create table `sys_tenant_menu` (
-    `id`           int not null auto_increment comment '主键',
-    `tenant_id`    int not null comment '租户ID',
-    `menu_id`      int not null comment '菜单ID（sys_menu.id，master 库全局菜单树）',
-    `created_by`   int not null comment '创建人',
-    `created_time` datetime not null comment '创建时间',
-    `updated_by`   int default null comment '更新人',
-    `updated_time` datetime default null comment '更新时间',
-    `inactive`     tinyint(1) not null default 0 comment '状态',
-    `del_flag`     tinyint(1) not null default 0 comment '删除标识',
-    primary key (`id`),
-    unique key `uk_tenant_menu` (`tenant_id`, `menu_id`)
-)  comment = '租户-菜单白名单';
-
-CREATE TABLE IF NOT EXISTS `sys_tenant_init_task` (
-    `id`               bigint not null auto_increment comment '主键',
-    `task_no`          varchar(64) not null comment '任务号（SSE 订阅标识）',
-    `tenant_id`        int not null comment '租户ID',
-    `datasource_id`    int not null comment '数据源ID',
-    `database_name`    varchar(64) not null comment '目标库名 tenant_{id}',
-    `status`           tinyint not null default 0 comment '0运行中 1成功 2失败',
-    `current_step_code` varchar(32) default null comment 'DB_EXISTS_CHECK/CREATE_DATABASE/APP_SCRIPT/WRITE_BACK/DONE',
-    `progress`         int not null default 0 comment '进度 0-100',
-    `database_created` tinyint not null default 0 comment '本次任务是否由系统创建数据库',
-    `force_flag`       tinyint not null default 0 comment '是否重新初始化',
-    `application_codes` text comment 'application_code JSON 数组字符串',
-    `script_statuses`  text comment '各应用脚本执行状态 JSON',
-    `step_logs`        text comment '初始化步骤日志 JSON 数组，供轮询重建进度日志',
-    `error_code`       varchar(64) default null comment '错误码',
-    `error_message`    varchar(512) default null comment '脱敏错误摘要',
-    `started_time`     datetime default null comment '开始时间',
-    `finished_time`    datetime default null comment '结束时间',
-    `created_by`       int default null comment '创建人',
-    `created_time`     datetime default null comment '创建时间',
-    `updated_by`       int default null comment '更新人',
-    `updated_time`     datetime default null comment '更新时间',
-    `inactive`         tinyint(1) not null default 0 comment '状态',
-    `del_flag`         tinyint(1) not null default 0 comment '删除标识',
-    primary key (`id`),
-    unique key `uk_init_task_no` (`task_no`),
-    key `idx_init_task_tenant` (`tenant_id`, `status`)
-) engine=InnoDB default charset=utf8mb4 comment='租户初始化任务记录';
-
 INSERT INTO `sys_user` (`id`, `login_name`, `login_pwd`, `actual_name`, `email`, `gender`, `phone`, `department_id`, `administrator_flag`, `last_login_time`, `last_password_modified_date`, `used_password`, `remark`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (1, 'admin', '$2a$12$p0YZOtNeXqMIhTlJT.hBgOMMUsqZFfLMrcTvFY2UtdthhEb2YnBdq', 'Terry', '1@sina.com', 0, '13800000000', 1, 1, null, null, null, '超级管理员', 0, sysdate(), 0, sysdate(), 0, 0);
 INSERT INTO `sys_user` (`id`, `login_name`, `login_pwd`, `actual_name`, `email`, `gender`, `phone`, `department_id`, `administrator_flag`, `last_login_time`, `last_password_modified_date`, `used_password`, `remark`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (2, 'dev', '$2a$12$p0YZOtNeXqMIhTlJT.hBgOMMUsqZFfLMrcTvFY2UtdthhEb2YnBdq', '王大锤', '1@sina.com', 0, '13800000000', 1, 0, null, null, null, '普通用户', 0, sysdate(), 0, sysdate(), 0, 0);
 INSERT INTO `sys_user` (`id`, `login_name`, `login_pwd`, `actual_name`, `email`, `gender`, `phone`, `department_id`, `administrator_flag`, `last_login_time`, `last_password_modified_date`, `used_password`, `remark`, `created_by`, `created_time`, `updated_by`, `updated_time`, `inactive`, `del_flag`) VALUES (3, 'blaze', '$2a$12$p0YZOtNeXqMIhTlJT.hBgOMMUsqZFfLMrcTvFY2UtdthhEb2YnBdq', '演示账号（只读）', '1@sina.com', 0, '13800000000', 1, 0, null, null, null, '只读用户', 0, sysdate(), 0, sysdate(), 0, 0);
@@ -866,8 +702,6 @@ INSERT INTO `sys_config` (`id`, `config_name`, `config_key`, `config_value`, `re
 INSERT INTO `sys_config` (`id`, `config_name`, `config_key`, `config_value`, `remark`, `del_flag`, `created_time`, `updated_time`) VALUES (null, '密码过期后提醒文案', 'expired-password-reminder', '您的密码于{}已过期，请尽快修改密码。', '站内信', 0, sysdate(), sysdate());
 INSERT INTO `sys_config` (`id`, `config_name`, `config_key`, `config_value`, `remark`, `del_flag`, `created_time`, `updated_time`) VALUES (null, '密码过期后提醒频次', 'expired-password-reminder-frequency', '1', '1/一次 2/每次 0/从不', 0, sysdate(), sysdate());
 INSERT INTO `sys_config` (`id`, `config_name`, `config_key`, `config_value`, `remark`, `del_flag`, `created_time`, `updated_time`) VALUES (null, '导出后自动存储', 'export-auto-storage', 'yes', 'yes/启用 no/不启用', 0, sysdate(), sysdate());
-INSERT INTO `sys_help_doc_view_record` (`id`, `help_doc_id`, `user_id`, `page_view_count`, `del_flag`, `created_time`, `updated_time`) VALUES (1, 31, 1, 3, 0, sysdate(), sysdate());
-INSERT INTO `sys_help_doc_view_record` (`id`, `help_doc_id`, `user_id`, `page_view_count`, `del_flag`, `created_time`, `updated_time`) VALUES (4, 34, 1, 5, 0, sysdate(), sysdate());
 INSERT INTO `sys_change_log` (`id`, `version`, `type`, `publish_author`, `public_date`, `content`, `link`, `del_flag`, `created_time`, `updated_time`) VALUES (1, 'v1.0.0', 1, '王大锤', sysdate(), 'v1.0.0 版本正式上线，内容如下：\n\n1.【新增】增加用户姓名查询\n\n2.【新增】增加文件预览组件\n\n3.【新增】新增四级菜单\n', '', 0, sysdate(), sysdate());
 INSERT INTO `sys_change_log` (`id`, `version`, `type`, `publish_author`, `public_date`, `content`, `link`, `del_flag`, `created_time`, `updated_time`) VALUES (2, 'v1.0.1', 2, '王大锤', sysdate(), 'v1.0.1 版本正式更新上线，更新内容如下：\n\n1.【新增】增加用户姓名查询\n\n2.【新增】增加文件预览组件\n\n3.【新增】新增四级菜单\n', '', 0, sysdate(), sysdate());
 INSERT INTO `sys_change_log` (`id`, `version`, `type`, `publish_author`, `public_date`, `content`, `link`, `del_flag`, `created_time`, `updated_time`) VALUES (3, 'v1.0.2', 3, '王大锤', sysdate(), 'v1.0.2 版本bug修复，更新内容如下：\n\n1.【新增】增加用户姓名查询\n\n2.【新增】增加文件预览组件\n\n3.【新增】新增四级菜单\n', '', 0, sysdate(), sysdate());

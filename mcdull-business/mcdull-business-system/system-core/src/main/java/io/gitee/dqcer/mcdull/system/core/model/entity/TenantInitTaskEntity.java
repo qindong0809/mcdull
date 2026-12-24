@@ -12,7 +12,7 @@ import java.util.Date;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("sys_tenant_init_task")
+@TableName("platform_tenant_init_task")
 public class TenantInitTaskEntity extends BaseEntity<Long> {
 
     private String taskNo;

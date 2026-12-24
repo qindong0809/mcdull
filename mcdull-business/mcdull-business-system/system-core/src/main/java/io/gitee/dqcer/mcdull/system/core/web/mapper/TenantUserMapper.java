@@ -11,14 +11,14 @@ import java.util.Set;
 
 public interface TenantUserMapper extends BaseMapper<TenantUserEntity> {
 
-    @Select("SELECT tenant_id FROM sys_tenant_user WHERE user_id = #{userId} AND inactive = 0 AND del_flag = 0")
+    @Select("SELECT tenant_id FROM platform_tenant_user WHERE user_id = #{userId} AND inactive = 0 AND del_flag = 0")
     Set<Integer> selectTenantIdsByUserId(@Param("userId") Integer userId);
 
-    @Select("SELECT user_id FROM sys_tenant_user WHERE tenant_id = #{tenantId} AND inactive = 0 AND del_flag = 0")
+    @Select("SELECT user_id FROM platform_tenant_user WHERE tenant_id = #{tenantId} AND inactive = 0 AND del_flag = 0")
     Set<Integer> selectUserIdsByTenantId(@Param("tenantId") Integer tenantId);
 
     @Delete("<script>" +
-            "DELETE FROM sys_tenant_user WHERE tenant_id = #{tenantId} AND user_id IN " +
+            "DELETE FROM platform_tenant_user WHERE tenant_id = #{tenantId} AND user_id IN " +
             "<foreach collection='userIds' item='id' open='(' separator=',' close=')'>#{id}</foreach>" +
             "</script>")
     int deleteByTenantAndUsers(@Param("tenantId") Integer tenantId, @Param("userIds") List<Integer> userIds);
