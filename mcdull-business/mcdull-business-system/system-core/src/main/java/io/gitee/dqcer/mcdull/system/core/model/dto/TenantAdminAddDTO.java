@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
 /**
- * 平台侧为租户新增管理员（直连目标租户库写 sys_user，administrator_flag=1）。
+ * 平台侧为租户新增管理员（在平台库 sys_user 建档并关联 tenant_id，administrator_flag=1）。
  *
  * @author dqcer
  */

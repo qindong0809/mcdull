@@ -235,6 +235,7 @@ public class MenuServiceImpl
                     treeNode.setParentId(menu.getParentId());
                     treeNode.put("menuType", menu.getMenuType());
                     treeNode.put("contextMenuId", menu.getContextMenuId());
+                    treeNode.put("applicationCode", menu.getApplicationCode());
                     treeNode.setName(menu.getMenuName());
         });
     }
@@ -578,6 +579,7 @@ public class MenuServiceImpl
         routerVO.setMenuName(String.valueOf(tree.getName()));
         routerVO.setMenuType(Convert.toInt(tree.get("menuType")));
         routerVO.setContextMenuId(Convert.toInt(tree.get("contextMenuId")));
+        routerVO.setApplicationCode(Convert.toStr(tree.get("applicationCode")));
         return tree.getChildren();
     }
 

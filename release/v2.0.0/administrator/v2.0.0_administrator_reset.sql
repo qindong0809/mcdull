@@ -23,5 +23,6 @@ DROP TABLE IF EXISTS `platform_role`;
 DROP TABLE IF EXISTS `platform_user`;
 DROP TABLE IF EXISTS `platform_user_menu`;
 DROP TABLE IF EXISTS `platform_dept`;
+DROP TABLE IF EXISTS `sys_sql_log`;
 
 SET FOREIGN_KEY_CHECKS = 1;

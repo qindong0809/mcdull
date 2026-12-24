@@ -1,6 +1,8 @@
 43ac6eef5cf3f3430936e753bb6b93bdd09bb66ea369ff265edb3bcfb0119463  v2.0.0/tenant/system/v2.0.0_system.full.sql
-0487f16e1b4ba179725d94fe539d40133abb22cb2773ed74153472f168671dc5  v2.0.0/administrator/v2.0.0_administrator.full.sql
-3f89865736f59c0f6243d14a229e8702d05aea2a1850f0b84f0b7a2fe09f1657  v2.0.0/tenant/workflow/v2.0.0_workflow.full.sql
-2aa5a5952abe7b1daa7b91ea63489ddcf8fe8ed90d3e7d0ac10f098ba55576e9  v2.0.0/tenant/ticket/v2.0.0_ticket.full.sql
+0cd88efa4d2070ac851ef1d97ec4492b7bf2ce22e42981f4cf1e09139f2b7604  v2.0.0/administrator/v2.0.0_administrator.full.sql
+4c807c04957fcd436154b0ac88576f6152adba12bbecfcb81b93585cbf328bcd  v2.0.0/tenant/workflow/v2.0.0_workflow.full.sql
+7ec6d442198b94248763e4806eb84c91878b5fee57b3d39276e1c5c75fce4de2  v2.0.0/tenant/ticket/v2.0.0_ticket.full.sql
 195bce6cefbde906c7083945a81e805d9c7a262ba12f62471c8b9b6ea4583037  v2.0.0/tenant/system/v2.0.0_system_reset.sql
-3d45a65ba78ac9292da8cc065ea0084021f1b0caaa364c36a17678382a612e14  v2.0.0/administrator/v2.0.0_administrator_reset.sql
+03f50effb4ba869afdbb95115e3e088058219373912cc2e4887db0b3c6417540  v2.0.0/administrator/v2.0.0_administrator_reset.sql
+8e2b6662d9181f70bd7d3aabf9622478044efdebed9177bf435a7fee79b69a7b  v2.0.0/tenant/workflow/v2.0.0_workflow_reset.sql
+9df232178004cda57d4bebee70d7cf12a1e7ca0848a68c0cc924ed795b8763d2  v2.0.0/tenant/ticket/v2.0.0_ticket_reset.sql

@@ -178,9 +178,10 @@ public class TenantInitExecutor {
             progress(task, TenantInitStepEnum.DB_EXISTS_CHECK, 10, "预检目标库 " + task.getDatabaseName());
             boolean exists = databaseExists(serverUrl, datasource.getUsername(), password, task.getDatabaseName());
             // 非 force 且目标库已存在时，仅当该库不是本租户已初始化的库（如未知同名库）才拒绝；
-            // 已归属本租户的库允许继续，按 sys_sql_log 台账增量补齐新开通应用的脚本
-            boolean ownedByTenant = task.getDatabaseName().equals(tenant.getDatabaseName())
-                    && TenantInitStatusEnum.SUCCESS.getCode().equals(tenant.getInitStatus());
+            // 已归属本租户的库允许继续，按 sys_sql_log 台账增量补齐新开通应用的脚本。
+            // 注意：start() 已在异步执行前把 initStatus 置为 RUNNING，故不能用 initStatus == SUCCESS
+            // 判断归属；tenant.database_name 仅在初始化成功后写回，与 task.databaseName 相等即表明库已归属本租户。
+            boolean ownedByTenant = task.getDatabaseName().equals(tenant.getDatabaseName());
             if (exists && !ownedByTenant && !Boolean.TRUE.equals(task.getDatabaseCreated())
                     && !Boolean.TRUE.equals(task.getForceFlag())) {
                 fail(task, stepCode, "system.tenant.database.exists");
