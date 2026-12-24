@@ -16,7 +16,7 @@ public interface ITenantAuthService {
 
     void removeUsers(Integer tenantId, List<Integer> userIds);
 
-    /** 平台侧直连目标租户库新建管理员（administrator_flag=1） */
+    /** 平台侧在平台库 sys_user 新建管理员并关联 tenant_id（administrator_flag=1） */
     Integer createAdmin(TenantAdminAddDTO dto);
 
     List<MenuTreeVO> menuTree(Integer tenantId, String applicationCode);
@@ -24,8 +24,6 @@ public interface ITenantAuthService {
     void saveMenus(Integer tenantId, List<Integer> menuIds);
 
     Set<Integer> authorizedTenantIds(Integer userId);
-
-    Set<Integer> allActiveTenantIds();
 
     List<TenantVO> tenantList(Set<Integer> tenantIds);
 

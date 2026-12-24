@@ -3,6 +3,7 @@ package io.gitee.dqcer.mcdull.system.core.web.service.impl;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.base.storage.IMutableUserSession;
@@ -28,12 +29,15 @@ import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.AntPathMatcher;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 public class TenantAuthServiceImpl implements ITenantAuthService {
+
+    private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
 
     @Resource
     private TenantUserMapper tenantUserMapper;
@@ -139,12 +143,6 @@ public class TenantAuthServiceImpl implements ITenantAuthService {
     }
 
     @Override
-    public Set<Integer> allActiveTenantIds() {
-        return tenantMapper.selectList(activeTenantQuery()).stream()
-                .map(TenantEntity::getId).collect(Collectors.toSet());
-    }
-
-    @Override
     public List<TenantVO> tenantList(Set<Integer> tenantIds) {
         if (tenantIds == null || tenantIds.isEmpty()) {
             return Collections.emptyList();
@@ -204,13 +202,15 @@ public class TenantAuthServiceImpl implements ITenantAuthService {
         if (session == null || StrUtil.isBlank(session.getUserId())) {
             throw new BusinessException("system.tenant.forbidden");
         }
-        if (Boolean.TRUE.equals(session.getAdministratorFlag())) {
+        // 平台后台（/platform/**，platform_user 会话）承担租户建档、初始化与授权配置职责，
+        // 不属于租户业务访问；业务端用户（sys_user）一律按 platform_tenant_user 实时校验，
+        // administrator_flag 不再豁免租户授权。
+        String requestUrl = session.getRequestUrl();
+        if (StrUtil.isNotBlank(requestUrl)
+                && PATH_MATCHER.match(GlobalConstant.ADMINISTRATOR_PATH + GlobalConstant.ALL_PATTERNS, requestUrl)) {
             return;
         }
-        Set<Integer> authorized = session.getTenantIds();
-        if (authorized == null || authorized.isEmpty()) {
-            authorized = this.authorizedTenantIds(Integer.valueOf(session.getUserId()));
-        }
+        Set<Integer> authorized = this.authorizedTenantIds(Integer.valueOf(session.getUserId()));
         if (authorized == null || !authorized.contains(tenantId)) {
             throw new BusinessException("system.tenant.forbidden");
         }

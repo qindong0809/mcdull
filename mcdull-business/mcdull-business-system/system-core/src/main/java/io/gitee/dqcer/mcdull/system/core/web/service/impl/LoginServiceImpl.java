@@ -310,9 +310,7 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
         if (tenantId == null || CollUtil.isEmpty(menuList)) {
             return menuList;
         }
-        Set<Integer> accessible = BooleanUtil.isTrue(userEntity.getAdministratorFlag())
-                ? tenantAuthService.allActiveTenantIds()
-                : tenantAuthService.authorizedTenantIds(userEntity.getId());
+        Set<Integer> accessible = tenantAuthService.authorizedTenantIds(userEntity.getId());
         if (!accessible.contains(tenantId)) {
             throw new BusinessException("system.tenant.forbidden");
         }
@@ -345,9 +343,7 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
     }
 
     private List<TenantVO> buildTenantList(UserEntity userEntity) {
-        Set<Integer> tenantIds = BooleanUtil.isTrue(userEntity.getAdministratorFlag())
-                ? tenantAuthService.allActiveTenantIds()
-                : tenantAuthService.authorizedTenantIds(userEntity.getId());
+        Set<Integer> tenantIds = tenantAuthService.authorizedTenantIds(userEntity.getId());
         return tenantAuthService.tenantList(tenantIds);
     }
 

@@ -2,7 +2,6 @@ package io.gitee.dqcer.mcdull.system.core.flow.login;
 
 import cn.dev33.satoken.stp.StpUtil;
 import cn.hutool.core.lang.Dict;
-import cn.hutool.core.util.BooleanUtil;
 import cn.hutool.core.util.ObjectUtil;
 import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.storage.CacheUserSession;
@@ -70,9 +69,7 @@ public class Authority implements ProcessHandler<LoginContext> {
         CacheUserSession cache = new CacheUserSession();
         cache.setUserId(String.valueOf(entity.getId()));
         cache.setTenantId(entity.getDepartmentId());
-        cache.setTenantIds(BooleanUtil.isTrue(entity.getAdministratorFlag())
-                ? tenantAuthService.allActiveTenantIds()
-                : tenantAuthService.authorizedTenantIds(entity.getId()));
+        cache.setTenantIds(tenantAuthService.authorizedTenantIds(entity.getId()));
         cache.setAdministratorFlag(entity.getAdministratorFlag());
         cache.setLoginName(entity.getLoginName());
         // 多角色时按 roleId 升序取最小值，保证缓存 key 稳定不漂移

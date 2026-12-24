@@ -1,5 +1,6 @@
 package io.gitee.dqcer.mcdull.system.core.web.service.impl;
 
+import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.system.core.model.entity.UserEntity;
 import io.gitee.dqcer.mcdull.system.core.model.vo.MenuVO;
 import io.gitee.dqcer.mcdull.system.core.web.service.ITenantAuthService;
@@ -12,9 +13,11 @@ import java.util.List;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class LoginServiceImplMenuFilterTest {
@@ -68,6 +71,19 @@ class LoginServiceImplMenuFilterTest {
 
         assertEquals(1, result.size());
         assertEquals(500, result.get(0).getMenuId());
+    }
+
+    @Test
+    void administratorFlagDoesNotBypassTenantAuthorization() {
+        UserEntity admin = new UserEntity();
+        admin.setId(7);
+        admin.setAdministratorFlag(true);
+
+        assertThrows(BusinessException.class,
+                () -> ReflectionTestUtils.invokeMethod(service, "filterMenuByTenant",
+                        List.of(menu(1, "workflow")), 99, admin));
+
+        verify(tenantAuthService).authorizedTenantIds(7);
     }
 
     @SuppressWarnings("unchecked")

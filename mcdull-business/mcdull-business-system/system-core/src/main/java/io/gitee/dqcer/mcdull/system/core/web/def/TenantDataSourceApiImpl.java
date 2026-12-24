@@ -69,18 +69,17 @@ public class TenantDataSourceApiImpl implements TenantDataSourceApi {
             return InnerResult.error(TenantCode.TENANT_FORBIDDEN);
         }
 
-        if (!Boolean.TRUE.equals(administratorFlag)) {
-            if (userId == null || userId.isBlank()) {
+        // 管理员标识不再豁免租户授权：所有用户必须命中 platform_tenant_user 关联才允许路由到目标租户库
+        if (userId == null || userId.isBlank()) {
+            return InnerResult.error(TenantCode.TENANT_FORBIDDEN);
+        }
+        try {
+            Set<Integer> authorized = tenantAuthService.authorizedTenantIds(Integer.valueOf(userId));
+            if (authorized == null || !authorized.contains(tenantId)) {
                 return InnerResult.error(TenantCode.TENANT_FORBIDDEN);
             }
-            try {
-                Set<Integer> authorized = tenantAuthService.authorizedTenantIds(Integer.valueOf(userId));
-                if (authorized == null || !authorized.contains(tenantId)) {
-                    return InnerResult.error(TenantCode.TENANT_FORBIDDEN);
-                }
-            } catch (NumberFormatException ex) {
-                return InnerResult.error(TenantCode.TENANT_FORBIDDEN);
-            }
+        } catch (NumberFormatException ex) {
+            return InnerResult.error(TenantCode.TENANT_FORBIDDEN);
         }
 
         InnerResult<RemoteTenantDataSourceInfoVO> dsResult = buildTenantDataSource(tenantId);
