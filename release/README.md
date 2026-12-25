@@ -8,9 +8,6 @@
 release/
 ├─ v2.0.0/                                    # v2.0.0 版本发布包
 │   ├─ tenant/
-│   │   ├─ system/
-│   │   │   ├─ v2.0.0_system.full.sql         # 全量：业务系统 schema 快照（手工维护）
-│   │   │   └─ v2.0.0_system_reset.sql        # 重置：删业务系统表（危险，需配合 full.sql）
 │   │   ├─ workflow/
 │   │   │   ├─ v2.0.0_workflow.full.sql       # 全量：工作流系统 schema 快照（手工维护）
 │   │   │   └─ v2.0.0_workflow_reset.sql      # 重置：删工作流业务表（危险，需配合 full.sql）
@@ -18,14 +15,14 @@ release/
 │   │       ├─ v2.0.0_ticket.full.sql         # 全量：工单系统 schema 快照（手工维护）
 │   │       └─ v2.0.0_ticket_reset.sql        # 重置：删工单表（危险，需配合 full.sql）
 │   └─ administrator/
-│       ├─ v2.0.0_administrator.full.sql      # 全量：平台管理系统 schema 快照（手工维护）
-│       └─ v2.0.0_administrator_reset.sql     # 重置：删平台管理系统表（危险，需配合 full.sql）
+│       ├─ v2.0.0_administrator.full.sql      # 全量：sys_* / blaze_* 业务系统与平台管理系统 schema 快照（手工维护）
+│       └─ v2.0.0_administrator_reset.sql     # 重置：删业务系统与平台管理系统表（危险，需配合 full.sql）
 ├─ ORDER.txt                                 # 执行顺序
 └─ CHECKSUMS.txt                             # 产物校验和
 ```
 
 > 当前仓库不保留 `sql/` 历史增量目录；全新库直接执行对应系统的 `*.full.sql`。
-> `sys_sql_log` 台账表由 `v2.0.0_system.full.sql` 创建，其他模块全量脚本以 `CREATE TABLE IF NOT EXISTS` 复用。
+> `sys_sql_log` 台账表由 `v2.0.0_administrator.full.sql` 创建，其他模块全量脚本以 `CREATE TABLE IF NOT EXISTS` 复用。
 
 ## 全量的维护规则（重要）
 
@@ -40,7 +37,7 @@ release/
 
 ## 使用方式
 
-- **全新库**：按 `ORDER.txt` 顺序执行 `system`、`administrator`、`workflow`、`ticket` 的 `*.full.sql`。
+- **全新库**：按 `ORDER.txt` 顺序执行 `administrator`、`workflow`、`ticket` 的 `*.full.sql`。
 - **已有库重置（危险）**：按 `ORDER.txt` 中重置段落执行对应 `*_reset.sql`，再执行对应 `*.full.sql` 重建。
 - 模块变更完成后同步更新 `CHECKSUMS.txt`。
 

@@ -609,7 +609,7 @@ cd mcdull
 ```bash
 # 台账表 + 全量脚本（必须）
 release/sql/00_bootstrap.sql
-release/v2.0.0/system/v2.0.0_system.full.sql
+release/v2.0.0/administrator/v2.0.0_administrator.full.sql
 release/v2.0.0/workflow/v2.0.0_workflow.full.sql
 
 # 可选：行政区域数据、Focus 业务
