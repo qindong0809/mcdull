@@ -1252,9 +1252,8 @@ INSERT IGNORE INTO `platform_i18n_message`
 (21, 'frontend', 'platform', 'platform.scheduler.task.query', '{"zh_CN":"任务查询","en_US":"Query Tasks"}', 1, 1, sysdate(), NULL, NULL, 0, 0),
 (22, 'frontend', 'platform', 'platform.scheduler.history.query', '{"zh_CN":"执行记录查询","en_US":"Query Execution History"}', 1, 1, sysdate(), NULL, NULL, 0, 0);
 
--- 租户业务菜单全局目录：平台侧 /api/platform/tenant/menu/tree 与登录菜单白名单
--- 均从 master 库 sys_menu 读取；与 tenant/ticket/v2.0.0_ticket.full.sql 中的菜单树
--- 保持相同 ID 与 application_code，保证平台勾选的菜单 ID 与租户库菜单一致。
+-- Ticket 业务菜单目录（application_code='ticket'，code 以 ticket: 开头）：
+-- 平台侧 /api/platform/tenant/menu/tree 与登录菜单白名单均从 master 库 sys_menu 读取。
 -- sys_menu 由本脚本前文创建。
 INSERT IGNORE INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES
 (9000, 'Ticket 工单', 1, 0, 10, NULL, 'ticket:group', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),

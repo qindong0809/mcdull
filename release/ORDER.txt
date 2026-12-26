@@ -1,14 +1,20 @@
 # SQL 执行顺序（# 为注释）
+# 分库说明：administrator 脚本在 master（平台库）执行；
+# tenant/ 下脚本由 TenantInitExecutor 在各租户库（tenant_{id}）按开通应用执行。
 
-# 全新库：按系统执行 full（administrator 脚本先创建 sys_sql_log 台账表）
+# 全新 master 库（先执行，建 sys_sql_log 台账及 sys_* / blaze_* / platform_* 表）
 v2.0.0/administrator/v2.0.0_administrator.full.sql
+
+# 全新租户库（按开通应用顺序执行；workflow 建租户库 sys_sql_log 台账）
 v2.0.0/tenant/workflow/v2.0.0_workflow.full.sql
 v2.0.0/tenant/ticket/v2.0.0_ticket.full.sql
 
-# 已有库重置（危险：先删对应系统全部表，再重新执行 full）
+# 已有库重置（危险：先删对应库全部表，再重新执行 full）
+# master 库：
 # v2.0.0/administrator/v2.0.0_administrator_reset.sql
+# v2.0.0/administrator/v2.0.0_administrator.full.sql
+# 租户库：
 # v2.0.0/tenant/workflow/v2.0.0_workflow_reset.sql
 # v2.0.0/tenant/ticket/v2.0.0_ticket_reset.sql
-# v2.0.0/administrator/v2.0.0_administrator.full.sql
 # v2.0.0/tenant/workflow/v2.0.0_workflow.full.sql
 # v2.0.0/tenant/ticket/v2.0.0_ticket.full.sql

@@ -564,9 +564,12 @@ mcdull/
 │   ├── mcdull-ai              # AI 相关功能
 │   └── mcdull-agent           # AI Agent 服务
 ├── doc/                       # 项目文档
-└── release/                   # 数据库脚本与版本发布包
-    ├── sql/                   # 源脚本（按系统归集）
-    └── v2.0.0/                # v2.0.0 全量/增量发布包
+└── release/                   # 数据库脚本与版本发布包（详见 release/README.md）
+    ├── ORDER.txt              # 执行顺序
+    ├── CHECKSUMS.txt          # 产物校验和
+    └── v2.0.0/                # v2.0.0 全量发布包
+        ├── administrator/     # master 库全量/重置脚本
+        └── tenant/            # 租户库全量/重置脚本（workflow、ticket）
 ```
 
 业务模块沿用 framework 的命名，按需采用四段式拆分（与 `mcdull-business/README.md` 一致）：
@@ -604,20 +607,18 @@ cd mcdull
 
 **2. 初始化数据库**
 
-详见 `release/ORDER.txt`。全新库按序执行：
+详见 `release/ORDER.txt` 与 `release/README.md`。脚本按库分属：
 
 ```bash
-# 台账表 + 全量脚本（必须）
-release/sql/00_bootstrap.sql
+# master（平台库）：建 sys_sql_log 台账及 sys_* / blaze_* / platform_* 表（必须）
 release/v2.0.0/administrator/v2.0.0_administrator.full.sql
-release/v2.0.0/workflow/v2.0.0_workflow.full.sql
 
-# 可选：行政区域数据、Focus 业务
-release/sql/sys_area.sql
-release/sql/focus.sql
+# 租户库（tenant_{id}）：按开通应用执行，由 TenantInitExecutor 自动加载
+release/v2.0.0/tenant/workflow/v2.0.0_workflow.full.sql
+release/v2.0.0/tenant/ticket/v2.0.0_ticket.full.sql
 ```
 
-已有库升级执行 `release/v2.0.0/<system>/v2.0.0_<system>_upgrade.sql`。源脚本变更后运行 `release/build-full.ps1` 重新生成全量。
+全量脚本为当前 schema 的干净快照；已有库需重建时，先执行对应 `*_reset.sql` 再执行对应 `*.full.sql`（危险：会删表，执行前请备份）。脚本变更后同步更新 `release/CHECKSUMS.txt`。
 
 **3. 配置 Nacos**
 

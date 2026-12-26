@@ -384,45 +384,5 @@ create table `tk_knowledge_article` (
   primary key (`id`), key `idx_tenant_status` (`tenant_id`,`status`)
 ) comment='知识文章';
 
--- Ticket 菜单树（application_code='ticket'，code 以 ticket: 开头，分组生效前提）
-INSERT IGNORE INTO `sys_menu` (`id`, `menu_name`, `menu_type`, `parent_id`, `sort`, `perms_type`, `code`, `context_menu_id`, `frame_flag`, `frame_url`, `cache_flag`, `visible_flag`, `inactive`, `del_flag`, `created_by`, `created_time`, `updated_by`, `updated_time`, `application_code`) VALUES
-(9000, 'Ticket 工单', 1, 0, 10, NULL, 'ticket:group', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9001, '员工服务门户', 1, 9000, 1, NULL, 'ticket:portal:group', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9002, '服务门户首页', 2, 9001, 1, NULL, 'ticket:portal:home:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9003, '服务目录', 2, 9001, 2, NULL, 'ticket:portal:catalog:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9004, '我的申请', 2, 9001, 3, NULL, 'ticket:portal:my-tickets:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9005, '待我审批', 2, 9001, 4, NULL, 'ticket:portal:approvals:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9010, '工单运营工作台', 1, 9000, 2, NULL, 'ticket:workspace:group', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9011, '运营总览', 2, 9010, 1, NULL, 'ticket:workspace:overview:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9012, '工单受理', 2, 9010, 2, NULL, 'ticket:workspace:tickets:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9013, '我的处理', 2, 9010, 3, NULL, 'ticket:workspace:processing:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9014, 'SLA 监控', 2, 9010, 4, NULL, 'ticket:workspace:sla:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9015, '团队运营', 2, 9010, 5, NULL, 'ticket:workspace:team:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9020, 'Ticket 管理', 1, 9000, 3, NULL, 'ticket:admin:group', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9021, '服务目录管理', 2, 9020, 1, NULL, 'ticket:admin:catalog:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9022, '工单类型', 2, 9020, 2, NULL, 'ticket:admin:type:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9023, '动态表单', 2, 9020, 3, NULL, 'ticket:admin:form:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9024, '审批配置', 2, 9020, 4, NULL, 'ticket:admin:approval:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9025, 'SLA 策略', 2, 9020, 5, NULL, 'ticket:admin:sla:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9026, '处理组', 2, 9020, 6, NULL, 'ticket:admin:group:page', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9030, '创建工单', 3, 9004, 1, 1, 'ticket:create', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9031, '查看详情', 3, 9004, 2, 1, 'ticket:read', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9032, '受理', 3, 9012, 1, 1, 'ticket:accept', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9033, '分派', 3, 9012, 2, 1, 'ticket:assign', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9034, '转派', 3, 9013, 1, 1, 'ticket:transfer', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9035, '处理', 3, 9013, 2, 1, 'ticket:handle', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9036, '评论', 3, 9004, 3, 1, 'ticket:comment', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9037, '确认解决', 3, 9004, 4, 1, 'ticket:confirm', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9038, '关闭', 3, 9012, 3, 1, 'ticket:close', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9039, '重开', 3, 9012, 4, 1, 'ticket:reopen', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9040, '审批处理', 3, 9005, 1, 1, 'ticket:approval', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9041, '运营查询', 3, 9011, 1, 1, 'ticket:workspace', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9042, '服务目录配置', 3, 9021, 1, 1, 'ticket:admin:catalog', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9043, '工单类型配置', 3, 9022, 1, 1, 'ticket:admin:type', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9044, '表单配置', 3, 9023, 1, 1, 'ticket:admin:form', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9045, '审批配置', 3, 9024, 1, 1, 'ticket:admin:approval', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9046, 'SLA 配置', 3, 9025, 1, 1, 'ticket:admin:sla', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket'),
-(9047, '处理组配置', 3, 9026, 1, 1, 'ticket:admin:group', NULL, 0, NULL, 0, 1, 0, 0, 1, sysdate(), NULL, NULL, 'ticket');
-
 INSERT IGNORE INTO sys_sql_log(`system`, `scope`, `version`, `script_name`, `applied_time`)
        VALUES ('ticket', 'tenant', 'v2.0.0', 'v2.0.0_ticket.full', NOW());
