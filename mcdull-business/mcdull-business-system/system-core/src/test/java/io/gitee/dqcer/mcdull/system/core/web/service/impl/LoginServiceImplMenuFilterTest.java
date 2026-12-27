@@ -86,6 +86,42 @@ class LoginServiceImplMenuFilterTest {
         verify(tenantAuthService).authorizedTenantIds(7);
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void tenantAdminSeesAllWhitelistedMenusRegardlessOfApplicationCodes() {
+        UserEntity admin = new UserEntity();
+        admin.setId(7);
+        admin.setAdministratorFlag(true);
+        MenuVO workflowMenu = menu(1, "workflow");
+        MenuVO ticketMenu = menu(3, "ticket");
+        MenuVO platformMenu = menu(2, "system");
+        // 应用开通列表不含 workflow/ticket，但菜单白名单包含它们
+        when(tenantAuthService.applicationCodes(12)).thenReturn(List.of("hr"));
+        when(tenantAuthService.menuIds(12)).thenReturn(Set.of(1, 3));
+
+        List<MenuVO> result = (List<MenuVO>) ReflectionTestUtils.invokeMethod(
+                service, "filterMenuByTenant", List.of(workflowMenu, ticketMenu, platformMenu), 12, admin);
+
+        assertEquals(3, result.size());
+        assertTrue(result.stream().map(MenuVO::getMenuId).toList().containsAll(List.of(1, 3, 2)));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void tenantAdminEmptyWhitelistStillKeepsOnlyPlatformMenus() {
+        UserEntity admin = new UserEntity();
+        admin.setId(7);
+        admin.setAdministratorFlag(true);
+        when(tenantAuthService.applicationCodes(12)).thenReturn(List.of("workflow"));
+        when(tenantAuthService.menuIds(12)).thenReturn(Collections.emptySet());
+
+        List<MenuVO> result = (List<MenuVO>) ReflectionTestUtils.invokeMethod(
+                service, "filterMenuByTenant", List.of(menu(1, "workflow"), menu(2, "system")), 12, admin);
+
+        assertEquals(1, result.size());
+        assertEquals(2, result.get(0).getMenuId());
+    }
+
     @SuppressWarnings("unchecked")
     private List<MenuVO> filter(List<MenuVO> menus) {
         UserEntity user = new UserEntity();

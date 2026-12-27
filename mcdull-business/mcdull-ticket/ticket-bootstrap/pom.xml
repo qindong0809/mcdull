@@ -72,6 +72,12 @@
             <artifactId>mcdull-framework-starter-security</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- 编译期需要 @EnableFeignClients（starter-feign 为 runtime，不提供编译期类路径） -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>mcdull-framework-api-feign</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>mcdull-framework-starter-feign</artifactId>
@@ -97,6 +103,11 @@
             <groupId>${project.groupId}</groupId>
             <artifactId>mcdull-framework-starter-scheduler</artifactId>
             <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

@@ -1,5 +1,7 @@
 package io.gitee.dqcer.mcdull.framework.security.advice;
 
+import cn.dev33.satoken.exception.NotPermissionException;
+import cn.dev33.satoken.exception.NotRoleException;
 import cn.dev33.satoken.exception.SaTokenException;
 import io.gitee.dqcer.mcdull.framework.base.help.ExceptionHelp;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
@@ -44,18 +46,26 @@ public class SaTokenExceptionAdvice {
     }
 
     /**
-     * 按 sa-token 的异常状态码细分提示语
+     * 区分「登录态失效（401）」与「权限不足（403）」：
+     * <ul>
+     *     <li>权限/角色校验异常 → 403，前端仅提示无权限，不清理登录态、不跳转登录页</li>
+     *     <li>token 过期（11016）→ 401，提示认证已过期并重新登录</li>
+     *     <li>其余未登录/凭证异常 → 401，提示认证失败并重新登录</li>
+     * </ul>
      *
      * @param exception sa-token 异常
      * @return {@link Result}
      */
     public Result<?> toResult(SaTokenException exception) {
         LogHelp.error(log, "{}. handlerSaTokenException.", UserContextHolder.print(), exception);
-        CodeEnum codeEnum = switch (exception.getCode()) {
-            case 11016 -> CodeEnum.TIMEOUT_LOGIN;
-            case 11051 -> CodeEnum.POWER_CHECK_MODULE;
-            default -> CodeEnum.UN_AUTHORIZATION;
-        };
+        CodeEnum codeEnum;
+        if (exception instanceof NotPermissionException || exception instanceof NotRoleException) {
+            codeEnum = CodeEnum.POWER_CHECK_MODULE;
+        } else if (exception.getCode() == 11016) {
+            codeEnum = CodeEnum.TIMEOUT_LOGIN;
+        } else {
+            codeEnum = CodeEnum.UN_AUTHORIZATION;
+        }
         return Result.error(codeEnum.getCode(), message(codeEnum.getMessage()), ExceptionHelp.buildStackStr(exception));
     }
 

@@ -1,12 +1,19 @@
 package io.gitee.dqcer.mcdull.system.core.web.manager;
 
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
+import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
 import io.gitee.dqcer.mcdull.framework.redis.cache.ICache;
+import io.gitee.dqcer.mcdull.system.core.config.constants.CacheConstants;
 import jakarta.annotation.Resource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 统一缓存清理，供所有租户状态/用户变更入口调用。
@@ -15,6 +22,8 @@ import java.util.List;
  */
 @Component
 public class TenantCacheEvictManager {
+
+    private static final Logger log = LoggerFactory.getLogger(TenantCacheEvictManager.class);
 
     private static final String TENANT_INIT_CACHE_MARKER = "tenant:init:";
     private static final String ROUTE_CACHE_MARKER = "tenant:route:";
@@ -43,7 +52,7 @@ public class TenantCacheEvictManager {
         }
     }
 
-    /** 用户授权变更：清该用户所有租户的路由决策缓存 */
+    /** 用户授权变更：清该用户所有租户的路由决策缓存及用户菜单缓存 */
     public void clearUser(Integer userId) {
         if (userId == null) {
             return;
@@ -56,6 +65,7 @@ public class TenantCacheEvictManager {
             }
         }
         deleteRouteKeys(routeKeys);
+        clearUserMenuCache(userId);
     }
 
     /** 初始化任务状态变更 */
@@ -94,5 +104,23 @@ public class TenantCacheEvictManager {
             return;
         }
         cache.delete(keys.toArray(String[]::new));
+    }
+
+    /**
+     * 清理当前用户信息（含菜单/租户列表）缓存：
+     * 平台保存租户菜单白名单或调整用户租户授权后，必须让已登录用户重新计算菜单，
+     * 否则会一直命中旧 LogonVO 缓存直到 TTL 过期。
+     */
+    private void clearUserMenuCache(Integer userId) {
+        try {
+            String prefix = CacheConstants.BUSINESS_CACHE + CacheConstants.CACHE_KEY_PREFIX_SEPARATOR
+                    + StrUtil.format(CacheConstants.CURRENT_USER_MENU_CACHE_PREFIX, userId);
+            Set<String> keys = cache.keysByPrefix(prefix);
+            if (CollUtil.isNotEmpty(keys)) {
+                cache.delete(keys.toArray(String[]::new));
+            }
+        } catch (Exception e) {
+            LogHelp.error(log, "clearUserMenuCache error, userId: {}", userId, e);
+        }
     }
 }

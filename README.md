@@ -641,7 +641,7 @@ mvn clean install
 1. Nacos（服务注册中心）
 2. `mcdull-gateway`（API 网关）
 3. `mcdull-business-system`（系统核心服务，其他服务依赖）
-4. 其他业务服务（system / blaze / focus / workflow / demo，按需启动）
+4. 其他业务服务（system / blaze / focus / workflow / demo / ticket，按需启动）
 
 **6. 启动前端**
 
@@ -718,7 +718,7 @@ mvn -B -pl mcdull-business/mcdull-business-demo/demo-core test -Dtest=DemoTaskEn
 - IDE：IntelliJ IDEA（推荐）
 - 激活 profile：`SPRING_PROFILES_ACTIVE=local`
 - 配置文件：各 `*-bootstrap/src/main/resources/application-local.yml`（仅本地默认值）
-- 数据库：**所有数据源连接信息统一由 system 服务提供**。仅 system-bootstrap 通过 `SYSTEM_DB_HOST` / `SYSTEM_DB_USER` / `SYSTEM_DB_PASSWORD` 持有本地管理库连接；blaze / focus / workflow / demo 禁止配置任何本地数据源连接串（包括 `spring.datasource.url` 与 `mcdull.scheduler.data-source-url`），租户库与统一调度库的连接信息均通过 system-api 获取，详见 `doc/架构分层与依赖治理规范.md` 第九节
+- 数据库：**所有数据源连接信息统一由 system 服务提供**。仅 system-bootstrap 通过 `SYSTEM_DB_HOST` / `SYSTEM_DB_USER` / `SYSTEM_DB_PASSWORD` 持有本地管理库连接；blaze / focus / workflow / demo / ticket 禁止配置任何本地数据源连接串（包括 `spring.datasource.url` 与 `mcdull.scheduler.data-source-url`），租户库与统一调度库的连接信息均通过 system-api 获取，详见 `doc/架构分层与依赖治理规范.md` 第九节
 - Redis：默认本机实例，可用 `*_REDIS_HOST` 等环境变量覆盖
 - Nacos：全环境默认启用，需保证 `NACOS_ADDR` 可达
 

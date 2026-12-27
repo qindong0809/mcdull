@@ -36,9 +36,9 @@ public enum CodeEnum implements ICode {
 	UN_AUTHORIZATION(401, "framework.authentication.failure"),
 
 	/**
-	 * 认证过期
+	 * 认证过期（属于登录态失效，前端据此重新登录；403 仅表示权限不足）
 	 */
-	TIMEOUT_LOGIN(403, "framework.authentication.expired"),
+	TIMEOUT_LOGIN(401, "framework.authentication.expired"),
 
 	/**
 	 * 参数异常

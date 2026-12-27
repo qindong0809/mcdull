@@ -317,6 +317,9 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
 
         List<String> applicationCodes = tenantAuthService.applicationCodes(tenantId);
         Set<Integer> whitelist = tenantAuthService.menuIds(tenantId);
+        // 租户管理员默认可见该租户菜单白名单内的全部菜单，不受应用开通列表二次裁剪；
+        // 普通用户仍需「应用开通 ∩ 菜单白名单」
+        boolean tenantAdmin = Boolean.TRUE.equals(userEntity.getAdministratorFlag());
         Map<Integer, MenuVO> menuMap = menuList.stream()
                 .filter(menu -> ObjUtil.isNotNull(menu.getMenuId()))
                 .collect(Collectors.toMap(MenuVO::getMenuId, menu -> menu, (a, b) -> a));
@@ -324,7 +327,7 @@ public class LoginServiceImpl extends GenericLogic implements ILoginService {
         for (MenuVO menu : menuList) {
             String applicationCode = StrUtil.blankToDefault(menu.getApplicationCode(), "system");
             boolean platformMenu = "system".equals(applicationCode);
-            boolean tenantMenu = applicationCodes.contains(applicationCode);
+            boolean tenantMenu = tenantAdmin || applicationCodes.contains(applicationCode);
             // 白名单为空表示租户未配置任何菜单，不得放行为全部租户菜单；平台菜单仍按平台权限放行
             boolean allowed = !whitelist.isEmpty() && whitelist.contains(menu.getMenuId());
             if (platformMenu || (tenantMenu && allowed)) {

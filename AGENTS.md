@@ -554,6 +554,8 @@ graph TB
 | ② 业务服务 Same-Token + 登录态 | Servlet | 第二道闸，同时解析用户会话（按 URL 选 StpLogic） | `AuthSessionFilter` |
 | ③ 注解式权限校验 | 方法级 | 细粒度权限/角色控制 | `@SaCheckEL` / `@SaCheckPermission` + `AuditAspect`（写权限码入 UserSession） |
 
+> **返回码约定**：`401` = 登录态失效（未登录 / 认证过期 / 凭证非法），前端清理登录态并跳转登录页；`403` = 权限不足（菜单/按钮权限、角色、租户越权），前端仅提示"权限不足"，**不清理登录态、不跳转登录页**。`SaTokenExceptionAdvice` 按异常类型区分：`NotPermissionException` / `NotRoleException` → 403，其余 Sa-Token 异常 → 401（`TIMEOUT_LOGIN` 亦为 401）。
+
 #### 多账号体系（StpKit 三账号）
 
 | StpLogic | loginType | URL 匹配模式 | Session Key | 说明 |
