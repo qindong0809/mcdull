@@ -150,10 +150,6 @@ public List<User> listByTenant(String tenantId) {
 
 通过 Druid 提供的监控功能，支持 SQL 执行监控，帮助优化 SQL 性能。
 
-### 4. 代码生成
-
-支持 MyBatis-Plus 的代码生成功能，可以根据数据库表结构自动生成实体类、Mapper、Service 等代码。
-
 ### 5. 事务支持
 
 集成 Spring 事务管理，确保数据库操作的原子性和一致性。
@@ -164,17 +160,17 @@ public List<User> listByTenant(String tenantId) {
 
 ### 7. 租户数据源隔离
 
-由 `DynamicDatasourceInterceptor` 提供，默认关闭，需显式开启：
+由 `DynamicDatasourceInterceptor` 提供，默认开启（`spring.datasource.tenant-routing-enabled` 默认 `true`）；TENANT 模式下不可关闭，否则拒绝请求：
 
 ```yaml
 spring:
   datasource:
-    tenant-routing-enabled: true
+    tenant-routing-enabled: true   # 默认 true，一般无需显式配置
 ```
 
 **当前状态：租户切库由 `TenantDataSourceResolver` SPI 实现，system-starter 提供基于 system-api 的远程适配器**。租户数据源连接信息统一由 system 服务提供，业务服务禁止本地持有；未解析到租户数据源时一律 fail-closed，禁止沿用上层数据源或 master 兜底。
 
-租户身份只取服务端会话 `UnifySession.tenantId`，请求头 `tid` 仅做一致性校验，不一致抛 `system.tenant.mismatch`。
+租户身份取请求头 `tid`（空或非法直接抛 `system.tenant.forbidden`，HTTP 403）；服务端会话 `UserSession` 提供 `userId` / `administratorFlag` 供 SPI 完成授权校验与数据源解析。
 
 ## 租户路由的启用顺序
 
@@ -183,10 +179,10 @@ spring:
 **启用顺序**（从请求进入到 Controller）：
 
 1. `HttpTraceLogFilter`（order=2）：建会话、设置 traceId；OFF / METADATA 模式切换 `master` 并入栈，TENANT 模式不 push；
-2. `AuthSessionFilter`（order=3）：回填已认证用户的 `userId` / `tenantId` / `tenantIds`；
+2. `AuthSessionFilter`（order=3）：回填已认证用户的 `userId` / `administratorFlag` 到 `UserSession`；
 3. `DynamicDatasourceInterceptor`（MVC 层，唯一切库点）：
-   - 从 system 服务获取管理库配置（仅 system 自身合法；业务服务禁止本地持有 master 连接）→ 用管理库，不切租户库；
-   - 否则取请求头 `tid`（空 → `system.tenant.required`），校验属于服务端授权租户集合（否则 `system.tenant.forbidden`）；
+   - 取请求头 `tid`（空或非法 → `system.tenant.forbidden`，HTTP 403）；
+   - 调用 `TenantDataSourceResolver.resolveRouting(userId, tid, administratorFlag)` 一次完成授权校验与数据源解析（未授权 → `system.tenant.forbidden`）；
    - 经 SPI 解析数据源（缓存 + system-api），注册物理池并 `push(tenantKey)`；
 4. 退出时：`afterCompletion` 按入栈时记录的 key 精确移除。
 

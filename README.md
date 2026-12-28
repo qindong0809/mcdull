@@ -109,7 +109,7 @@ class SystemArchitectureTest {
 
 > `@ArchTest` 字段类型必须是 `ArchRule`，ArchUnit 不支持直接标注 `List<ArchRule>`。
 > 架构守护采用**零容忍**策略：规则直接声明，任何违规都会导致构建失败；不使用冻结基线或全局豁免文件。
-> `apiClassesLoadedRule()` 用 `allowEmptyShould(false)` 把“0 命中”变成失败；仅适用于有 api 模块的业务（system / workflow / demo）。blaze、focus 没有 api 模块，不声明该规则，也不声明本就空跑的两条 api 规则。
+> `apiClassesLoadedRule()` 用 `allowEmptyShould(false)` 把“0 命中”变成失败；仅适用于有 api 模块的业务（system / workflow / demo / ticket / assistant）。blaze、focus 没有 api 模块，不声明该规则，也不声明本就空跑的两条 api 规则。
 
 运行架构测试（与单元测试同一套生命周期，默认就会执行）：
 
@@ -128,11 +128,10 @@ CI 与本地共用统一入口 `scripts/ci-verify.sh`（本质是 `mvn -B clean 
 
 ### 🔐 多端点认证体系（Sa-Token）
 
-基于 Sa-Token 实现管理端、App 端、普通用户端三套独立的会话体系，通过 `StpKit` 统一管理。每次请求由 `HttpTraceLogFilter` 完成：
-- TraceId 注入（支持从上游 Header 透传）
-- 用户会话加载到 `UnifySession`（`UserContextHolder` ThreadLocal 存储）
-- 数据源路由切换
-- 安全响应头自动注入（`X-Content-Type-Options`、`X-Frame-Options`、`X-XSS-Protection`）
+基于 Sa-Token 实现管理端、App 端、普通用户端三套独立的会话体系，通过 `StpKit` 统一管理。请求链路分工：
+- `HttpTraceLogFilter`：TraceId 注入（支持从上游 Header 透传）、初始化基础 `UnifySession`（`UserContextHolder` ThreadLocal 存储）、安全响应头自动注入（`X-Content-Type-Options`、`X-Frame-Options`、`X-XSS-Protection`），并在 `finally` 兜底清理数据源路由
+- `AuthSessionFilter`：按 URL 选 `StpKit` 账号并加载用户会话到 `UnifySession`
+- `DynamicDatasourceInterceptor`：鉴权成功后按 `tid` 切换租户数据源
 
 ### 🔒 声明式分布式锁
 
@@ -296,14 +295,14 @@ bootstrap 依赖 `starter-scheduler` 提供运行时装配。
 @McdullScheduled(name = "db-backup", cron = "0 0 2 * * ?", maxRetries = 2)
 public void backup() { /* ... */ }
 
-// 第二层：接口实现（StatefulTask / 链式调度 / 动态 cron）
+// 第二层：接口实现（有状态任务 / 运行时动态定义）
 @Component
 public class DataSyncTask implements McdullScheduledTask<DataSyncState> {
     @Override
     public McdullScheduleDefinition definition() {
         return McdullScheduleDefinition.builder()
             .name("data-sync")
-            .cron(nacosConfig.getProperty("data-sync.cron"))
+            .cron("0 */5 * * * ?")
             .stateful(true).build();
     }
     @Override
@@ -417,9 +416,9 @@ mcdull:
 
 mcdull 提供两个层面互相补充的审计能力，覆盖"谁做了什么"和"改了哪些字段"两个维度。
 
-**① 操作日志（请求级）**
+**① 权限与请求级审计（Sa-Token 切面）**
 
-`OperationLogsAspect` 对所有 Controller 方法环绕拦截，零侵入自动采集：请求路径、HTTP Method、客户端 IP、User-Agent、请求参数（自动过滤 Stream/MultipartFile）、接口耗时、TraceId、是否成功。日志通过 `LogFeignClient` 异步写入日志中心，`AuditAspect` 同步提取权限码写入会话，实现操作与权限的完整关联。
+`AuditAspect`（`starter-security`）围绕注解式权限校验提取权限码写入 `UserSession`，`HttpTraceLogFilter` 负责 TraceId 与请求上下文注入；二者共同实现操作与权限的关联。原有 `OperationLogsAspect` / `LogFeignClient` 已移除，不再有独立的请求级操作日志中心写入链路。
 
 **② 字段级变更审计（业务级）**
 
@@ -462,7 +461,6 @@ String diffText = AuditUtil.compareStr(before, after);
 
 - `HtmlConvertPdf`：HTML 模板 → PDF，内嵌中英文字体，支持左/右页脚分离
 - `updatePdfLeftFooter`：对已生成 PDF **增量写入页脚**，不重新渲染整个文档
-- `ReplaceWordPlaceholder`：Word 模板 `${key}` 占位符替换，兼容 POI 分 Run 存储问题
 
 ### 📁 文件管理 — 菜单感知目录树 + OSS 多后端
 
@@ -506,16 +504,6 @@ result.getUpdateList();  // 更新项（前端有 ID）
 result.getRemoveList();  // 删除项（DB 有、前端无）
 ```
 
-**协同过滤推荐算法**
-
-内置基于用户（UserCF）和基于物品（ItemCF）的协同过滤推荐算法，泛型设计 `<S, T>` 与具体业务完全解耦：
-
-```java
-List<T> items = UserCF.recommend(userId, relateDataList);
-List<T> similar = ItemCF.recommend(itemId, relateDataList);
-```
-
-
 ---
 
 ## 项目结构
@@ -557,12 +545,14 @@ mcdull/
 │   ├── mcdull-business-blaze      # 核心业务模块
 │   ├── mcdull-business-focus      # Focus 业务模块
 │   ├── mcdull-business-workflow   # 工作流业务
+│   ├── mcdull-ticket             # 工单服务
 │   └── mcdull-business-demo       # 可运行示例：CRUD + 架构守护 + 配置模板
 ├── mcdull-support/            # 支持层 — 运行支撑服务
 │   ├── mcdull-gateway         # API 网关
 │   ├── mcdull-monitor-server  # 监控服务
 │   ├── mcdull-ai              # AI 相关功能
-│   └── mcdull-agent           # AI Agent 服务
+│   ├── mcdull-agent           # AI Agent 服务
+│   └── mcdull-assistant       # AI 助手服务
 ├── doc/                       # 项目文档
 └── release/                   # 数据库脚本与版本发布包（详见 release/README.md）
     ├── ORDER.txt              # 执行顺序
@@ -657,7 +647,6 @@ mvn clean install
 |---|---|
 | [部署说明](#部署说明) | 打包与部署说明（见本文） |
 | [本地启动说明.md](doc/本地启动说明.md) | 每个服务一键复制的环境变量与本地启动说明 |
-| [1130-架构评估报告.md](doc/1130-架构评估报告.md) | 历史快照：基线 2026-11-30、HEAD `9c5e7c01`；其中测试数量与部分风险项对应重构前状态，现状以本文"当前基线"为准 |
 | [mcdull-business-demo/README.md](mcdull-business/mcdull-business-demo/README.md) | 业务模块脚手架示例与最佳实践 |
 | [mcdull-devtools-notify/README.md](mcdull-devtools/mcdull-devtools-notify/README.md) | api 契约发布通知插件使用说明 |
 | [mcdull-framework-enforcer/README.md](mcdull-framework/mcdull-framework-enforcer/README.md) | ArchUnit 架构约束使用说明 |
@@ -700,7 +689,7 @@ mvn -B -pl mcdull-business/mcdull-business-demo/demo-core test -Dtest=DemoTaskEn
 | 跳过测试只允许命令行 `-DskipTests` | 仅限本地紧急排查或热修，提交前必须用 `mvn clean install` 复验 |
 | 集成测试用 `@Disabled` 并写清原因 | 跳过必须是可见、可审计的；不要注释掉 `@Test` 冒充"这个模块没有测试" |
 
-**当前基线**（2026-12-01 工作区静态统计）：41 个测试类、143 处 `@Test`、3 个 `@Disabled`；5 个 `*ArchitectureTest` 共声明 79 条 `@ArchTest`（其中 system / workflow / demo 三个模块声明契约类装载校验 `apiClassesLoadedRule`）。另有 1 个无断言的架构诊断用例（`ArchitectureDiagnosticTest`），仅用于输出报告，不作为门禁。用例是否通过以 `mvn test` 实际结果为准。
+**当前基线**（工作区静态统计）：82 个 `*Test.java`、278 处 `@Test`、2 个 `@Disabled`；8 个 `*ArchitectureTest` 共声明 120 条 `@ArchTest`（其中 system / workflow / demo / ticket / assistant 五个模块声明契约类装载校验 `apiClassesLoadedRule`）。另有 1 个无断言的架构诊断用例（`ArchitectureDiagnosticTest`），仅用于输出报告，不作为门禁。用例是否通过以 `mvn test` 实际结果为准。
 
 ### 开发流程
 
@@ -718,7 +707,7 @@ mvn -B -pl mcdull-business/mcdull-business-demo/demo-core test -Dtest=DemoTaskEn
 - IDE：IntelliJ IDEA（推荐）
 - 激活 profile：`SPRING_PROFILES_ACTIVE=local`
 - 配置文件：各 `*-bootstrap/src/main/resources/application-local.yml`（仅本地默认值）
-- 数据库：**所有数据源连接信息统一由 system 服务提供**。仅 system-bootstrap 通过 `SYSTEM_DB_HOST` / `SYSTEM_DB_USER` / `SYSTEM_DB_PASSWORD` 持有本地管理库连接；blaze / focus / workflow / demo / ticket 禁止配置任何本地数据源连接串（包括 `spring.datasource.url` 与 `mcdull.scheduler.data-source-url`），租户库与统一调度库的连接信息均通过 system-api 获取，详见 `doc/架构分层与依赖治理规范.md` 第九节
+- 数据库：**所有数据源连接信息统一由 system 服务提供**。仅 system-bootstrap 通过 `SYSTEM_DB_HOST` / `SYSTEM_DB_USER` / `SYSTEM_DB_PASSWORD` 持有本地管理库连接；blaze / focus / workflow / demo / ticket 禁止配置任何本地数据源连接串（包括 `spring.datasource.url` 与 `mcdull.scheduler.data-source-url`），租户库与统一调度库的连接信息均通过 system-api 获取，详见 `AGENTS.md` 第三节「SaaS 多租户架构」
 - Redis：默认本机实例，可用 `*_REDIS_HOST` 等环境变量覆盖
 - Nacos：全环境默认启用，需保证 `NACOS_ADDR` 可达
 

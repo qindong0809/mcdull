@@ -2,7 +2,7 @@
 
 `mcdull-business-common` 放置跨业务复用、但不适合下沉到 framework 的能力，例如审计、Excel 模板、PDF 转换、数据库结构导出、区域填充和用户引用解析。
 
-按 `doc/架构分层与依赖治理规范.md` 的约定，本模块**不允许依赖任何 `*-facade` 或 `*-impl`**。当工具需要业务模型时，应在 framework-base 抽最小接口，而不是反向依赖业务契约。
+按 `AGENTS.md` 的依赖方向约定，本模块**只能依赖 framework，不允许依赖任何业务模块（`*-api` / `*-core` / `*-starter`）**。当工具需要业务模型时，应在 framework-base 抽最小接口，而不是反向依赖业务契约。
 
 ## 功能特性
 

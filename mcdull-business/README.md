@@ -10,10 +10,9 @@
 提供跨业务模块的共享功能和工具类。
 
 - **mcdull-business-common**: 业务通用组件
-  - 文档处理工具（PDF、Excel、Word）
-  - 推荐算法引擎
-  - 业务工具类和通用DTO
-  - 第三方集成工具
+  - 文档处理工具（PDF、Excel）
+  - 审计、区域填充与用户引用解析
+  - 业务工具类和通用 DTO
 
 ### Business Applications（业务应用模块）
 实现具体的业务功能模块，每个模块按需采用 api / core / starter / bootstrap 四段式（见下方"模块架构"）。
@@ -33,6 +32,10 @@
   - 复杂业务流程定义和执行
   - 流程实例和任务管理
   - 流程监控和审计
+
+- **mcdull-business-focus**: Focus 业务模块
+
+- **mcdull-ticket**: 工单服务模块（api / core / bootstrap 三段式）
 
 ### Samples & Examples（示例演示模块）
 提供学习和参考的示例代码。

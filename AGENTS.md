@@ -98,9 +98,9 @@ graph TB
     end
 
     %% ============================================================
-    %% 🟠 其他业务模块（workflow / blaze / focus / demo）
+    %% 🟠 其他业务模块（workflow / blaze / focus / demo / ticket）
     %% ============================================================
-    subgraph "🟠 其他业务模块（workflow/blaze/focus/demo）"
+    subgraph "🟠 其他业务模块（workflow/blaze/focus/demo/ticket）"
         direction TB
         other_api[xxx-api<br>被动契约]
         other_starter[xxx-starter<br>可选 Feign 适配器]
@@ -116,6 +116,7 @@ graph TB
         monitor[monitor-server<br>Spring Boot Admin]
         ai_agent["mcdull-agent<br>LangChain4j AI 演示"]
         ai_demo["mcdull-ai<br>LangChain4j + Temporal 演示"]
+        assistant["mcdull-assistant<br>AI 助手服务（assistant-core / assistant-bootstrap）"]
     end
 
     %% ============================================================
@@ -237,7 +238,7 @@ graph TB
     class common common
     class sys_api,sys_starter,sys_core,sys_boot system
     class other_api,other_starter,other_core,other_boot other
-    class gateway,monitor,ai_agent,ai_demo support
+    class gateway,monitor,ai_agent,ai_demo,assistant support
     class notify,portal devtools
 ```
 
@@ -325,7 +326,6 @@ client → session(UserContextHolder)
     ③ 取 header tid（空/非法 → 403）
     ⑤ masterGuard（TENANT 模式禁止本地 master）
     ⑦ resolverProvider.orderedStream()
-      → system 本地优先 LocalTenantDataSourceResolver
       → 业务服务远程 TenantDataSourceFeignResolver
     ⑧ SPI 一次完成「授权校验」+「数据源解析」（TenantRoutingDecision record）
     ⑨ DataSourceBuilder 按 key=tenant_N ensureDataSource → DynamicContextHolder.push
@@ -335,7 +335,7 @@ client → session(UserContextHolder)
 
 #### MyBatis-Plus 透明切库
 
-`TenantLineInnerInterceptor` 仅对 `TENANT_TABLES`（7 张 workflow 表）追加 `WHERE tenant_id = ?`。**其他表不追加**——由数据源路由天然隔离。
+`TenantLineInnerInterceptor` 仅对 `TENANT_TABLES`（8 张 workflow 表：`flow_definition`、`flow_node`、`flow_skip`、`flow_instance`、`flow_task`、`flow_his_task`、`flow_user`、`flow_event_outbox`）追加 `WHERE tenant_id = ?`。**其他表不追加**——由数据源路由天然隔离。
 
 #### 后台任务侧
 
@@ -356,8 +356,7 @@ client → session(UserContextHolder)
 | `starter-mysql/.../DataSourceContextPropagator.java` | @Async 线程传递 |
 | `framework-spi/.../TenantDataSourceResolver.java` | SPI 接口 + NOOP |
 | `framework-spi/.../TenantRoutingDecision.java` | record（authorized + DataSource） |
-| `system-starter/.../TenantDataSourceFeignResolver.java` | 远程 Feign 适配器 |
-| `system-core/.../LocalTenantDataSourceResolver.java` | 本地优先实现 |
+| `system-starter/.../TenantDataSourceFeignResolver.java` | Feign 远程适配器（唯一 SPI 实现） |
 | `system-core/.../TenantAuthServiceImpl.java` | 用户-租户授权校验 |
 
 ---
@@ -560,9 +559,9 @@ graph TB
 
 | StpLogic | loginType | URL 匹配模式 | Session Key | 说明 |
 |----------|-----------|-------------|-------------|------|
-| `StpUtil` / **DEFAULT** | default | `/api/platform/system/**` 等管理端核心路由 | `CACHE_CURRENT_USER` | 业务端普通用户 |
-| `StpKit.ADMIN` | admin | `/api/platform/**`（其他） | `CACHE_CURRENT_ADMINISTRATOR_USER` | 管理端管理员 |
-| `StpKit.APP_USER` | app_user | `/api/app/**` | `CACHE_CURRENT_APP_USER` | 移动端用户 |
+| `StpUtil` / **DEFAULT** | default | `/platform/**`、`/app/**` 之外的其余路由 | `CACHE_CURRENT_USER` | 业务端普通用户 |
+| `StpKit.ADMIN` | admin | `/platform/**`（网关前缀 `/api/platform/**`） | `CACHE_CURRENT_ADMINISTRATOR_USER` | 管理端管理员 |
+| `StpKit.APP_USER` | app_user | `/app/**` | `CACHE_CURRENT_APP_USER` | 移动端用户 |
 
 #### 权限校验注解（主导方式，170+ 处）
 
@@ -613,12 +612,19 @@ sa-token:                                    # Sa-Token 原生
 mcdull:
   gateway:
     same-token-enabled: true                 # 是否校验 Same-Token（默认 true）
-    no-auth:                                  # Gateway 免鉴权路径
+    no-auth:                                  # Gateway 免鉴权路径（与 mcdull-gateway/application.yml 保持一致）
       - /favicon.ico
       - /actuator/**
-      - /api/system/login
       - /api/system/login/getCaptcha
+      - /api/system/login/enabled-captcha
+      - /api/system/login
       - /api/platform/auth/login
+      - /api/platform/captcha/image
+      - /api/platform/i18n/bundle
+      - /api/platform/i18n/public/language/options
+      - /api/system/file/preview/inline
+      - /api/system/file/unzip/entry/content
+      - /api/system/file/unzip/export
   security:
     permit-paths:                             # 额外放行（跳过 Same-Token + 登录态）
       # ⚠️ 生产环境禁止配置，PermitPathsGuard fail-fast
@@ -685,10 +691,12 @@ public void execute() { cacheService.warmup(); }
 
 // 复杂任务 → 接口
 public class DbBackupTask implements McdullScheduledTask<Void> {
-    public McdullScheduleDefinition getDefinition() {
-        return McdullScheduleDefinition.builder().cron("0 0 2 * * ?").build();
+    @Override
+    public McdullScheduleDefinition definition() {
+        return McdullScheduleDefinition.builder().name("db-backup").cron("0 0 2 * * ?").build();
     }
-    public void execute(TaskContext<Void> ctx) throws Exception { backupService.fullBackup(); }
+    @Override
+    public void execute(TaskContext<Void> ctx) { backupService.fullBackup(); }
 }
 ```
 
@@ -706,7 +714,7 @@ public class DbBackupTask implements McdullScheduledTask<Void> {
 |------|------|
 | 类型 | 自研轻量级，**不依赖外部 BPMN 引擎** |
 | 核心组件 | `ProcessFlow`（流程定义+执行）/ `ProcessDefinitionRegistry` / `NodeRegistry` + `NodeBeanPostProcessor`（扫描 `@Node` 节点 Bean）/ `JsonFileProcessDefinitionReader`（JSON 文件加载流程定义） |
-| 数据持久化 | workflow 业务模块的 TENANT_TABLES：`flow_definition / flow_node / flow_task / flow_his_task / flow_instance / flow_skip / flow_event_outbox` |
+| 数据持久化 | workflow 业务模块的 TENANT_TABLES：`flow_definition / flow_node / flow_task / flow_his_task / flow_instance / flow_skip / flow_user / flow_event_outbox` |
 | 多租户 | TenantLineInnerInterceptor 自动追加 `WHERE tenant_id = ?` |
 | 使用场景 | workflow 业务模块核心依赖；适合简单审批流、状态机、串行/并行节点编排 |
 | 复杂场景 | **不适用**。需要 BPMN 2.0 图形化建模、子流程、事件网关等复杂能力时，考虑引入 Camunda |
@@ -920,13 +928,12 @@ public class MyJob {
 @Component
 public class MyJob implements McdullScheduledTask<Void> {
     @Override
-    public String getName() { return "my-daily-task"; }
+    public McdullScheduleDefinition definition() {
+        return McdullScheduleDefinition.builder().name("my-daily-task").cron("0 0 2 * * ?").build();
+    }
 
     @Override
-    public SchedulingConfig getConfig() { ... }
-
-    @Override
-    public void execute(Void context) throws Exception { ... }
+    public void execute(TaskContext<Void> context) { ... }
 }
 ```
 
@@ -975,7 +982,7 @@ public class MyJob implements McdullScheduledTask<Void> {
 | 租户 Feign 适配器 | `mcdull-business-system/system-starter/src/main/java/.../tenant/TenantDataSourceFeignResolver.java` |
 | 国际化三级降级 | `mcdull-framework-starters/mcdull-framework-starter-web/src/main/java/.../component/impl/DynamicLocaleMessageSourceImpl.java` |
 | i18n SPI 接口 | `mcdull-framework-spi/src/main/java/.../I18nMessageProvider.java` |
-| i18n DB 实现 | `mcdull-business-system/system-core/src/main/java/.../service/impl/administrator/I18nMessageProviderImpl.java` |
+| i18n DB 实现 | `mcdull-business-system/system-core/src/main/java/.../web/service/impl/administrator/I18nMessageProviderImpl.java` |
 | Api 契约接口模式 | `mcdull-business-system/system-api/src/main/java/.../*Api.java` |
 | 架构测试模板 | `mcdull-business-system/system-core/src/test/java/.../SystemArchitectureTest.java` |
 | 架构规则定义 | `mcdull-framework-enforcer/src/main/java/.../ArchitectureEnforcer.java` |

@@ -266,7 +266,7 @@ mcdull-support/mcdull-assistant/
 
 | 能力 | 现状 | 对来源方案的影响 |
 |---|---|---|
-| 前端页面源码 | **不在本仓库**，在独立仓库 `mcdull-vue3`（README.md:664） | 「页面」起点需前端仓库接入 |
+| 前端页面源码 | **不在本仓库**，在独立仓库 `mcdull-vue3`（README.md:638） | 「页面」起点需前端仓库接入 |
 | API 清单与出入参 | Knife4j/OpenAPI 已集成，`@Operation` 覆盖 59+ Controller，VO/DTO 普遍有 `@Schema` | 可导出 `openapi.json`，无感可提取 |
 | Entity→表/字段 | `@TableName` 77+ 处、`@TableField` 普遍 | 数据落点无感可提取 |
 | API→数据影响 | 主流 `LambdaQueryWrapper`（291+ 处，运行时拼装），仅 4 个 XML mapper，warm-flow 走第三方 ORM | 精确字段级血缘无感拿不到，靠出入参 schema 启发式推断 |
@@ -314,7 +314,7 @@ mcdull-support/mcdull-assistant/
 - **Schema 是唯一契约**：知识库、检索、流程图全部由它派生
 - **血缘链确定性计算**：构建期按共享 `table.column` 反查 `source` 串出血缘链，不让模型推断
 - **事务边界**：一个 `@Transactional` 只改一个聚合根；查询解释场景不写业务库
-- **网关**：新增 `/api/agent/**` 路由，`no-auth` 不放行；全局 `response-timeout: 30000` 会截断 SSE，需单独放宽；沿用 `RequestRateLimiter` 限流
+- **网关**：现网已存在 `/api/assistant/**` → `lb://assistant-bootstrap` 路由（详见 `mcdull-support/mcdull-gateway/src/main/resources/application.yml`），`no-auth` 不放行；全局 `response-timeout: 30000` 会截断 SSE，需单独放宽；沿用 `RequestRateLimiter` 限流
 - **会话记忆**：首期 `InMemoryChatMemory` 按 `userId` 分区，上线前替换 Redis/JDBC 持久化
 
 ### 6.3 反模式清单
@@ -345,7 +345,7 @@ mcdull-support/mcdull-assistant/
 |---|---|---|
 | 1 | 定稿 Schema（第二、三节契约） | 四个需求点均有字段落点 |
 | 2 | 实现知识库构建器（devtools） | Schema 变更后续建，manifest 版本与 commit 绑定 |
-| 3 | 建 agent 模块骨架 + 接入 ArchUnit | `mvn -pl agent-core test` 通过全部守护规则 |
+| 3 | 建 agent 模块骨架 + 接入 ArchUnit | `mvn -pl mcdull-support/mcdull-assistant/assistant-core test` 通过全部守护规则 |
 | 4 | 实现 `PermissionProjector` 与召回过滤 | 单测覆盖无权操作/字段在召回阶段被排除 |
 | 5 | 接入 Ollama + 血缘链生成流程图 | 解释基于片段，流程图与 Schema 严格一致 |
 | 6 | 建立黄金问题集（见 7.1） | 20–30 个典型问题全部通过 |

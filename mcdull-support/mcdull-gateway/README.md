@@ -78,10 +78,14 @@ NACOS_NAMESPACE=local
 
 | 路由 ID | 路径 | 目标服务 | 说明 |
 |---|---|---|---|
-| `system-bootstrap` | `/uac/**` | `lb://system-bootstrap` | `StripPrefix=1` |
-| `workflow-bootstrap` | `/workflow/**` | `lb://workflow-bootstrap` | 保留原路径 |
-| `mcdull-mdc-provider` | `/mdc/**` | `lb://mcdull-mdc-provider` | `StripPrefix=1` |
-| `demo-http` | `/httpbin/**` | `https://httpbin.org` | 外部演示路由 |
+| `administrator-bootstrap-api` | `/api/platform/**` | `lb://system-bootstrap` | `StripPrefix=1`（后端控制器自带 `/platform` 前缀） |
+| `system-bootstrap-api` | `/api/system/**` | `lb://system-bootstrap` | `StripPrefix=2` |
+| `blaze-bootstrap-api` | `/api/blaze/**` | `lb://blaze-bootstrap` | `StripPrefix=2` |
+| `workflow-bootstrap-api` | `/api/workflow/**` | `lb://workflow-bootstrap` | `StripPrefix=1` |
+| `ticket-bootstrap-api` | `/api/ticket/**` | `lb://ticket-bootstrap` | `StripPrefix=1` |
+| `assistant-bootstrap-api` | `/api/assistant/**` | `lb://assistant-bootstrap` | `StripPrefix=1` |
+
+完整配置见 `src/main/resources/application.yml`。
 
 `local` 开启服务发现自动路由，`test` / `prod` 一律关闭，避免内部接口绕过网关鉴权。
 
@@ -96,7 +100,8 @@ mvn -pl mcdull-support/mcdull-gateway spring-boot:run
 启动成功后验证：
 
 - 健康检查：`http://localhost:9090/actuator/health`
-- 外部示例路由：`http://localhost:9090/httpbin/get`
-- 权限模块转发：`http://localhost:9090/uac/xxx`
-- 工作流转发：`http://localhost:9090/workflow/center/overview`
-- MDC 模块转发：`http://localhost:9090/mdc/xxx`
+- 平台管理转发：`http://localhost:9090/api/platform/xxx`
+- 系统接口转发：`http://localhost:9090/api/system/xxx`
+- 工作流转发：`http://localhost:9090/api/workflow/center/overview`
+- 工单接口转发：`http://localhost:9090/api/ticket/xxx`
+- AI 助手转发：`http://localhost:9090/api/assistant/xxx`
