@@ -4,6 +4,8 @@ import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
 import io.gitee.dqcer.mcdull.framework.base.exception.TenantRoutingException;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
 import io.gitee.dqcer.mcdull.framework.base.storage.IUserSession;
+import io.gitee.dqcer.mcdull.framework.base.storage.TenantContext;
+import io.gitee.dqcer.mcdull.framework.base.storage.TenantIsolationMode;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.TenantCode;
 import io.gitee.dqcer.mcdull.framework.mysql.Database;
@@ -104,7 +106,7 @@ public class DynamicDatasourceInterceptor implements HandlerInterceptor {
 
         // ⑥ 解析结果校验：失败必须抛异常，禁止 null / 半截对象
         TenantRoutingDecision.DataSource dataSource = decision.dataSource();
-        validateDataSource(dataSource, tenantId);
+        validateDataSource(dataSource, tenantId, decision.isolationMode());
 
         // ⑦ 数据源数量上限
         if (!switchableDataSource.containsDataSource(dataSource.key())
@@ -123,6 +125,9 @@ public class DynamicDatasourceInterceptor implements HandlerInterceptor {
             throw new TenantRoutingException(TenantCode.ROUTING_VIOLATION);
         }
 
+        // ⑩ 绑定租户上下文：切库与行级注入的唯一事实源，与授权通过后的 tid 同源
+        TenantContext.bind(String.valueOf(tenantId), TenantIsolationMode.ofCode(decision.isolationMode()));
+
         LogHelp.debug(log, "租户 {} 绑定数据源 {}，当前路由 {}，请求url={}", tenantId, dataSource.key(), DynamicContextHolder.peek(), url);
         return true;
     }
@@ -134,6 +139,8 @@ public class DynamicDatasourceInterceptor implements HandlerInterceptor {
             return;
         }
         request.removeAttribute(ATTR_ROUTING_MODE);
+        // 无论哪种模式均清理租户上下文，避免请求线程残留污染后续请求
+        TenantContext.clear();
         if (mode == TenantRoutingMode.OFF || mode == TenantRoutingMode.METADATA) {
             switchableDataSource.removeDataSource();
             return;
@@ -174,7 +181,7 @@ public class DynamicDatasourceInterceptor implements HandlerInterceptor {
         }
     }
 
-    private void validateDataSource(TenantRoutingDecision.DataSource ds, Integer tenantId) {
+    private void validateDataSource(TenantRoutingDecision.DataSource ds, Integer tenantId, Integer isolationMode) {
         if (ds == null
                 || isBlank(ds.key())
                 || isBlank(ds.url())
@@ -182,7 +189,9 @@ public class DynamicDatasourceInterceptor implements HandlerInterceptor {
                 || isBlank(ds.password())) {
             throw new TenantRoutingException(TenantCode.DS_INVALID);
         }
-        String expectedKey = "tenant_" + tenantId;
+        String expectedKey = TenantIsolationMode.ofCode(isolationMode) == TenantIsolationMode.ROW
+                ? TenantRoutingDecision.ROW_SHARED_KEY
+                : "tenant_" + tenantId;
         if (!tenantId.equals(ds.tenantId()) || !expectedKey.equals(ds.key())) {
             throw new TenantRoutingException(TenantCode.DS_INVALID);
         }

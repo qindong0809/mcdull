@@ -10,7 +10,6 @@ import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.config.GlobalConfig;
 import com.baomidou.mybatisplus.core.incrementer.IdentifierGenerator;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
-import com.baomidou.mybatisplus.extension.plugins.handler.TenantLineHandler;
 import com.baomidou.mybatisplus.extension.plugins.inner.BlockAttackInnerInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.DataChangeRecorderInnerInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.DynamicTableNameInnerInterceptor;
@@ -18,10 +17,9 @@ import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerIntercept
 import com.baomidou.mybatisplus.extension.plugins.inner.TenantLineInnerInterceptor;
 import com.baomidou.mybatisplus.extension.spring.MybatisSqlSessionFactoryBean;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
-import io.gitee.dqcer.mcdull.framework.base.storage.IUserSession;
-import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.mysql.aspect.DataSourceAspect;
 import io.gitee.dqcer.mcdull.framework.mysql.context.DataSourceContextPropagator;
+import io.gitee.dqcer.mcdull.framework.mysql.context.TenantContextPropagator;
 import io.gitee.dqcer.mcdull.framework.mysql.interceptor.DynamicDatasourceInterceptor;
 import io.gitee.dqcer.mcdull.framework.mysql.properties.DataSourceProperties;
 import io.gitee.dqcer.mcdull.framework.mysql.properties.DruidConsoleGuard;
@@ -32,9 +30,8 @@ import io.gitee.dqcer.mcdull.framework.mysql.routing.SwitchableDataSource;
 import io.gitee.dqcer.mcdull.framework.mysql.service.TenantTaskExecutor;
 import io.gitee.dqcer.mcdull.framework.spi.AsyncContextPropagator;
 import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantDataSourceResolver;
+import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantTableRegistry;
 import jakarta.annotation.Resource;
-import net.sf.jsqlparser.expression.Expression;
-import net.sf.jsqlparser.expression.LongValue;
 import jakarta.servlet.*;
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.slf4j.Logger;
@@ -64,8 +61,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import javax.sql.DataSource;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * 自动配置
@@ -80,18 +77,24 @@ import java.util.Set;
         DruidConsoleProperties.class})
 public class MysqlAutoConfiguration {
 
-    private static final Set<String> TENANT_TABLES = Set.of(
-            "flow_definition", "flow_node", "flow_skip", "flow_instance",
-            "flow_task", "flow_his_task", "flow_user", "flow_event_outbox");
-
     private final Logger log = LoggerFactory.getLogger(this.getClass());
 
     @Resource
     private ApplicationContext context;
     @Resource
     private DataSource dataSource;
+    @Resource
+    private ObjectProvider<TenantTableRegistry> tenantTableRegistryProvider;
     @Value("${mcdull.tenant.enabled:true}")
     private boolean tenantEnabled;
+
+    /**
+     * 默认租户表注册表：覆盖既有 flow_* 表，业务模块可通过额外 TenantTableRegistry Bean 扩展。
+     */
+    @Bean
+    public TenantTableRegistry defaultTenantTableRegistry() {
+        return new DefaultTenantTableRegistry();
+    }
 
     /**
      * 调整 SqlSessionFactory 为 MyBatis-Plus 的 SqlSessionFactory
@@ -151,25 +154,9 @@ public class MysqlAutoConfiguration {
         return interceptor;
     }
 
-    private TenantLineHandler tenantLineHandler() {
-        return new TenantLineHandler() {
-            @Override
-            public Expression getTenantId() {
-                IUserSession session = UserContextHolder.current();
-                Integer tenantId = session == null ? null : session.getTenantId();
-                return new LongValue(tenantId == null ? 0L : tenantId.longValue());
-            }
-
-            @Override
-            public String getTenantIdColumn() {
-                return "tenant_id";
-            }
-
-            @Override
-            public boolean ignoreTable(String tableName) {
-                return !TENANT_TABLES.contains(tableName == null ? "" : tableName.toLowerCase());
-            }
-        };
+    private DynamicTenantLineHandler tenantLineHandler() {
+        List<TenantTableRegistry> registries = tenantTableRegistryProvider.orderedStream().toList();
+        return new DynamicTenantLineHandler(registries);
     }
 
     @Bean
@@ -263,6 +250,16 @@ public class MysqlAutoConfiguration {
     @Bean
     public AsyncContextPropagator dataSourceContextPropagator() {
         return new DataSourceContextPropagator();
+    }
+
+    /**
+     * 租户上下文（切库与行级注入的唯一事实源）随 @Async 线程池一起传递
+     *
+     * @return {@link AsyncContextPropagator}
+     */
+    @Bean
+    public AsyncContextPropagator tenantContextPropagator() {
+        return new TenantContextPropagator();
     }
 
     /**

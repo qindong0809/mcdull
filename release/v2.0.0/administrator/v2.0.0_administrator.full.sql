@@ -853,6 +853,7 @@ create table `platform_datasource` (
     `jdbc_url`         varchar(512) not null comment 'JDBC URL',
     `username`         varchar(64)  not null comment '数据库账号',
     `password_cipher`  varchar(512) not null comment '数据库密码密文（AES+Base64，密钥独立配置）',
+    `is_shared`        tinyint(1)   not null default 0 comment '是否共享库：1=供 ROW 行隔离租户共用 0=独立库(默认)',
     `created_by`       int not null comment '创建人',
     `created_time`     datetime not null comment '创建时间',
     `updated_by`       int default null comment '更新人',

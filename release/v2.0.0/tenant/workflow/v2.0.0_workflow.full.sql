@@ -176,7 +176,7 @@ CREATE TABLE `flow_user`
 CREATE TABLE `flow_event_outbox`
 (
   `id`             bigint       NOT NULL COMMENT '主键id',
-  `tenant_id`      varchar(40)  DEFAULT NULL COMMENT '租户id',
+  `tenant_id`      varchar(40)  NOT NULL COMMENT '租户id（行级隔离归属，relay 显式按租户领取）',
   `event_type`     varchar(64)  NOT NULL COMMENT '事件类型',
   `flow_code`      varchar(100) DEFAULT NULL COMMENT '流程编码，回调路由键',
   `aggregate_id`   varchar(100) DEFAULT NULL COMMENT '聚合根id',
@@ -189,7 +189,7 @@ CREATE TABLE `flow_event_outbox`
   `update_time`    datetime     DEFAULT NULL,
   `del_flag`       char(1)      DEFAULT '0',
   PRIMARY KEY (`id`) USING BTREE,
-  KEY `idx_flow_event_outbox_status` (`status`, `next_retry_time`, `id`) USING BTREE
+  KEY `idx_flow_event_outbox_status` (`tenant_id`, `status`, `next_retry_time`, `id`) USING BTREE
 )  COMMENT ='工作流事件发件箱';
 
 CREATE TABLE `workflow_idempotency`

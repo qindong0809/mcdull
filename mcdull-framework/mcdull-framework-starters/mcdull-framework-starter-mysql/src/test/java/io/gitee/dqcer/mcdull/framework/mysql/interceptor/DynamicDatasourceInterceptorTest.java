@@ -2,6 +2,8 @@ package io.gitee.dqcer.mcdull.framework.mysql.interceptor;
 
 import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
 import io.gitee.dqcer.mcdull.framework.base.exception.TenantRoutingException;
+import io.gitee.dqcer.mcdull.framework.base.storage.TenantContext;
+import io.gitee.dqcer.mcdull.framework.base.storage.TenantIsolationMode;
 import io.gitee.dqcer.mcdull.framework.base.storage.UnifySession;
 import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
 import io.gitee.dqcer.mcdull.framework.mysql.config.DynamicContextHolder;
@@ -58,12 +60,14 @@ class DynamicDatasourceInterceptorTest {
         response = new MockHttpServletResponse();
         DynamicContextHolder.clear();
         UserContextHolder.clearSession();
+        TenantContext.clear();
     }
 
     @AfterEach
     void tearDown() {
         DynamicContextHolder.clear();
         UserContextHolder.clearSession();
+        TenantContext.clear();
     }
 
     private void session(String userId, Set<Integer> tenantIds) {
@@ -197,13 +201,83 @@ class DynamicDatasourceInterceptorTest {
         assertEquals(1, DynamicContextHolder.getAll().size());
     }
 
+    @Test
+    void shouldBindTenantContextAfterAuthorizationAndClearOnCompletion() {
+        when(switchableDataSource.containsDataSource("tenant_42")).thenReturn(true);
+        session("1", Set.of(42));
+        request.addHeader(HttpHeaderConstants.T_ID, "42");
+
+        assertTrue(interceptor.preHandle(request, response, new Object()));
+        assertEquals("42", TenantContext.currentTenantId());
+        assertEquals(TenantIsolationMode.DATABASE, TenantContext.currentMode());
+
+        interceptor.afterCompletion(request, response, new Object(), null);
+        assertNull(TenantContext.current(), "请求结束后租户上下文必须清理，避免污染后续请求");
+    }
+
+    @Test
+    void shouldBindIsolationModeFromDecision() {
+        when(switchableDataSource.containsDataSource("tenant_42")).thenReturn(true);
+        resolver = enabledResolver(validDataSource(), TenantRoutingDecision.ISOLATION_DATABASE);
+        resolverProvider = mock(ObjectProvider.class);
+        when(resolverProvider.orderedStream()).thenAnswer(inv -> Stream.of(resolver));
+        interceptor = new DynamicDatasourceInterceptor(
+                switchableDataSource, properties, routingProperties, resolverProvider);
+        session("1", Set.of(42));
+        request.addHeader(HttpHeaderConstants.T_ID, "42");
+
+        assertTrue(interceptor.preHandle(request, response, new Object()));
+        assertEquals(TenantIsolationMode.DATABASE, TenantContext.currentMode());
+    }
+
+    @Test
+    void shouldAcceptSharedKeyForRowMode() {
+        TenantRoutingDecision.DataSource shared = new TenantRoutingDecision.DataSource(
+                TenantRoutingDecision.ROW_SHARED_KEY, 42,
+                "jdbc:mysql://localhost:3306/shared_tenant", "root", "pwd");
+        when(switchableDataSource.containsDataSource(TenantRoutingDecision.ROW_SHARED_KEY)).thenReturn(true);
+        resolver = enabledResolver(shared, TenantRoutingDecision.ISOLATION_ROW);
+        resolverProvider = mock(ObjectProvider.class);
+        when(resolverProvider.orderedStream()).thenAnswer(inv -> Stream.of(resolver));
+        interceptor = new DynamicDatasourceInterceptor(
+                switchableDataSource, properties, routingProperties, resolverProvider);
+        session("1", Set.of(42));
+        request.addHeader(HttpHeaderConstants.T_ID, "42");
+
+        assertTrue(interceptor.preHandle(request, response, new Object()));
+        assertEquals(TenantRoutingDecision.ROW_SHARED_KEY, DynamicContextHolder.peek());
+        assertEquals("42", TenantContext.currentTenantId());
+        assertEquals(TenantIsolationMode.ROW, TenantContext.currentMode());
+    }
+
+    @Test
+    void shouldRejectSharedKeyForDatabaseMode() {
+        TenantRoutingDecision.DataSource shared = new TenantRoutingDecision.DataSource(
+                TenantRoutingDecision.ROW_SHARED_KEY, 42,
+                "jdbc:mysql://localhost:3306/shared_tenant", "root", "pwd");
+        resolver = enabledResolver(shared, TenantRoutingDecision.ISOLATION_DATABASE);
+        resolverProvider = mock(ObjectProvider.class);
+        when(resolverProvider.orderedStream()).thenAnswer(inv -> Stream.of(resolver));
+        interceptor = new DynamicDatasourceInterceptor(
+                switchableDataSource, properties, routingProperties, resolverProvider);
+        session("1", Set.of(42));
+        request.addHeader(HttpHeaderConstants.T_ID, "42");
+
+        assertThrows(TenantRoutingException.class,
+                () -> interceptor.preHandle(request, response, new Object()));
+    }
+
     private TenantDataSourceResolver enabledResolver(TenantRoutingDecision.DataSource ds) {
+        return enabledResolver(ds, TenantRoutingDecision.ISOLATION_DATABASE);
+    }
+
+    private TenantDataSourceResolver enabledResolver(TenantRoutingDecision.DataSource ds, int isolationMode) {
         return new TenantDataSourceResolver() {
             @Override
             public TenantRoutingDecision resolveRouting(String userId,
                                                         Integer tenantId,
                                                         Boolean administratorFlag) {
-                return new TenantRoutingDecision(true, ds);
+                return new TenantRoutingDecision(true, ds, isolationMode);
             }
         };
     }

@@ -9,11 +9,13 @@ import io.gitee.dqcer.mcdull.system.core.model.entity.TenantEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.TenantInitTaskEntity;
 import io.gitee.dqcer.mcdull.system.core.model.enums.TenantInitStatusEnum;
 import io.gitee.dqcer.mcdull.system.core.model.enums.TenantInitStepEnum;
+import io.gitee.dqcer.mcdull.system.core.model.enums.TenantIsolationModeEnum;
 import io.gitee.dqcer.mcdull.system.core.model.vo.TenantInitProgressVO;
 import io.gitee.dqcer.mcdull.system.core.model.vo.TenantTaskVO;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.DatasourceMapper;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.TenantInitTaskMapper;
 import io.gitee.dqcer.mcdull.system.core.web.mapper.TenantMapper;
+import io.gitee.dqcer.mcdull.system.core.web.service.DatasourceMetadataReader;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -46,6 +48,8 @@ public class TenantInitExecutor {
     private TenantMapper tenantMapper;
     @Resource
     private DatasourceMapper datasourceMapper;
+    @Resource
+    private DatasourceMetadataReader datasourceMetadataReader;
     @Resource
     private TenantInitTaskMapper taskMapper;
     @Resource
@@ -86,7 +90,17 @@ public class TenantInitExecutor {
         }
 
         String taskNo = "init-" + tenantId + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-        String databaseName = "tenant_" + tenantId;
+        boolean rowMode = TenantIsolationModeEnum.ROW.getCode().equals(tenant.getIsolationMode());
+        String databaseName;
+        if (rowMode) {
+            DatasourceEntity shared = datasourceMetadataReader.getShared();
+            if (shared == null) {
+                throw new BusinessException("system.tenant.shared.datasource.missing");
+            }
+            databaseName = databaseNameOf(shared.getJdbcUrl());
+        } else {
+            databaseName = "tenant_" + tenantId;
+        }
         TenantInitTaskEntity task = new TenantInitTaskEntity();
         task.setTaskNo(taskNo);
         task.setTenantId(tenantId);
@@ -167,7 +181,10 @@ public class TenantInitExecutor {
                 ? TenantInitStepEnum.DB_EXISTS_CHECK.getCode() : task.getCurrentStepCode();
         try {
             TenantEntity tenant = tenantMapper.selectById(task.getTenantId());
-            DatasourceEntity datasource = datasourceMapper.selectById(task.getDatasourceId());
+            boolean rowMode = tenant != null && TenantIsolationModeEnum.ROW.getCode().equals(tenant.getIsolationMode());
+            DatasourceEntity datasource = rowMode
+                    ? datasourceMetadataReader.getShared()
+                    : datasourceMapper.selectById(task.getDatasourceId());
             if (tenant == null || datasource == null) {
                 fail(task, stepCode, "system.tenant.not.exist");
                 return;
@@ -175,26 +192,32 @@ public class TenantInitExecutor {
             String password = cryptoManager.decrypt(datasource.getPasswordCipher());
             String serverUrl = serverUrl(datasource.getJdbcUrl());
 
-            progress(task, TenantInitStepEnum.DB_EXISTS_CHECK, 10, "预检目标库 " + task.getDatabaseName());
-            boolean exists = databaseExists(serverUrl, datasource.getUsername(), password, task.getDatabaseName());
-            // 非 force 且目标库已存在时，仅当该库不是本租户已初始化的库（如未知同名库）才拒绝；
-            // 已归属本租户的库允许继续，按 sys_sql_log 台账增量补齐新开通应用的脚本。
-            // 注意：start() 已在异步执行前把 initStatus 置为 RUNNING，故不能用 initStatus == SUCCESS
-            // 判断归属；tenant.database_name 仅在初始化成功后写回，与 task.databaseName 相等即表明库已归属本租户。
-            boolean ownedByTenant = task.getDatabaseName().equals(tenant.getDatabaseName());
-            if (exists && !ownedByTenant && !Boolean.TRUE.equals(task.getDatabaseCreated())
-                    && !Boolean.TRUE.equals(task.getForceFlag())) {
-                fail(task, stepCode, "system.tenant.database.exists");
-                return;
-            }
-            progress(task, TenantInitStepEnum.DB_EXISTS_CHECK, 15, exists ? "目标库已存在，跳过建库" : "目标库不存在，预检通过");
+            boolean exists = true;
+            if (rowMode) {
+                // 共享库由运维预置（is_shared=1），不建 tenant_{id} 独立库；仅按 sys_sql_log 台账幂等播种一次
+                progress(task, TenantInitStepEnum.DB_EXISTS_CHECK, 15, "共享库行隔离，跳过独立库创建");
+            } else {
+                progress(task, TenantInitStepEnum.DB_EXISTS_CHECK, 10, "预检目标库 " + task.getDatabaseName());
+                exists = databaseExists(serverUrl, datasource.getUsername(), password, task.getDatabaseName());
+                // 非 force 且目标库已存在时，仅当该库不是本租户已初始化的库（如未知同名库）才拒绝；
+                // 已归属本租户的库允许继续，按 sys_sql_log 台账增量补齐新开通应用的脚本。
+                // 注意：start() 已在异步执行前把 initStatus 置为 RUNNING，故不能用 initStatus == SUCCESS
+                // 判断归属；tenant.database_name 仅在初始化成功后写回，与 task.databaseName 相等即表明库已归属本租户。
+                boolean ownedByTenant = task.getDatabaseName().equals(tenant.getDatabaseName());
+                if (exists && !ownedByTenant && !Boolean.TRUE.equals(task.getDatabaseCreated())
+                        && !Boolean.TRUE.equals(task.getForceFlag())) {
+                    fail(task, stepCode, "system.tenant.database.exists");
+                    return;
+                }
+                progress(task, TenantInitStepEnum.DB_EXISTS_CHECK, 15, exists ? "目标库已存在，跳过建库" : "目标库不存在，预检通过");
 
-            if (!exists) {
-                progress(task, TenantInitStepEnum.CREATE_DATABASE, 30, "创建数据库 " + task.getDatabaseName());
-                createDatabase(serverUrl, datasource.getUsername(), password, task.getDatabaseName());
-                task.setDatabaseCreated(true);
-                updateTask(task);
-                progress(task, TenantInitStepEnum.CREATE_DATABASE, 35, "CREATE DATABASE 完成");
+                if (!exists) {
+                    progress(task, TenantInitStepEnum.CREATE_DATABASE, 30, "创建数据库 " + task.getDatabaseName());
+                    createDatabase(serverUrl, datasource.getUsername(), password, task.getDatabaseName());
+                    task.setDatabaseCreated(true);
+                    updateTask(task);
+                    progress(task, TenantInitStepEnum.CREATE_DATABASE, 35, "CREATE DATABASE 完成");
+                }
             }
 
             Set<String> appliedApps = exists
@@ -393,6 +416,17 @@ public class TenantInitExecutor {
             base = base.substring(0, slash);
         }
         return base + query;
+    }
+
+    /** 从 jdbcUrl 提取库名，用于 ROW 共享库初始化脚本的 USE 目标 */
+    private String databaseNameOf(String jdbcUrl) {
+        String base = jdbcUrl;
+        int q = base.indexOf('?');
+        if (q > 0) {
+            base = base.substring(0, q);
+        }
+        int slash = base.lastIndexOf('/');
+        return slash >= 0 && slash + 1 < base.length() ? base.substring(slash + 1) : "";
     }
 
     private TenantInitTaskEntity findTask(String taskNo) {

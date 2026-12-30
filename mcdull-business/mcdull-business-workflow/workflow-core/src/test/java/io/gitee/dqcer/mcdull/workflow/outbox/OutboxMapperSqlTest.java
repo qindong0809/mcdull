@@ -39,6 +39,7 @@ class OutboxMapperSqlTest {
     @Test
     void lockPendingShouldDeriveStatusFromParameter() {
         Map<String, Object> params = new HashMap<>();
+        params.put("tenantId", "42");
         params.put("now", new Date());
         params.put("limit", 100);
         params.put("claimableStatuses", List.of("PENDING"));
@@ -46,6 +47,7 @@ class OutboxMapperSqlTest {
         String sql = boundSql("lockPending", params).getSql();
 
         assertThat(sql)
+                .contains("tenant_id = ?")
                 .contains("status")
                 .contains("?")
                 .doesNotContain("'PENDING'", "'FAILED'", "'DEAD'");
@@ -54,6 +56,7 @@ class OutboxMapperSqlTest {
     @Test
     void markRetryShouldGuardByCredentialAndBindNullableRetryTime() {
         Map<String, Object> params = new HashMap<>();
+        params.put("tenantId", "42");
         params.put("id", 1L);
         params.put("retryCount", 8);
         params.put("nextRetryTime", null);
@@ -64,6 +67,7 @@ class OutboxMapperSqlTest {
         String sql = boundSql("markRetry", params).getSql();
 
         assertThat(sql)
+                .contains("tenant_id = ?")
                 .contains("locked_at = ?")
                 .contains("next_retry_time = ?")
                 .doesNotContain("'FAILED'");
@@ -72,6 +76,7 @@ class OutboxMapperSqlTest {
     @Test
     void markSentShouldGuardByProcessingStatusAndCredential() {
         Map<String, Object> params = new HashMap<>();
+        params.put("tenantId", "42");
         params.put("id", 1L);
         params.put("sentStatus", "SENT");
         params.put("processingStatus", "PROCESSING");
@@ -80,8 +85,34 @@ class OutboxMapperSqlTest {
         String sql = boundSql("markSent", params).getSql();
 
         assertThat(sql)
+                .contains("tenant_id = ?")
                 .contains("locked_at = ?")
                 .doesNotContain("'FAILED'");
+    }
+
+    @Test
+    void allStatementsShouldCarryTenantCondition() {
+        Map<String, Object> params = new HashMap<>();
+        params.put("tenantId", "42");
+        params.put("now", new Date());
+        params.put("limit", 100);
+        params.put("claimableStatuses", List.of("PENDING"));
+        params.put("ids", List.of(1L));
+        params.put("leaseExpire", new Date());
+        params.put("processingStatus", "PROCESSING");
+        params.put("pendingStatus", "PENDING");
+        params.put("sentStatus", "SENT");
+        params.put("id", 1L);
+        params.put("expectedLockedAt", new Date());
+        params.put("retryCount", 1);
+        params.put("nextRetryTime", new Date());
+        params.put("targetStatus", "PENDING");
+
+        for (String statementId : List.of("lockPending", "markProcessing", "markSent", "markRetry", "recycleExpired")) {
+            assertThat(boundSql(statementId, params).getSql())
+                    .as("statement %s must scope by tenant_id", statementId)
+                    .contains("tenant_id = ?");
+        }
     }
 
     private BoundSql boundSql(String statementId, Map<String, Object> params) {

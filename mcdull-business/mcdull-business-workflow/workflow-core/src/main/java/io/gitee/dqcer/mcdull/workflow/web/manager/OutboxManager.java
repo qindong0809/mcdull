@@ -1,5 +1,6 @@
 package io.gitee.dqcer.mcdull.workflow.web.manager;
 
+import io.gitee.dqcer.mcdull.framework.base.storage.TenantContext;
 import io.gitee.dqcer.mcdull.workflow.model.bo.OutboxEventBO;
 import io.gitee.dqcer.mcdull.workflow.model.enums.OutboxStatusEnum;
 import io.gitee.dqcer.mcdull.workflow.web.mapper.OutboxMapper;
@@ -35,13 +36,14 @@ public class OutboxManager {
 
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRES_NEW)
     public List<OutboxEventBO> claim(Date now, int limit) {
-        List<OutboxEventBO> locked = outboxMapper.lockPending(now, limit, OutboxStatusEnum.claimableCodes());
+        String tenantId = TenantContext.currentTenantId();
+        List<OutboxEventBO> locked = outboxMapper.lockPending(tenantId, now, limit, OutboxStatusEnum.claimableCodes());
         if (locked == null || locked.isEmpty()) {
             return Collections.emptyList();
         }
         List<Long> ids = locked.stream().map(OutboxEventBO::getId).toList();
         Date leaseExpire = Date.from(now.toInstant().plusSeconds(LEASE_SECONDS));
-        outboxMapper.markProcessing(ids, leaseExpire, now,
+        outboxMapper.markProcessing(tenantId, ids, leaseExpire, now,
                 OutboxStatusEnum.processingCode(), OutboxStatusEnum.claimableCodes());
         // 回填租约凭证：SQL 写入的 locked_at 必须与传递给结算方法的值一致，
         // 否则 CAS 条件永远无法命中，事件会卡在 PROCESSING 直到租约回收。
@@ -51,22 +53,23 @@ public class OutboxManager {
 
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRES_NEW)
     public void markSent(Long id, Date expectedLockedAt) {
-        outboxMapper.markSent(id, OutboxStatusEnum.sentCode(),
+        outboxMapper.markSent(TenantContext.currentTenantId(), id, OutboxStatusEnum.sentCode(),
                 OutboxStatusEnum.processingCode(), expectedLockedAt);
     }
 
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRES_NEW)
     public void markRetry(Long id, int retryCount, Date nextRetryTime, boolean terminal, Date expectedLockedAt) {
+        String tenantId = TenantContext.currentTenantId();
         String targetStatus = terminal
                 ? OutboxStatusEnum.terminalFailureCode()
                 : OutboxStatusEnum.retryWaitingCode();
-        outboxMapper.markRetry(id, retryCount, nextRetryTime, targetStatus,
+        outboxMapper.markRetry(tenantId, id, retryCount, nextRetryTime, targetStatus,
                 OutboxStatusEnum.processingCode(), expectedLockedAt);
     }
 
     @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRES_NEW)
     public int recycleExpired(Date now) {
-        return outboxMapper.recycleExpired(now, OutboxStatusEnum.retryWaitingCode(),
-                OutboxStatusEnum.processingCode());
+        return outboxMapper.recycleExpired(TenantContext.currentTenantId(), now,
+                OutboxStatusEnum.retryWaitingCode(), OutboxStatusEnum.processingCode());
     }
 }

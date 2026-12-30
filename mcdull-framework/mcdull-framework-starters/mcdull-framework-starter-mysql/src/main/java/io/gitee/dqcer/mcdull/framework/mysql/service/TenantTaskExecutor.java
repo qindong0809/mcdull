@@ -1,6 +1,8 @@
 package io.gitee.dqcer.mcdull.framework.mysql.service;
 
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
+import io.gitee.dqcer.mcdull.framework.base.storage.TenantContext;
+import io.gitee.dqcer.mcdull.framework.base.storage.TenantIsolationMode;
 import io.gitee.dqcer.mcdull.framework.mysql.Database;
 import io.gitee.dqcer.mcdull.framework.mysql.config.DataSourceBuilder;
 import io.gitee.dqcer.mcdull.framework.mysql.config.DynamicContextHolder;
@@ -108,7 +110,9 @@ public class TenantTaskExecutor implements TenantTaskExecutorPort {
         try {
             DynamicContextHolder.push(ds.key());
             pushedKey = ds.key();
-            action.accept(tenantId);
+            // 后台任务线程绑定租户上下文，供行级注入使用；withTenant 保证 finally 恢复原上下文
+            TenantIsolationMode isolationMode = TenantIsolationMode.ofCode(decision.isolationMode());
+            TenantContext.withTenant(String.valueOf(tenantId), isolationMode, () -> action.accept(tenantId));
             return true;
         } catch (RuntimeException ex) {
             if (isTableMissing(ex)) {

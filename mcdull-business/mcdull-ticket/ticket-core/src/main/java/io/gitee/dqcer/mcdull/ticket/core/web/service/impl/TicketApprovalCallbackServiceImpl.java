@@ -4,6 +4,8 @@ import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
+import io.gitee.dqcer.mcdull.framework.base.storage.TenantContext;
+import io.gitee.dqcer.mcdull.framework.base.storage.TenantIsolationMode;
 import io.gitee.dqcer.mcdull.ticket.api.enums.TicketStatusEnum;
 import io.gitee.dqcer.mcdull.ticket.core.domain.TicketStatusMachine;
 import io.gitee.dqcer.mcdull.ticket.core.model.entity.TicketApprovalRefEntity;
@@ -70,23 +72,28 @@ public class TicketApprovalCallbackServiceImpl implements ITicketApprovalCallbac
         }
         // 回调经内部 Same-Token 投递，无用户登录态/租户上下文；flow_instance_id 全局唯一，
         // 据此反查关联取得 tenantId 与 ticketId，避免依赖回调请求上下文。
-        TicketApprovalRefEntity ref = approvalRefMapper.selectOne(Wrappers.<TicketApprovalRefEntity>lambdaQuery()
-                .eq(TicketApprovalRefEntity::getFlowInstanceId, dto.getAggregateId()));
+        TicketApprovalRefEntity ref = approvalRefMapper.selectByFlowInstanceId(dto.getAggregateId());
         if (ref == null) {
             log.warn("ticket.callback.ref.not.found instanceId={} eventType={}", dto.getAggregateId(), dto.getEventType());
             return true;
         }
         String tenantId = ref.getTenantId();
+        // 反查取得归属租户后绑定行级上下文，后续 tk_* 读写由公共层统一注入 tenant_id
+        TenantContext.withTenant(tenantId, TenantIsolationMode.ROW, () -> handleApprovalResult(dto, ref, tenantId));
+        return true;
+    }
+
+    private void handleApprovalResult(WorkflowEventDTO dto, TicketApprovalRefEntity ref, String tenantId) {
         String idempotencyKey = dto.getAggregateId() + ":" + dto.getEventType();
         if (!claimIdempotency(tenantId, idempotencyKey)) {
-            return true;
+            return;
         }
         TicketEntity ticket = ticketMapper.selectOne(Wrappers.<TicketEntity>lambdaQuery()
                 .eq(TicketEntity::getId, ref.getTicketId())
                 .eq(TicketEntity::getTenantId, tenantId)
                 );
         if (ticket == null || !TicketStatusEnum.PENDING_APPROVAL.getCode().equals(ticket.getStatus())) {
-            return true;
+            return;
         }
 
         String flowStatus = extractFlowStatus(dto.getPayloadJson());
@@ -126,7 +133,6 @@ public class TicketApprovalCallbackServiceImpl implements ITicketApprovalCallbac
         ticket.setStatus(to.getCode());
         ticket.setVersion(ticket.getVersion() + 1);
         postCommitPublisher.publishApprovalResult(ticket, approved);
-        return true;
     }
 
     private boolean claimIdempotency(String tenantId, String key) {

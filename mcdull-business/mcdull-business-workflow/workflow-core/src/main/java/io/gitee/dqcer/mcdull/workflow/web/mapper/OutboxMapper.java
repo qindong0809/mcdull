@@ -19,7 +19,8 @@ public interface OutboxMapper {
     /**
      * 查询一批可领取事件（FOR UPDATE SKIP LOCKED，须在事务内调用）。
      */
-    List<OutboxEventBO> lockPending(@Param("now") Date now,
+    List<OutboxEventBO> lockPending(@Param("tenantId") String tenantId,
+                                    @Param("now") Date now,
                                     @Param("limit") int limit,
                                     @Param("claimableStatuses") List<String> claimableStatuses);
 
@@ -28,7 +29,8 @@ public interface OutboxMapper {
      *
      * @param leaseExpire 租约到期时间，由 Java 侧一次计算后同时写入数据库并回填事件 BO
      */
-    int markProcessing(@Param("ids") List<Long> ids,
+    int markProcessing(@Param("tenantId") String tenantId,
+                       @Param("ids") List<Long> ids,
                        @Param("leaseExpire") Date leaseExpire,
                        @Param("now") Date now,
                        @Param("processingStatus") String processingStatus,
@@ -37,7 +39,8 @@ public interface OutboxMapper {
     /**
      * 标记投递成功：仅当事件仍处于 PROCESSING 且租约凭证匹配时生效。
      */
-    int markSent(@Param("id") Long id,
+    int markSent(@Param("tenantId") String tenantId,
+                 @Param("id") Long id,
                  @Param("sentStatus") String sentStatus,
                  @Param("processingStatus") String processingStatus,
                  @Param("expectedLockedAt") Date expectedLockedAt);
@@ -46,7 +49,8 @@ public interface OutboxMapper {
      * 标记失败：按次数退避重试，达到上限后置死信终态。
      * 仅当事件仍处于 PROCESSING 且租约凭证匹配时生效。
      */
-    int markRetry(@Param("id") Long id,
+    int markRetry(@Param("tenantId") String tenantId,
+                  @Param("id") Long id,
                   @Param("retryCount") int retryCount,
                   @Param("nextRetryTime") Date nextRetryTime,
                   @Param("targetStatus") String targetStatus,
@@ -56,7 +60,8 @@ public interface OutboxMapper {
     /**
      * 回收超时未结算的 PROCESSING 记录（实例崩溃残留）。
      */
-    int recycleExpired(@Param("now") Date now,
+    int recycleExpired(@Param("tenantId") String tenantId,
+                       @Param("now") Date now,
                        @Param("pendingStatus") String pendingStatus,
                        @Param("processingStatus") String processingStatus);
 }

@@ -4,6 +4,7 @@ import io.gitee.dqcer.mcdull.framework.base.exception.FeignBizException;
 import io.gitee.dqcer.mcdull.framework.base.exception.FeignServiceErrorException;
 import io.gitee.dqcer.mcdull.framework.base.exception.TenantRoutingException;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
+import io.gitee.dqcer.mcdull.framework.base.storage.TenantIsolationMode;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.InnerResult;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.TenantCode;
 import io.gitee.dqcer.mcdull.framework.redis.cache.ICache;
@@ -86,7 +87,7 @@ public class TenantDataSourceFeignResolver implements TenantDataSourceResolver {
         }
 
         TenantRoutingDecision.DataSource ds = decryptAndValidate(cached.getDataSource(), tenantId);
-        return new TenantRoutingDecision(true, ds);
+        return new TenantRoutingDecision(true, ds, isolationModeOf(cached.getIsolationMode()));
     }
 
     @Override
@@ -113,7 +114,8 @@ public class TenantDataSourceFeignResolver implements TenantDataSourceResolver {
             }
             try {
                 TenantRoutingDecision.DataSource ds = decryptAndValidate(source);
-                decisions.put(source.getTenantId(), new TenantRoutingDecision(true, ds));
+                decisions.put(source.getTenantId(),
+                        new TenantRoutingDecision(true, ds, isolationModeOf(source.getIsolationMode())));
             } catch (TenantRoutingException ex) {
                 // 单租户数据源异常不影响同批其余租户
                 LogHelp.error(log, "租户数据源校验失败，跳过该租户. tenantId={}, cause={}",
@@ -125,7 +127,7 @@ public class TenantDataSourceFeignResolver implements TenantDataSourceResolver {
 
     private TenantRoutingDecision.DataSource decryptAndValidate(TenantTaskDataSourceVO source) {
         Integer tenantId = source.getTenantId();
-        String expectedKey = "tenant_" + tenantId;
+        String expectedKey = expectedKey(tenantId, source.getIsolationMode());
         if (!expectedKey.equals(source.getKey())
                 || isBlank(source.getUrl())
                 || isBlank(source.getUsername())
@@ -190,11 +192,11 @@ public class TenantDataSourceFeignResolver implements TenantDataSourceResolver {
      * 复制缓存对象后解密并校验，避免改写缓存中的密文对象。
      */
     private TenantRoutingDecision.DataSource decryptAndValidate(RemoteTenantDataSourceInfoVO cached, Integer tenantId) {
-        String expectedKey = "tenant_" + tenantId;
-
-        if (cached == null
-                || !tenantId.equals(cached.getTenantId())
-                || !expectedKey.equals(cached.getKey())
+        if (cached == null || !tenantId.equals(cached.getTenantId())) {
+            throw new TenantRoutingException(TenantCode.DS_INVALID);
+        }
+        String expectedKey = expectedKey(tenantId, cached.getIsolationMode());
+        if (!expectedKey.equals(cached.getKey())
                 || isBlank(cached.getUrl())
                 || isBlank(cached.getUsername())
                 || isBlank(cached.getPassword())) {
@@ -218,6 +220,22 @@ public class TenantDataSourceFeignResolver implements TenantDataSourceResolver {
                 cached.getUrl(),
                 cached.getUsername(),
                 plainPassword);
+    }
+
+    /**
+     * 兼容旧缓存缺省 isolationMode；非法 code 一律 fail-closed。
+     */
+    private int isolationModeOf(Integer code) {
+        return code == null
+                ? TenantRoutingDecision.ISOLATION_DATABASE
+                : TenantIsolationMode.ofCode(code).getCode();
+    }
+
+    /** 按隔离模式计算期望 lookupKey：ROW 模式所有租户共用 row_shared，DATABASE 模式为 tenant_{id} */
+    private String expectedKey(Integer tenantId, Integer isolationMode) {
+        return isolationModeOf(isolationMode) == TenantRoutingDecision.ISOLATION_ROW
+                ? TenantRoutingDecision.ROW_SHARED_KEY
+                : "tenant_" + tenantId;
     }
 
     private boolean isBlank(String value) {

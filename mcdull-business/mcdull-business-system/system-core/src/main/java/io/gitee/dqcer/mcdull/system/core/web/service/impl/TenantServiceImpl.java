@@ -168,7 +168,9 @@ public class TenantServiceImpl extends BasicCurdServiceImpl<TenantMapper, Tenant
     }
 
     private void validate(TenantAddDTO dto, Integer excludeId) {
-        if (!TenantIsolationModeEnum.DATABASE.getCode().equals(dto.getIsolationMode())) {
+        Integer isolationMode = dto.getIsolationMode();
+        if (!TenantIsolationModeEnum.DATABASE.getCode().equals(isolationMode)
+                && !TenantIsolationModeEnum.ROW.getCode().equals(isolationMode)) {
             throw new BusinessException("system.tenant.isolation.unsupported");
         }
         // 系统设置为租户必选应用：租户管理员据此进入系统设置并管理本租户人员与系统

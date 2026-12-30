@@ -15,6 +15,8 @@ public class OutboxEventBO implements BO {
 
     private Long id;
 
+    private String tenantId;
+
     private String eventType;
 
     private String flowCode;

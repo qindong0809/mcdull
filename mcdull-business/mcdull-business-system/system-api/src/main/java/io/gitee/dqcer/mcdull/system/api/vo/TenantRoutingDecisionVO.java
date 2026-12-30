@@ -13,4 +13,7 @@ public class TenantRoutingDecisionVO {
     private Boolean authorized;
 
     private RemoteTenantDataSourceInfoVO dataSource;
+
+    /** 隔离模式 code：1=独立库(DATABASE)，2=共享库-行隔离(ROW)；null 兼容旧缓存，消费方兜底为 1 */
+    private Integer isolationMode;
 }

@@ -27,4 +27,7 @@ public class TenantTaskDataSourceVO implements Serializable {
 
     /** AES+Base64 密文；传输与缓存中始终是密文，由调用方使用前解密 */
     private String password;
+
+    /** 隔离模式 code：1=独立库(DATABASE)，2=共享库-行隔离(ROW)；null 兼容旧数据，消费方兜底为 1 */
+    private Integer isolationMode;
 }

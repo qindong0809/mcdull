@@ -10,7 +10,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
-import io.gitee.dqcer.mcdull.framework.base.storage.UserContextHolder;
+import io.gitee.dqcer.mcdull.framework.base.storage.TenantContext;
 import io.gitee.dqcer.mcdull.workflow.api.enums.WorkflowCodeEnum;
 import io.gitee.dqcer.mcdull.workflow.model.entity.WorkflowIdempotencyEntity;
 import io.gitee.dqcer.mcdull.workflow.web.mapper.WorkflowIdempotencyMapper;
@@ -115,10 +115,11 @@ public class WorkflowIdempotencyExecutor {
                 .eq(WorkflowIdempotencyEntity::getBizKey, requestId);
     }
 
+    /**
+     * 幂等租户归属取自公共层唯一事实源；无上下文时 fail-closed，禁止回退 "0" 造成跨租户幂等键碰撞。
+     */
     private String currentTenant() {
-        var session = UserContextHolder.current();
-        return session == null || session.getTenantId() == null
-                ? "0" : String.valueOf(session.getTenantId());
+        return TenantContext.currentTenantId();
     }
 
     private String json(Object value) {

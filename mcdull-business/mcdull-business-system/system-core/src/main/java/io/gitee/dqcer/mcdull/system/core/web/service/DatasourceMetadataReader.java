@@ -13,4 +13,7 @@ import io.gitee.dqcer.mcdull.system.core.model.entity.DatasourceEntity;
 public interface DatasourceMetadataReader {
 
     DatasourceEntity getById(Integer id);
+
+    /** 获取供 ROW 行隔离租户共用的共享库数据源；未配置时返回 null */
+    DatasourceEntity getShared();
 }

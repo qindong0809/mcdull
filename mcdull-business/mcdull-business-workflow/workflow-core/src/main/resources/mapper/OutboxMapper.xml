@@ -3,13 +3,14 @@
 <mapper namespace="io.gitee.dqcer.mcdull.workflow.web.mapper.OutboxMapper">
 
     <sql id="eventColumns">
-        id, event_type, flow_code, aggregate_id, payload_json, retry_count, next_retry_time, locked_at
+        id, tenant_id, event_type, flow_code, aggregate_id, payload_json, retry_count, next_retry_time, locked_at
     </sql>
 
     <select id="lockPending" resultType="io.gitee.dqcer.mcdull.workflow.model.bo.OutboxEventBO">
         SELECT <include refid="eventColumns"/>
         FROM flow_event_outbox
-        WHERE del_flag = '0'
+        WHERE tenant_id = #{tenantId}
+          AND del_flag = '0'
           AND status IN
               <foreach collection="claimableStatuses" item="claimableStatus" open="(" separator="," close=")">
                   #{claimableStatus}
@@ -25,7 +26,8 @@
         SET status = #{processingStatus},
             locked_at = #{leaseExpire},
             update_time = #{now}
-        WHERE del_flag = '0'
+        WHERE tenant_id = #{tenantId}
+          AND del_flag = '0'
           AND status IN
               <foreach collection="claimableStatuses" item="claimableStatus" open="(" separator="," close=")">
                   #{claimableStatus}
@@ -46,7 +48,8 @@
     <update id="markSent">
         UPDATE flow_event_outbox
         SET status = #{sentStatus}, update_time = NOW(), locked_at = NULL
-        WHERE id = #{id} AND del_flag = '0'
+        WHERE tenant_id = #{tenantId}
+          AND id = #{id} AND del_flag = '0'
           AND status = #{processingStatus}
           AND locked_at = #{expectedLockedAt}
     </update>
@@ -58,7 +61,8 @@
             next_retry_time = #{nextRetryTime,jdbcType=TIMESTAMP},
             update_time = NOW(),
             locked_at = NULL
-        WHERE id = #{id} AND del_flag = '0'
+        WHERE tenant_id = #{tenantId}
+          AND id = #{id} AND del_flag = '0'
           AND status = #{processingStatus}
           AND locked_at = #{expectedLockedAt}
     </update>
@@ -66,7 +70,8 @@
     <update id="recycleExpired">
         UPDATE flow_event_outbox
         SET status = #{pendingStatus}, locked_at = NULL, update_time = NOW()
-        WHERE del_flag = '0'
+        WHERE tenant_id = #{tenantId}
+          AND del_flag = '0'
           AND status = #{processingStatus}
           AND locked_at &lt; #{now}
     </update>

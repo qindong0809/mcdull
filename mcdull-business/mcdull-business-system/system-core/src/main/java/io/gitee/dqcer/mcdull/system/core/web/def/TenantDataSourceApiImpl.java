@@ -2,6 +2,7 @@ package io.gitee.dqcer.mcdull.system.core.web.def;
 
 import io.gitee.dqcer.mcdull.framework.base.wrapper.InnerResult;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.TenantCode;
+import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantRoutingDecision;
 import io.gitee.dqcer.mcdull.system.api.service.TenantDataSourceApi;
 import io.gitee.dqcer.mcdull.system.api.util.Base32Codec;
 import io.gitee.dqcer.mcdull.system.api.vo.RemoteDataSourceKeyVO;
@@ -12,6 +13,7 @@ import io.gitee.dqcer.mcdull.system.api.vo.TenantTaskDataSourceVO;
 import io.gitee.dqcer.mcdull.system.core.model.entity.DatasourceEntity;
 import io.gitee.dqcer.mcdull.system.core.model.entity.TenantEntity;
 import io.gitee.dqcer.mcdull.system.core.model.enums.TenantInitStatusEnum;
+import io.gitee.dqcer.mcdull.system.core.model.enums.TenantIsolationModeEnum;
 import io.gitee.dqcer.mcdull.system.core.web.service.DatasourceMetadataReader;
 import io.gitee.dqcer.mcdull.system.core.web.service.ITenantAuthService;
 import io.gitee.dqcer.mcdull.system.core.web.service.ITenantService;
@@ -87,9 +89,11 @@ public class TenantDataSourceApiImpl implements TenantDataSourceApi {
             return InnerResult.error(dsResult.getCode(), dsResult.getMessage());
         }
 
+        RemoteTenantDataSourceInfoVO source = dsResult.unwrap();
         TenantRoutingDecisionVO decision = new TenantRoutingDecisionVO();
         decision.setAuthorized(true);
-        decision.setDataSource(dsResult.unwrap());
+        decision.setDataSource(source);
+        decision.setIsolationMode(source.getIsolationMode());
         return InnerResult.success(decision);
     }
 
@@ -113,6 +117,7 @@ public class TenantDataSourceApiImpl implements TenantDataSourceApi {
             vo.setUrl(source.getUrl());
             vo.setUsername(source.getUsername());
             vo.setPassword(source.getPassword());
+            vo.setIsolationMode(source.getIsolationMode());
             result.add(vo);
         }
         return InnerResult.success(result);
@@ -125,18 +130,31 @@ public class TenantDataSourceApiImpl implements TenantDataSourceApi {
                 || (tenant.getExpireTime() != null && tenant.getExpireTime().before(new Date()))) {
             return InnerResult.error(TenantCode.TENANT_FORBIDDEN);
         }
-        DatasourceEntity datasource = datasourceMetadataReader.getById(tenant.getDatasourceId());
+        Integer isolationMode = tenant.getIsolationMode() == null
+                ? TenantIsolationModeEnum.DATABASE.getCode() : tenant.getIsolationMode();
+        boolean rowMode = TenantIsolationModeEnum.ROW.getCode().equals(isolationMode);
+        // ROW 模式所有租户共用一条 is_shared=1 的共享库；DATABASE 模式按 tenant 绑定独立数据源
+        DatasourceEntity datasource = rowMode
+                ? datasourceMetadataReader.getShared()
+                : datasourceMetadataReader.getById(tenant.getDatasourceId());
         if (datasource == null || Boolean.TRUE.equals(datasource.getDelFlag()) || Boolean.TRUE.equals(datasource.getInactive())) {
             return InnerResult.error(TenantCode.DATASOURCE_FORBIDDEN);
         }
 
-        String databaseName = tenant.getDatabaseName() == null || tenant.getDatabaseName().isBlank()
-                ? "tenant_" + tenantId
-                : tenant.getDatabaseName();
         RemoteTenantDataSourceInfoVO vo = new RemoteTenantDataSourceInfoVO();
-        vo.setKey("tenant_" + tenantId);
         vo.setTenantId(tenantId);
-        vo.setUrl(tenantUrl(datasource.getJdbcUrl(), databaseName));
+        vo.setIsolationMode(isolationMode);
+        if (rowMode) {
+            // 共享库 lookupKey 固定，url 直接取共享库 jdbcUrl（不替换库名）
+            vo.setKey(TenantRoutingDecision.ROW_SHARED_KEY);
+            vo.setUrl(datasource.getJdbcUrl());
+        } else {
+            String databaseName = tenant.getDatabaseName() == null || tenant.getDatabaseName().isBlank()
+                    ? "tenant_" + tenantId
+                    : tenant.getDatabaseName();
+            vo.setKey("tenant_" + tenantId);
+            vo.setUrl(tenantUrl(datasource.getJdbcUrl(), databaseName));
+        }
         vo.setUsername(datasource.getUsername());
         // 只返回密文：缓存 VO 不得含明文，由 resolver 使用时解密
         vo.setPassword(datasource.getPasswordCipher());
