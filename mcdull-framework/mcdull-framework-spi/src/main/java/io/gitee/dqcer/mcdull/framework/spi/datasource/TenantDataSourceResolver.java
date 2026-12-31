@@ -68,4 +68,17 @@ public interface TenantDataSourceResolver {
     default Map<Integer, TenantRoutingDecision> resolveForTasks(String applicationCode) {
         throw new UnsupportedOperationException("batch task datasource resolution not supported by this resolver");
     }
+
+    /**
+     * 内部可信通道单租户解析：仅按 tenantId 解析数据源，不做用户-租户授权判断。
+     *
+     * <p>供 Same-Token 认证的内部回调使用（无用户登录态）。调用方必须已通过内部信任校验，
+     * 任何解析失败都 fail-closed。与 {@link #resolveForTasks} 的区别是单租户、不按 appCode 发现。</p>
+     *
+     * @param tenantId 目标租户 ID
+     * @return 路由决策（含隔离模式与数据源），失败时抛异常
+     */
+    default TenantRoutingDecision resolveForInternal(Integer tenantId) {
+        throw new UnsupportedOperationException("internal datasource resolution not supported by this resolver");
+    }
 }

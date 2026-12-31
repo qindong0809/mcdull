@@ -149,6 +149,29 @@ public class TenantDataSourceFeignResolver implements TenantDataSourceResolver {
                 expectedKey, tenantId, source.getUrl(), source.getUsername(), plainPassword);
     }
 
+    @Override
+    public TenantRoutingDecision resolveForInternal(Integer tenantId) {
+        if (tenantId == null || tenantId <= 0) {
+            throw new TenantRoutingException(TenantCode.TENANT_FORBIDDEN);
+        }
+        InnerResult<TenantRoutingDecisionVO> result;
+        try {
+            result = tenantDataSourceApi.getDataSourceForInternal(tenantId);
+        } catch (RuntimeException ex) {
+            LogHelp.error(log, "内部通道解析租户数据源失败，fail-closed. tenantId={}", tenantId, ex);
+            throw new TenantRoutingException(TenantCode.DS_UNAVAILABLE, ex);
+        }
+        if (result == null || !result.isOk()) {
+            throw new TenantRoutingException(TenantCode.DS_UNAVAILABLE);
+        }
+        TenantRoutingDecisionVO vo = result.unwrap();
+        if (vo == null || !Boolean.TRUE.equals(vo.getAuthorized()) || vo.getDataSource() == null) {
+            throw new TenantRoutingException(TenantCode.TENANT_FORBIDDEN);
+        }
+        TenantRoutingDecision.DataSource ds = decryptAndValidate(vo.getDataSource(), tenantId);
+        return new TenantRoutingDecision(true, ds, isolationModeOf(vo.getIsolationMode()));
+    }
+
     private TenantRoutingDecisionVO loadRoutingFromRemote(String userId, Integer tenantId, boolean admin) {
         try {
             InnerResult<TenantRoutingDecisionVO> result = tenantDataSourceApi.getDataSourceRouting(userId, tenantId, admin);

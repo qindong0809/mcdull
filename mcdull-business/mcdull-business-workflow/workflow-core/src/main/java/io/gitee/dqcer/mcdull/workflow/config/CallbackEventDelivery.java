@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.workflow.config;
 
 import io.gitee.dqcer.mcdull.common.enums.ApplicationCode;
+import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
 import io.gitee.dqcer.mcdull.framework.base.exception.FeignBizException;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.InnerResult;
@@ -55,14 +56,16 @@ public class CallbackEventDelivery implements EventDeliveryPort {
     private String callbackScheme;
 
     @Override
-    public boolean deliver(String eventType, String flowCode, String aggregateId, String payloadJson) {
+    public boolean deliver(String tenantId, String eventType, String flowCode, String aggregateId, String payloadJson) {
         String appCode = ApplicationCode.prefixOf(flowCode);
-        if (appCode == null) {
-            LogHelp.error(log, "outbox deliver skipped: invalid flowCode. flowCode={}, eventType={}", flowCode, eventType);
+        if (appCode == null || tenantId == null || tenantId.isBlank()) {
+            LogHelp.error(log, "outbox deliver skipped: invalid route. tenantId={}, flowCode={}, eventType={}",
+                    tenantId, flowCode, eventType);
             return false;
         }
 
         WorkflowEventDTO dto = new WorkflowEventDTO();
+        dto.setTenantId(tenantId);
         dto.setEventType(eventType);
         dto.setAppCode(appCode);
         dto.setAggregateId(aggregateId);
@@ -78,7 +81,7 @@ public class CallbackEventDelivery implements EventDeliveryPort {
         try {
             LogHelp.info(log, "outbox deliver sending. app={}, flowCode={}, uri={}, event={}", appCode, flowCode, uri, dto);
             ResponseEntity<InnerResult<Boolean>> response = restTemplate.exchange(
-                    uri, HttpMethod.POST, new HttpEntity<>(dto, buildHeaders()), RESPONSE_TYPE);
+                    uri, HttpMethod.POST, new HttpEntity<>(dto, buildHeaders(tenantId)), RESPONSE_TYPE);
             InnerResult<Boolean> body = response.getBody();
             boolean accepted = body != null && body.isOk() && Boolean.TRUE.equals(body.unwrapOrNull());
             if (!accepted) {
@@ -94,12 +97,14 @@ public class CallbackEventDelivery implements EventDeliveryPort {
     }
 
     /**
-     * 透传两个内部头：
+     * 透传内部头：
      * - X-Env-Tag：Feign 拦截器只覆盖 Feign 调用，RestTemplate 需手动带上，下游过滤器据此写入 TTL
-     * - Same-Token：/inner/** 鉴权凭证
+     * - Same-Token：/inner/** 鉴权凭证，确立内部信任边界
+     * - tid：归属租户 ID，仅在 Same-Token 可信通道下被下游路由层采信
      */
-    private HttpHeaders buildHeaders() {
+    private HttpHeaders buildHeaders(String tenantId) {
         HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaderConstants.TENANT_ID_HEADER, tenantId);
         String tag = envTagContext.getTag();
         if (tag != null && !tag.isEmpty()) {
             headers.set(EnvTagContext.HEADER_ENV_TAG, tag);

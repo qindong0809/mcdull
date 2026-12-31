@@ -40,4 +40,15 @@ public interface TenantDataSourceApiDef {
     @PostMapping(GlobalConstant.INNER_API + GlobalConstant.SYSTEM + "/tenant-datasource/for-task")
     InnerResult<List<TenantTaskDataSourceVO>> getDataSourceForTasks(
             @RequestParam(value = "applicationCode", required = false) String applicationCode);
+
+    /**
+     * 内部可信通道单租户数据源解析：仅校验租户有效性并解析数据源，不做用户-租户授权。
+     *
+     * <p>仅供 Same-Token 认证的内部回调使用；调用方必须先通过内部信任校验。</p>
+     *
+     * @param tenantId 目标租户 ID
+     * @return 含隔离模式与数据源的路由决策，租户无效时返回 TENANT_FORBIDDEN
+     */
+    @PostMapping(GlobalConstant.INNER_API + GlobalConstant.SYSTEM + "/tenant-datasource/for-internal")
+    InnerResult<TenantRoutingDecisionVO> getDataSourceForInternal(@RequestParam("tenantId") Integer tenantId);
 }

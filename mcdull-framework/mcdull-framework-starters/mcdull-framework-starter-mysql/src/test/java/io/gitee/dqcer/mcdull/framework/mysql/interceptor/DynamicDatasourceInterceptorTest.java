@@ -1,5 +1,6 @@
 package io.gitee.dqcer.mcdull.framework.mysql.interceptor;
 
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
 import io.gitee.dqcer.mcdull.framework.base.exception.TenantRoutingException;
 import io.gitee.dqcer.mcdull.framework.base.storage.TenantContext;
@@ -265,6 +266,84 @@ class DynamicDatasourceInterceptorTest {
 
         assertThrows(TenantRoutingException.class,
                 () -> interceptor.preHandle(request, response, new Object()));
+    }
+
+    @Test
+    void shouldBindTenantContextForTrustedInternalCallWithoutUserSession() {
+        TenantRoutingDecision.DataSource shared = new TenantRoutingDecision.DataSource(
+                TenantRoutingDecision.ROW_SHARED_KEY, 42,
+                "jdbc:mysql://localhost:3306/shared_tenant", "root", "pwd");
+        when(switchableDataSource.containsDataSource(TenantRoutingDecision.ROW_SHARED_KEY)).thenReturn(true);
+        resolver = internalResolver(shared, TenantRoutingDecision.ISOLATION_ROW);
+        resolverProvider = mock(ObjectProvider.class);
+        when(resolverProvider.orderedStream()).thenAnswer(inv -> Stream.of(resolver));
+        interceptor = new DynamicDatasourceInterceptor(
+                switchableDataSource, properties, routingProperties, resolverProvider);
+        // 无用户登录态，内部可信通道
+        request.setRequestURI("/inner/workflow/callback");
+        request.addHeader(HttpHeaderConstants.T_ID, "42");
+        request.setAttribute(GlobalConstant.INTERNAL_TRUSTED_ATTR, Boolean.TRUE);
+
+        assertTrue(interceptor.preHandle(request, response, new Object()));
+        assertEquals(TenantRoutingDecision.ROW_SHARED_KEY, DynamicContextHolder.peek());
+        assertEquals("42", TenantContext.currentTenantId());
+        assertEquals(TenantIsolationMode.ROW, TenantContext.currentMode());
+
+        interceptor.afterCompletion(request, response, new Object(), null);
+        assertNull(TenantContext.current());
+        assertNull(DynamicContextHolder.peek());
+    }
+
+    @Test
+    void shouldBindDatabaseModeForTrustedInternalCall() {
+        when(switchableDataSource.containsDataSource("tenant_42")).thenReturn(true);
+        resolver = internalResolver(validDataSource(), TenantRoutingDecision.ISOLATION_DATABASE);
+        resolverProvider = mock(ObjectProvider.class);
+        when(resolverProvider.orderedStream()).thenAnswer(inv -> Stream.of(resolver));
+        interceptor = new DynamicDatasourceInterceptor(
+                switchableDataSource, properties, routingProperties, resolverProvider);
+        request.setRequestURI("/inner/workflow/callback");
+        request.addHeader(HttpHeaderConstants.T_ID, "42");
+        request.setAttribute(GlobalConstant.INTERNAL_TRUSTED_ATTR, Boolean.TRUE);
+
+        assertTrue(interceptor.preHandle(request, response, new Object()));
+        assertEquals("tenant_42", DynamicContextHolder.peek());
+        assertEquals(TenantIsolationMode.DATABASE, TenantContext.currentMode());
+    }
+
+    @Test
+    void shouldRejectInternalCallWithoutTrustedMark() {
+        request.setRequestURI("/inner/workflow/callback");
+        request.addHeader(HttpHeaderConstants.T_ID, "42");
+        // 无 INTERNAL_TRUSTED_ATTR，必须走用户授权路径并因无会话而拒绝
+        assertThrows(TenantRoutingException.class,
+                () -> interceptor.preHandle(request, response, new Object()));
+    }
+
+    @Test
+    void shouldRejectTrustedMarkOutsideInnerPath() {
+        request.setRequestURI("/platform/workflow/callback");
+        request.addHeader(HttpHeaderConstants.T_ID, "42");
+        request.setAttribute(GlobalConstant.INTERNAL_TRUSTED_ATTR, Boolean.TRUE);
+        // 非 /inner/** 路径不可采信透传 tid，走用户授权路径并因无会话而拒绝
+        assertThrows(TenantRoutingException.class,
+                () -> interceptor.preHandle(request, response, new Object()));
+    }
+
+    private TenantDataSourceResolver internalResolver(TenantRoutingDecision.DataSource ds, int isolationMode) {
+        return new TenantDataSourceResolver() {
+            @Override
+            public TenantRoutingDecision resolveRouting(String userId,
+                                                        Integer tenantId,
+                                                        Boolean administratorFlag) {
+                throw new IllegalStateException("internal call must not use user authorization resolver");
+            }
+
+            @Override
+            public TenantRoutingDecision resolveForInternal(Integer tenantId) {
+                return new TenantRoutingDecision(true, ds, isolationMode);
+            }
+        };
     }
 
     private TenantDataSourceResolver enabledResolver(TenantRoutingDecision.DataSource ds) {

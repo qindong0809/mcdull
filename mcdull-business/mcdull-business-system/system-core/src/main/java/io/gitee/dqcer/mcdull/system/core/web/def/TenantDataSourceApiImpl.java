@@ -123,6 +123,23 @@ public class TenantDataSourceApiImpl implements TenantDataSourceApi {
         return InnerResult.success(result);
     }
 
+    @Override
+    public InnerResult<TenantRoutingDecisionVO> getDataSourceForInternal(Integer tenantId) {
+        if (tenantId == null || tenantId <= 0) {
+            return InnerResult.error(TenantCode.TENANT_FORBIDDEN);
+        }
+        InnerResult<RemoteTenantDataSourceInfoVO> dsResult = buildTenantDataSource(tenantId);
+        if (!dsResult.isOk()) {
+            return InnerResult.error(dsResult.getCode(), dsResult.getMessage());
+        }
+        RemoteTenantDataSourceInfoVO source = dsResult.unwrap();
+        TenantRoutingDecisionVO decision = new TenantRoutingDecisionVO();
+        decision.setAuthorized(true);
+        decision.setDataSource(source);
+        decision.setIsolationMode(source.getIsolationMode());
+        return InnerResult.success(decision);
+    }
+
     private InnerResult<RemoteTenantDataSourceInfoVO> buildTenantDataSource(Integer tenantId) {
         TenantEntity tenant = tenantService.getEntity(tenantId);
         if (tenant == null || Boolean.TRUE.equals(tenant.getDelFlag()) || Boolean.TRUE.equals(tenant.getInactive())

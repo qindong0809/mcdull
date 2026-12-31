@@ -135,4 +135,39 @@ class TenantDataSourceApiImplTest {
         assertEquals("tenant_4", decision.getDataSource().getKey());
         assertEquals("jdbc:mysql://localhost:3306/tenant_4", decision.getDataSource().getUrl());
     }
+
+    @Test
+    void getDataSourceForInternalSkipsUserAuthorization() {
+        ITenantService tenantService = mock(ITenantService.class);
+        DatasourceMetadataReader reader = mock(DatasourceMetadataReader.class);
+        TenantEntity tenant = new TenantEntity();
+        tenant.setIsolationMode(2);
+        tenant.setInitStatus(TenantInitStatusEnum.SUCCESS.getCode());
+        when(tenantService.getEntity(3)).thenReturn(tenant);
+
+        DatasourceEntity shared = new DatasourceEntity();
+        shared.setJdbcUrl("jdbc:mysql://localhost:3306/shared_tenant");
+        shared.setUsername("root");
+        shared.setPasswordCipher("cipher");
+        when(reader.getShared()).thenReturn(shared);
+
+        TenantDataSourceApiImpl controller = new TenantDataSourceApiImpl();
+        ReflectionTestUtils.setField(controller, "tenantService", tenantService);
+        ReflectionTestUtils.setField(controller, "datasourceMetadataReader", reader);
+        // 故意不注入 tenantAuthService：内部通道不得依赖用户-租户授权
+
+        InnerResult<TenantRoutingDecisionVO> result = controller.getDataSourceForInternal(3);
+
+        assertEquals(true, result.isOk());
+        TenantRoutingDecisionVO decision = result.unwrap();
+        assertEquals(TenantRoutingDecision.ISOLATION_ROW, decision.getIsolationMode());
+        assertEquals(TenantRoutingDecision.ROW_SHARED_KEY, decision.getDataSource().getKey());
+    }
+
+    @Test
+    void getDataSourceForInternalRejectsInvalidTenantId() {
+        TenantDataSourceApiImpl controller = new TenantDataSourceApiImpl();
+        assertFalse(controller.getDataSourceForInternal(null).isOk());
+        assertFalse(controller.getDataSourceForInternal(0).isOk());
+    }
 }

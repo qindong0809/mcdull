@@ -1,5 +1,6 @@
 package io.gitee.dqcer.mcdull.framework.mysql.interceptor;
 
+import io.gitee.dqcer.mcdull.framework.base.constants.GlobalConstant;
 import io.gitee.dqcer.mcdull.framework.base.constants.HttpHeaderConstants;
 import io.gitee.dqcer.mcdull.framework.base.exception.TenantRoutingException;
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
@@ -89,19 +90,30 @@ public class DynamicDatasourceInterceptor implements HandlerInterceptor {
             throw new TenantRoutingException(TenantCode.DS_INVALID);
         }
 
-        // ④ 取用户当前选择的租户
+        // ④ 取租户 ID：常规请求来自用户当前选择；内部可信通道来自 Same-Token 认证后的透传 tid
         Integer tenantId = parseTenantId(request.getHeader(HttpHeaderConstants.T_ID));
+        boolean internalTrusted = isTrustedInternalCall(request);
 
         // ⑤ 一次完成授权校验与数据源解析
-        IUserSession session = UserContextHolder.current();
-        if (session == null || session.getUserId() == null) {
-            throw new TenantRoutingException(TenantCode.TENANT_FORBIDDEN);
-        }
-        TenantRoutingDecision decision = resolver.resolveRouting(
-                session.getUserId(), tenantId, session.getAdministratorFlag());
-        if (decision == null || !decision.authorized()) {
-            LogHelp.error(log, "租户越权访问. userId={}, tid={}，请求url={}", session.getUserId(), tenantId, url);
-            throw new TenantRoutingException(TenantCode.TENANT_FORBIDDEN);
+        //    内部可信通道无用户登录态，走无用户授权的单租户解析；常规请求仍强制用户-租户授权
+        TenantRoutingDecision decision;
+        if (internalTrusted) {
+            decision = resolver.resolveForInternal(tenantId);
+            if (decision == null || !decision.authorized()) {
+                LogHelp.error(log, "内部通道租户数据源解析失败. tid={}，请求url={}", tenantId, url);
+                throw new TenantRoutingException(TenantCode.TENANT_FORBIDDEN);
+            }
+        } else {
+            IUserSession session = UserContextHolder.current();
+            if (session == null || session.getUserId() == null) {
+                throw new TenantRoutingException(TenantCode.TENANT_FORBIDDEN);
+            }
+            decision = resolver.resolveRouting(
+                    session.getUserId(), tenantId, session.getAdministratorFlag());
+            if (decision == null || !decision.authorized()) {
+                LogHelp.error(log, "租户越权访问. userId={}, tid={}，请求url={}", session.getUserId(), tenantId, url);
+                throw new TenantRoutingException(TenantCode.TENANT_FORBIDDEN);
+            }
         }
 
         // ⑥ 解析结果校验：失败必须抛异常，禁止 null / 半截对象
@@ -157,6 +169,15 @@ public class DynamicDatasourceInterceptor implements HandlerInterceptor {
             DynamicContextHolder.poll();
         }
         request.removeAttribute(ATTR_TENANT_KEY);
+    }
+
+    /**
+     * 内部可信通道判定：必须同时满足 Same-Token 校验通过标记与 /inner/** 路径。
+     * 仅凭路径不足以采信透传的 tid，避免放行白名单误配时形成授权旁路。
+     */
+    private boolean isTrustedInternalCall(HttpServletRequest request) {
+        return Boolean.TRUE.equals(request.getAttribute(GlobalConstant.INTERNAL_TRUSTED_ATTR))
+                && request.getRequestURI().startsWith(GlobalConstant.INNER_API + "/");
     }
 
     private TenantRoutingMode resolveMode(TenantDataSourceResolver resolver) {

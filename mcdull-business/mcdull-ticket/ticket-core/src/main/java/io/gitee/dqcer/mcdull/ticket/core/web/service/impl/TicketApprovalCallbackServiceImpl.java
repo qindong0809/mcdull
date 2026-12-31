@@ -5,7 +5,6 @@ import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.framework.base.storage.TenantContext;
-import io.gitee.dqcer.mcdull.framework.base.storage.TenantIsolationMode;
 import io.gitee.dqcer.mcdull.ticket.api.enums.TicketStatusEnum;
 import io.gitee.dqcer.mcdull.ticket.core.domain.TicketStatusMachine;
 import io.gitee.dqcer.mcdull.ticket.core.model.entity.TicketApprovalRefEntity;
@@ -70,16 +69,20 @@ public class TicketApprovalCallbackServiceImpl implements ITicketApprovalCallbac
                 && !EVENT_PROCESS_WITHDRAWN.equals(dto.getEventType())) {
             return true;
         }
-        // 回调经内部 Same-Token 投递，无用户登录态/租户上下文；flow_instance_id 全局唯一，
-        // 据此反查关联取得 tenantId 与 ticketId，避免依赖回调请求上下文。
+        // 路由层已基于 Same-Token 可信通道与透传 tid 绑定唯一租户上下文并切库；
+        // flow_instance_id 全局唯一，反查关联用于校验租户一致性并取得 ticketId。
+        String tenantId = TenantContext.currentTenantId();
         TicketApprovalRefEntity ref = approvalRefMapper.selectByFlowInstanceId(dto.getAggregateId());
         if (ref == null) {
             log.warn("ticket.callback.ref.not.found instanceId={} eventType={}", dto.getAggregateId(), dto.getEventType());
             return true;
         }
-        String tenantId = ref.getTenantId();
-        // 反查取得归属租户后绑定行级上下文，后续 tk_* 读写由公共层统一注入 tenant_id
-        TenantContext.withTenant(tenantId, TenantIsolationMode.ROW, () -> handleApprovalResult(dto, ref, tenantId));
+        if (!tenantId.equals(ref.getTenantId())) {
+            log.error("ticket.callback.tenant.mismatch instanceId={} contextTenantId={} refTenantId={}",
+                    dto.getAggregateId(), tenantId, ref.getTenantId());
+            return true;
+        }
+        handleApprovalResult(dto, ref, tenantId);
         return true;
     }
 

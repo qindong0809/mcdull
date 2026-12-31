@@ -118,6 +118,8 @@ public class AuthSessionFilter extends OncePerRequestFilter {
         try {
             if (this.shouldCheckSameToken(requestUrl)) {
                 SaSameUtil.checkToken(request.getHeader(SaSameUtil.SAME_TOKEN));
+                // 仅在 Same-Token 校验通过后标记内部可信：路由层据此采信内部回调透传的租户身份
+                request.setAttribute(GlobalConstant.INTERNAL_TRUSTED_ATTR, Boolean.TRUE);
             }
             if (this.shouldSkipAuth(requestUrl)) {
                 LogHelp.debug(log, "Should skip auth. url：{}", requestUrl);

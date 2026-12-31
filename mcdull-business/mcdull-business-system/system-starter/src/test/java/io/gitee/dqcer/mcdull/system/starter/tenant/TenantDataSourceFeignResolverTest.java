@@ -1,5 +1,6 @@
 package io.gitee.dqcer.mcdull.system.starter.tenant;
 
+import io.gitee.dqcer.mcdull.framework.base.exception.TenantRoutingException;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.InnerResult;
 import io.gitee.dqcer.mcdull.framework.base.wrapper.TenantCode;
 import io.gitee.dqcer.mcdull.framework.redis.cache.ICache;
@@ -16,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -84,6 +86,37 @@ class TenantDataSourceFeignResolverTest {
         assertFalse(decision.authorized());
         verify(dataSourceCipher, never()).decrypt(anyString());
         verify(cache, never()).putPrefixed(anyString(), any(), anyLong());
+    }
+
+    @Test
+    void resolveForInternalUsesDedicatedEndpointWithoutUserAuthorization() {
+        when(tenantDataSourceApi.getDataSourceForInternal(12))
+                .thenReturn(InnerResult.success(authorizedDecision()));
+        when(dataSourceCipher.decrypt("CIPHER")).thenReturn("PLAIN");
+
+        TenantRoutingDecision decision = resolver.resolveForInternal(12);
+
+        assertTrue(decision.authorized());
+        assertEquals("PLAIN", decision.dataSource().password());
+        assertEquals("tenant_12", decision.dataSource().key());
+        assertEquals(TenantRoutingDecision.ISOLATION_DATABASE, decision.isolationMode());
+        verify(tenantDataSourceApi, times(1)).getDataSourceForInternal(12);
+        verify(tenantDataSourceApi, never()).getDataSourceRouting(any(), any(), any());
+    }
+
+    @Test
+    void resolveForInternalFailsClosedWhenUpstreamDenied() {
+        when(tenantDataSourceApi.getDataSourceForInternal(12))
+                .thenReturn(InnerResult.error(TenantCode.TENANT_FORBIDDEN));
+
+        assertThrows(TenantRoutingException.class, () -> resolver.resolveForInternal(12));
+        verify(dataSourceCipher, never()).decrypt(anyString());
+    }
+
+    @Test
+    void resolveForInternalRejectsInvalidTenantId() {
+        assertThrows(TenantRoutingException.class, () -> resolver.resolveForInternal(null));
+        assertThrows(TenantRoutingException.class, () -> resolver.resolveForInternal(0));
     }
 
     private TenantRoutingDecisionVO authorizedDecision() {

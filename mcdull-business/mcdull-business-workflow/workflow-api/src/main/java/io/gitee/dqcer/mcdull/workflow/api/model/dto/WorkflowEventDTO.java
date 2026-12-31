@@ -16,6 +16,12 @@ public class WorkflowEventDTO implements Serializable {
 
     private String eventType;
 
+    /**
+     * 归属租户 ID（字符串，对齐 tenant_id varchar(40)）。
+     * 由 workflow relay 随内部回调透传，供接收端在可信 Same-Token 通道下建立租户上下文。
+     */
+    private String tenantId;
+
     private String appCode;
 
     private String aggregateId;

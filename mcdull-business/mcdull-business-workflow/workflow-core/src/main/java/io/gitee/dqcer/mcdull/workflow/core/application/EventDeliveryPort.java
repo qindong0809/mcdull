@@ -13,11 +13,12 @@ public interface EventDeliveryPort {
     /**
      * 投递单条事件。
      *
+     * @param tenantId   归属租户 ID，由 relay 的 TenantContext 提供，供下游可信内部回调建立租户上下文
      * @param eventType  事件类型
      * @param flowCode   流程编码，回调路由键
      * @param aggregateId 聚合根标识
      * @param payloadJson 事件载荷
      * @return true 表示送达；false 表示下游拒绝，由调用方按退避重试
      */
-    boolean deliver(String eventType, String flowCode, String aggregateId, String payloadJson);
+    boolean deliver(String tenantId, String eventType, String flowCode, String aggregateId, String payloadJson);
 }

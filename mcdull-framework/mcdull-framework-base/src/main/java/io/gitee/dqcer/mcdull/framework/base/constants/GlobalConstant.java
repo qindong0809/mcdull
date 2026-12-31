@@ -25,6 +25,11 @@ public class GlobalConstant {
      * 内部接口调用 前缀
      */
     public static final String INNER_API = "/inner";
+    /**
+     * 请求属性：Same-Token 校验通过的内部可信标记。
+     * 由 AuthSessionFilter 置位，供路由层识别内部可信通道；仅凭路径 /inner/** 不足以采信租户身份。
+     */
+    public static final String INTERNAL_TRUSTED_ATTR = GlobalConstant.class.getName() + ".INTERNAL_TRUSTED";
     public static final String IGNORE_URL = "/ignore";
     public static final String ADMINISTRATOR_PATH = "/platform";
     public static final String ALL_CODE = "*:*:*";

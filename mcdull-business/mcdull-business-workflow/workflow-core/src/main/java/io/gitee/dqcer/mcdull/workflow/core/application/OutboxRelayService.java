@@ -1,6 +1,7 @@
 package io.gitee.dqcer.mcdull.workflow.core.application;
 
 import io.gitee.dqcer.mcdull.framework.base.help.LogHelp;
+import io.gitee.dqcer.mcdull.framework.base.storage.TenantContext;
 import io.gitee.dqcer.mcdull.framework.spi.datasource.TenantTaskExecutorPort;
 import io.gitee.dqcer.mcdull.workflow.api.constants.WorkflowConstant;
 import io.gitee.dqcer.mcdull.workflow.model.bo.OutboxEventBO;
@@ -70,8 +71,8 @@ public class OutboxRelayService {
         int delivered = 0;
         for (OutboxEventBO event : events) {
             try {
-                boolean ok = eventDeliveryPort.deliver(event.getEventType(), event.getFlowCode(),
-                        event.getAggregateId(), event.getPayloadJson());
+                boolean ok = eventDeliveryPort.deliver(TenantContext.currentTenantId(), event.getEventType(),
+                        event.getFlowCode(), event.getAggregateId(), event.getPayloadJson());
                 if (ok) {
                     outboxManager.markSent(event.getId(), event.getLockedAt());
                     delivered++;

@@ -42,4 +42,10 @@ public class TenantDataSourceApiFallback implements TenantDataSourceApi {
         LogHelp.error(log, "TenantDataSourceApiFallback#getDataSourceForTasks: app={}", applicationCode);
         return InnerResult.hystrixFallBack();
     }
+
+    @Override
+    public InnerResult<TenantRoutingDecisionVO> getDataSourceForInternal(Integer tenantId) {
+        LogHelp.error(log, "TenantDataSourceApiFallback#getDataSourceForInternal: tenantId={}", tenantId);
+        return InnerResult.hystrixFallBack();
+    }
 }
