@@ -102,13 +102,34 @@ public class DataSourceBuilder {
             throw new IllegalStateException("druid 配置初始化失败: " + properties.getFilters(), e);
         }
 
-        ds.setUrl(database.getUrl() +
-                Convert.toStr(properties.getUrlSuffix(), "") +
-                "&allowMultiQueries=" + properties.getAllowMultiQueries());
+        ds.setUrl(buildJdbcUrl(database.getUrl(), properties));
         ds.setUsername(database.getUsername());
         // todo 密码加密
         ds.setPassword(database.getPassword());
 
         return ds;
+    }
+
+    private static String buildJdbcUrl(String baseUrl, DataSourceProperties properties) {
+        String url = baseUrl == null ? "" : baseUrl.trim();
+        String suffix = Convert.toStr(properties.getUrlSuffix(), "");
+        if (suffix != null && !suffix.isBlank()) {
+            url = appendQuery(url, suffix);
+        }
+        return appendQuery(url, "allowMultiQueries=" + properties.getAllowMultiQueries());
+    }
+
+    private static String appendQuery(String url, String fragment) {
+        String part = fragment.trim();
+        if (part.startsWith("?") || part.startsWith("&")) {
+            part = part.substring(1);
+        }
+        if (part.isEmpty()) {
+            return url;
+        }
+        if (url.endsWith("?") || url.endsWith("&")) {
+            return url + part;
+        }
+        return url + (url.contains("?") ? "&" : "?") + part;
     }
 }

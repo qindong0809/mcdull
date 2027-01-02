@@ -56,6 +56,15 @@ public class TenantAuthServiceImpl implements ITenantAuthService {
 
     @Override
     public List<TenantUserVO> listUsers(Integer tenantId) {
+        return tenantUsers(tenantId, false);
+    }
+
+    @Override
+    public List<TenantUserVO> listAdmins(Integer tenantId) {
+        return tenantUsers(tenantId, true);
+    }
+
+    private List<TenantUserVO> tenantUsers(Integer tenantId, boolean adminOnly) {
         Set<Integer> userIds = tenantUserMapper.selectUserIdsByTenantId(tenantId);
         if (userIds.isEmpty()) {
             return Collections.emptyList();
@@ -66,17 +75,25 @@ public class TenantAuthServiceImpl implements ITenantAuthService {
         query.eq(TenantUserEntity::getTenantId, tenantId).eq(TenantUserEntity::getDelFlag, false);
         return tenantUserMapper.selectList(query).stream().map(rel -> {
             UserEntity user = userMap.get(rel.getUserId());
+            if (user == null || Boolean.TRUE.equals(user.getDelFlag())) {
+                return null;
+            }
+            boolean admin = Boolean.TRUE.equals(user.getAdministratorFlag());
+            if (adminOnly && !admin) {
+                return null;
+            }
             TenantUserVO vo = new TenantUserVO();
             vo.setUserId(rel.getUserId());
             vo.setJoinedTime(rel.getCreatedTime());
-            if (user != null) {
-                vo.setLoginName(user.getLoginName());
-                vo.setActualName(user.getActualName());
-                vo.setDepartmentId(user.getDepartmentId());
-                vo.setInactive(user.getInactive());
-            }
+            vo.setLoginName(user.getLoginName());
+            vo.setActualName(user.getActualName());
+            vo.setDepartmentId(user.getDepartmentId());
+            vo.setPhone(user.getPhone());
+            vo.setEmail(user.getEmail());
+            vo.setAdministratorFlag(admin);
+            vo.setInactive(user.getInactive());
             return vo;
-        }).collect(Collectors.toList());
+        }).filter(Objects::nonNull).collect(Collectors.toList());
     }
 
     @Override

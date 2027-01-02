@@ -160,6 +160,13 @@ public class TenantController extends BasicController {
         return Result.success(true);
     }
 
+    @Operation(summary = "租户管理员列表")
+    @GetMapping("/tenant/admin/list")
+    @SaCheckEL("stpAdmin.checkPermission('platform:tenant:query')")
+    public Result<List<TenantUserVO>> listAdmins(@RequestParam("tenantId") Integer tenantId) {
+        return Result.success(tenantAuthService.listAdmins(tenantId));
+    }
+
     @Operation(summary = "新建租户管理员")
     @PostMapping("/tenant/admin/add")
     @SaCheckEL("stpAdmin.checkPermission('platform:tenant:write')")

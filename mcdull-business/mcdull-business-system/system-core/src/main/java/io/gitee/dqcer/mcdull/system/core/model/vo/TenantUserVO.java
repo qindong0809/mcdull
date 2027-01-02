@@ -10,6 +10,9 @@ public class TenantUserVO {
     private String loginName;
     private String actualName;
     private Integer departmentId;
+    private String phone;
+    private String email;
+    private Boolean administratorFlag;
     private Boolean inactive;
     private Date joinedTime;
 }

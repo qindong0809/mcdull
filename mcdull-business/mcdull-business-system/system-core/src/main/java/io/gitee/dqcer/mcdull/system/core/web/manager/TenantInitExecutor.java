@@ -2,6 +2,7 @@ package io.gitee.dqcer.mcdull.system.core.web.manager;
 
 import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import io.gitee.dqcer.mcdull.common.enums.ApplicationCode;
 import io.gitee.dqcer.mcdull.framework.base.exception.BusinessException;
 import io.gitee.dqcer.mcdull.system.core.config.TenantInitProperties;
 import io.gitee.dqcer.mcdull.system.core.model.entity.DatasourceEntity;
@@ -230,7 +231,15 @@ public class TenantInitExecutor {
                 for (String app : apps) {
                     index++;
                     int percent = 35 + (50 / Math.max(apps.size(), 1)) * index;
-                    // 已按台账执行过的应用（如先前已初始化的 system）跳过，避免重复建表；
+                    // 系统设置（system）表结构位于平台库（administrator 全量脚本），租户库无需初始化脚本
+                    if (ApplicationCode.SYSTEM.getCode().equals(app)) {
+                        log.info("skip platform init script app={}, database={}", app, task.getDatabaseName());
+                        scriptStatuses.put(app, "skipped");
+                        task.setScriptStatuses(JSON.toJSONString(scriptStatuses));
+                        updateTask(task);
+                        continue;
+                    }
+                    // 已按台账执行过的应用跳过，避免重复建表；
                     // 未执行的应用（如新开通的 ticket）必须执行脚本，缺失即失败，禁止静默跳过
                     if (appliedApps.contains(app)) {
                         log.info("skip applied init script app={}, database={}", app, task.getDatabaseName());

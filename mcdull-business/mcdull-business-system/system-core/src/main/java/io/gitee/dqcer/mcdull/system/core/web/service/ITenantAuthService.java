@@ -12,6 +12,9 @@ import java.util.Set;
 public interface ITenantAuthService {
     List<TenantUserVO> listUsers(Integer tenantId);
 
+    /** 租户管理员列表：仅返回关联该租户且 administrator_flag=1 的用户 */
+    List<TenantUserVO> listAdmins(Integer tenantId);
+
     void addUsers(Integer tenantId, List<Integer> userIds);
 
     void removeUsers(Integer tenantId, List<Integer> userIds);

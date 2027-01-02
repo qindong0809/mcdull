@@ -383,6 +383,3 @@ create table `tk_knowledge_article` (
   `inactive` tinyint(0) not null default 0, `del_flag` tinyint(0) not null default 0,
   primary key (`id`), key `idx_tenant_status` (`tenant_id`,`status`)
 ) comment='知识文章';
-
-INSERT IGNORE INTO sys_sql_log(`system`, `scope`, `version`, `script_name`, `applied_time`)
-       VALUES ('ticket', 'tenant', 'v2.0.0', 'v2.0.0_ticket.full', NOW());
